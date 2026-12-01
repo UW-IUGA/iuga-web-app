@@ -40,9 +40,3 @@ export function audiencePicker(draftId, roleIds) {
     },
   ];
 }
-
-// Role mentions inside an embed never ping, so reviewers can see the audience safely.
-export function audienceField(roleIds = []) {
-  const value = roleIds.length ? roleIds.map((id) => `<@&${id}>`).join(" ") : "No role pings";
-  return { name: "Notifies", value };
-}

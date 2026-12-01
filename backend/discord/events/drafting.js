@@ -48,35 +48,35 @@ const ENTRY_LABELS = [
  * @param config — { approvalChannelId, guildId }
  * @param now — returns the current Date
  */
-export function createEventDrafting({ models, directory, client, roles, config, now }) {
+export function createEventDrafting({ models, directory: rsoDirectory, client, roles, config, now }) {
   const submissions = () => models.DiscordEventSubmissions;
   const drafts = () => models.DiscordEventDrafts;
 
   /*
-   * Decide which RSO an event is for, trusting only the RSOs the directory says this member represents.
+   * Decide which RSO an event is for, using only the RSOs the directory says this member represents.
    * Returns { rso } or { refusal } with the private message to send instead.
    */
-  async function chooseRso(who, pickedKey) {
-    const rsos = await directory.rsosOf(who);
-    if (rsos.length === 0) return { refusal: NOT_VERIFIED };
+  async function chooseRso(member, pickedKey) {
+    const eligibleRsos = await rsoDirectory.rsosOf(member);
+    if (eligibleRsos.length === 0) return { refusal: NOT_VERIFIED };
     if (pickedKey) {
-      const rso = rsos.find((candidate) => candidate.rsoKey === pickedKey);
-      return rso ? { rso } : { refusal: NOT_YOUR_RSO };
+      const selectedRso = eligibleRsos.find((rso) => rso.rsoKey === pickedKey);
+      return selectedRso ? { rso: selectedRso } : { refusal: NOT_YOUR_RSO };
     }
-    if (rsos.length > 1) {
-      const names = rsos.map((rso) => rso.rsoName).join(", ");
+    if (eligibleRsos.length > 1) {
+      const names = eligibleRsos.map((rso) => rso.rsoName).join(", ");
       return { refusal: `You're verified for more than one RSO (${names}). Run /event again and pick one in the rso option.` };
     }
-    return { rso: rsos[0] };
+    return { rso: eligibleRsos[0] };
   }
 
   async function start(interaction) {
-    const who = interaction.member;
-    if (!who?.user) return reply("Use /event inside the IUGA server.");
-    const { rso, refusal } = await chooseRso(who, commandOptions(interaction).rso);
+    const member = interaction.member;
+    if (!member?.user) return reply("Use /event inside the IUGA server.");
+    const { rso, refusal } = await chooseRso(member, commandOptions(interaction).rso);
     if (refusal) return reply(refusal);
     const draft = await drafts().create({
-      submitterDiscordId: who.user.id,
+      submitterDiscordId: member.user.id,
       rsoKey: rso.rsoKey,
       rsoName: rso.rsoName,
       expiresAt: draftExpiry(),
@@ -85,15 +85,15 @@ export function createEventDrafting({ models, directory, client, roles, config, 
   }
 
   async function suggestRsos(interaction) {
-    const who = interaction.member;
+    const member = interaction.member;
     const typed = String(interaction.data?.options?.find((option) => option.focused)?.value ?? "").toLowerCase();
-    let rsos = [];
+    let eligibleRsos = [];
     try {
-      if (who?.user) rsos = await directory.rsosOf(who);
+      if (member?.user) eligibleRsos = await rsoDirectory.rsosOf(member);
     } catch (error) {
       console.error(`RSO suggestions failed: ${error.message}`);
     }
-    const choices = rsos
+    const choices = eligibleRsos
       .filter((rso) => rso.rsoName.toLowerCase().includes(typed))
       .slice(0, AUTOCOMPLETE_LIMIT)
       .map((rso) => ({ name: rso.rsoName, value: rso.rsoKey }));
@@ -109,13 +109,13 @@ export function createEventDrafting({ models, directory, client, roles, config, 
    * RSO they still represent. Draft ids arrive in client-controlled custom_ids, so nothing else is trusted.
    * Returns { draft, rso } or { refusal } with the private reply to send instead.
    */
-  async function ownDraft(who, draftId) {
-    if (!who?.user) return { refusal: reply("Use /event inside the IUGA server.") };
+  async function ownDraft(member, draftId) {
+    if (!member?.user) return { refusal: reply("Use /event inside the IUGA server.") };
     const draft = isRecordId(draftId) ? await drafts().findById(draftId) : null;
-    if (!draft || draft.submitterDiscordId !== who.user.id || new Date(draft.expiresAt) <= now()) {
+    if (!draft || draft.submitterDiscordId !== member.user.id || new Date(draft.expiresAt) <= now()) {
       return { refusal: reply(DRAFT_EXPIRED) };
     }
-    const { rso, refusal } = await chooseRso(who, draft.rsoKey);
+    const { rso, refusal } = await chooseRso(member, draft.rsoKey);
     if (refusal) return { refusal: reply(refusal) };
     return { draft, rso };
   }
@@ -161,8 +161,8 @@ export function createEventDrafting({ models, directory, client, roles, config, 
   }
 
   async function send(interaction, draftId) {
-    const who = interaction.member;
-    const { draft, rso, refusal } = await ownDraft(who, draftId);
+    const member = interaction.member;
+    const { draft, rso, refusal } = await ownDraft(member, draftId);
     if (refusal) return refusal;
 
     const checked = validateSubmission(entriesOf(draft), now());
@@ -172,18 +172,18 @@ export function createEventDrafting({ models, directory, client, roles, config, 
     const claimed = await drafts().findOneAndDelete({ _id: draft._id });
     if (!claimed) return reply(DRAFT_EXPIRED);
 
-    const row = await submissions().create({
-      submitterDiscordId: who.user.id,
+    const submission = await submissions().create({
+      submitterDiscordId: member.user.id,
       rsoKey: rso.rsoKey,
       rsoName: rso.rsoName,
       ...checked.value,
       interestRoleIds: audienceOf(claimed),
       status: "pending",
     });
-    const id = String(row._id);
-    const card = statusCard(row, {
+    const id = String(submission._id);
+    const card = statusCard(submission, {
       color: COLOR_PENDING,
-      statusText: `Submitted by ${displayName(who)}. Waiting for approval.`,
+      statusText: `Submitted by ${displayName(member)}. Waiting for approval.`,
     });
 
     let message;
@@ -195,13 +195,13 @@ export function createEventDrafting({ models, directory, client, roles, config, 
       });
     } catch (error) {
       console.error(`Approval card post failed: ${error.message}`);
-      await submissions().deleteOne({ _id: row._id });
+      await submissions().deleteOne({ _id: submission._id });
       await drafts().create(restorableDraft(claimed));
       return reply("The approval post failed, so your event wasn't sent. Click Send for review again in a few minutes.");
     }
 
-    await submissions().updateOne({ _id: row._id }, { $set: { discordMessageId: message.id } });
-    return updateMessage(`Sent **${row.eName}** for review. A reviewer will approve or deny it.`, { embeds: [card] });
+    await submissions().updateOne({ _id: submission._id }, { $set: { discordMessageId: message.id } });
+    return updateMessage(`Sent **${submission.eName}** for review. A reviewer will approve or deny it.`, { embeds: [card] });
   }
 
   return { start, suggestRsos, saveForm, chooseAudience, edit, send };

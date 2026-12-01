@@ -1,27 +1,29 @@
-import { canReview } from "./discordReviewers.js";
+import { RSO_VERIFY_COMMAND } from "../commandDefinition.js";
 import {
-  COLOR_APPROVED,
-  COLOR_DENIED,
-  COLOR_PENDING,
   INTERACTION_AUTOCOMPLETE,
   INTERACTION_COMMAND,
   INTERACTION_COMPONENT,
   INTERACTION_MODAL_SUBMIT,
   NO_MENTIONS,
-  OBJECT_ID,
   RESPONSE_AUTOCOMPLETE,
-  REVIEWED_MESSAGE,
-  STALE_MESSAGE,
   commandOptions,
   displayName,
   modalText,
   neutralizeMentions,
   parseCustomId,
-  reasonModal,
   reply,
-  reviewButtons,
   updateCard,
-} from "./discordInteractions.js";
+} from "../platform/interactions.js";
+import {
+  COLOR_APPROVED,
+  COLOR_DENIED,
+  COLOR_PENDING,
+  isRecordId,
+  reasonModal,
+  reviewButtons,
+  REVIEWED_MESSAGE,
+  STALE_MESSAGE,
+} from "../review.js";
 
 const POSITION_LIMIT = 60;
 const REASON_LIMIT = 500;
@@ -45,17 +47,28 @@ const REFUSAL_MESSAGES = {
  * @param models — provides DiscordRsoRequests
  * @param directory — the RSO directory (suggest, identify, grantOfficer)
  * @param client — Discord REST client with postMessage and sendDirectMessage
- * @param config — { modRoleId, iugaOfficerRoleId, rsoApprovalChannelId }
+ * @param roles — server roles; decides who may review
+ * @param config — { rsoApprovalChannelId }
  * @param now — returns the current Date
  */
-export function createRsoVerification({ models, directory, client, config, now = () => new Date() }) {
+export function createRsoVerification({ models, directory, client, roles, config, now = () => new Date() }) {
   const requests = () => models.DiscordRsoRequests;
-  const isReviewer = (member) => canReview(member, config);
 
   // An approval left in progress longer than STALE_CLAIM_MS (for example after a crash) is open again.
   function openFilter() {
     const staleBefore = new Date(now().getTime() - STALE_CLAIM_MS);
     return { $or: [{ status: "pending" }, { status: "approving", claimedAt: { $lt: staleBefore } }] };
+  }
+
+  function owns(interaction) {
+    const named = interaction.type === INTERACTION_COMMAND || interaction.type === INTERACTION_AUTOCOMPLETE;
+    if (named) return interaction.data?.name === RSO_VERIFY_COMMAND.name;
+    return String(interaction.data?.custom_id ?? "").startsWith("rso-");
+  }
+
+  // Approving can create a role and grant two, which can outlast Discord's reply deadline.
+  function shouldAcknowledgeFirst(interaction) {
+    return interaction.type === INTERACTION_COMPONENT && parseCustomId(interaction.data?.custom_id)[0] === "rso-approve";
   }
 
   async function handle(interaction) {
@@ -77,8 +90,8 @@ export function createRsoVerification({ models, directory, client, config, now =
   }
 
   async function handleRequest(interaction) {
-    const who = interaction.member;
-    if (!who?.user) return reply("Use /rso-verify inside the IUGA server.");
+    const requester = interaction.member;
+    if (!requester?.user) return reply("Use /rso-verify inside the IUGA server.");
 
     const options = commandOptions(interaction);
     const identity = await directory.identify(options.rso, interaction.guild_id);
@@ -91,12 +104,12 @@ export function createRsoVerification({ models, directory, client, config, now =
     let row;
     try {
       row = await requests().create({
-        requesterDiscordId: who.user.id,
+        requesterDiscordId: requester.user.id,
         rsoKey: identity.rsoKey,
         rsoName: identity.name,
         position,
         status: "pending",
-        openKey: `${who.user.id}:${identity.rsoKey}`,
+        openKey: `${requester.user.id}:${identity.rsoKey}`,
       });
     } catch (error) {
       if (error?.code !== DUPLICATE_KEY) throw error;
@@ -112,7 +125,7 @@ export function createRsoVerification({ models, directory, client, config, now =
           cardEmbed(row, {
             color: COLOR_PENDING,
             isNew: identity.isNew,
-            statusText: `Requested by ${displayName(who)}. Waiting for the board.`,
+            statusText: `Requested by ${displayName(requester)}. Waiting for the board.`,
           }),
         ],
         components: reviewButtons("rso-", id),
@@ -129,8 +142,8 @@ export function createRsoVerification({ models, directory, client, config, now =
 
   async function reviewable(interaction, id, ownMessage) {
     const reviewer = interaction.member;
-    if (!isReviewer(reviewer)) return { response: reply(NOT_REVIEWER) };
-    if (!OBJECT_ID.test(id)) return { response: reply(STALE_MESSAGE) };
+    if (!roles.canReview(reviewer)) return { response: reply(NOT_REVIEWER) };
+    if (!isRecordId(id)) return { response: reply(STALE_MESSAGE) };
     const row = await requests().findById(id);
     if (!row) return { response: reply(STALE_MESSAGE) };
     if (row.requesterDiscordId === reviewer.user.id) return { response: reply(ownMessage) };
@@ -242,7 +255,7 @@ export function createRsoVerification({ models, directory, client, config, now =
     }
   }
 
-  return { handle };
+  return { owns, shouldAcknowledgeFirst, handle };
 }
 
 function cardEmbed(row, { color, statusText, isNew = false }) {

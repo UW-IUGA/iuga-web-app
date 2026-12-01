@@ -15,11 +15,12 @@ import {
   createRateLimiter,
 } from "./routes/api/v1/utils/rateLimit.js";
 import { createDiscordRouter } from "./routes/api/v1/controllers/discord.js";
-import { createDiscordApprovals } from "./discordApprovals.js";
-import { createDiscordClient } from "./discordClient.js";
-import { createRsoDirectory } from "./rsoDirectory.js";
-import { createRsoVerification } from "./discordRsoVerification.js";
-import { createDiscordDispatcher } from "./discordDispatcher.js";
+import { createEventFlow } from "./discord/events/flow.js";
+import { createDiscordClient } from "./discord/platform/client.js";
+import { createRsoDirectory } from "./discord/rsos/directory.js";
+import { createRsoVerification } from "./discord/rsos/verification.js";
+import { createDiscordDispatcher } from "./discord/dispatcher.js";
+import { createServerRoles } from "./discord/roles.js";
 import { httpErrorHandler } from "./http/errors.js";
 import {
   isAllowedOrigin,
@@ -75,36 +76,33 @@ Expected Response Information:
 */
 if (process.env.DISCORD_PUBLIC_KEY) {
   const discordClient = createDiscordClient({ botToken: process.env.DISCORD_BOT_TOKEN });
-  const rsoDirectory = createRsoDirectory({
-    models,
-    client: discordClient,
-    officerRoleId: process.env.DISCORD_OFFICER_ROLE_ID,
-    staffRoleIds: [process.env.DISCORD_MOD_ROLE_ID, process.env.DISCORD_IUGA_OFFICER_ROLE_ID],
-    iugaOfficerRoleId: process.env.DISCORD_IUGA_OFFICER_ROLE_ID,
-  });
-  const reviewerRoles = {
+  const serverRoles = createServerRoles({
     modRoleId: process.env.DISCORD_MOD_ROLE_ID,
     iugaOfficerRoleId: process.env.DISCORD_IUGA_OFFICER_ROLE_ID,
-  };
+    officerRoleId: process.env.DISCORD_OFFICER_ROLE_ID,
+  });
+  const rsoDirectory = createRsoDirectory({ models, client: discordClient, roles: serverRoles });
   const discordFlows = createDiscordDispatcher({
-    events: createDiscordApprovals({
-      models,
-      directory: rsoDirectory,
-      client: discordClient,
-      config: {
-        ...reviewerRoles,
-        officerRoleId: process.env.DISCORD_OFFICER_ROLE_ID,
-        approvalChannelId: process.env.DISCORD_APPROVAL_CHANNEL_ID,
-        announcementChannelId: process.env.DISCORD_ANNOUNCEMENT_CHANNEL_ID,
-        guildId: process.env.DISCORD_GUILD_ID,
-      },
-    }),
-    rsoVerification: createRsoVerification({
-      models,
-      directory: rsoDirectory,
-      client: discordClient,
-      config: { ...reviewerRoles, rsoApprovalChannelId: process.env.DISCORD_RSO_APPROVAL_CHANNEL_ID },
-    }),
+    flows: [
+      createEventFlow({
+        models,
+        directory: rsoDirectory,
+        client: discordClient,
+        roles: serverRoles,
+        config: {
+          approvalChannelId: process.env.DISCORD_APPROVAL_CHANNEL_ID,
+          announcementChannelId: process.env.DISCORD_ANNOUNCEMENT_CHANNEL_ID,
+          guildId: process.env.DISCORD_GUILD_ID,
+        },
+      }),
+      createRsoVerification({
+        models,
+        directory: rsoDirectory,
+        client: discordClient,
+        roles: serverRoles,
+        config: { rsoApprovalChannelId: process.env.DISCORD_RSO_APPROVAL_CHANNEL_ID },
+      }),
+    ],
   });
   app.use(
     "/api/v1/discord",

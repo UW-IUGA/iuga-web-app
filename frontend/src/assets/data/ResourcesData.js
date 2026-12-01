@@ -216,6 +216,7 @@ function organizerKey(name) {
 
 export function logoForOrganizer(name) {
   const key = organizerKey(name);
+  if (key === "iuga") return "/iuga-logo.png";
   const resource = resources[resourceTags.COMMUNITY].find(({ rName, rOrganizerNames = [] }) =>
     [rName, ...rOrganizerNames].some((organizer) => organizerKey(organizer) === key),
   );

@@ -45,6 +45,13 @@ describe("EventDetail organizer", () => {
         expect(screen.getByRole("article").querySelector('img[src="/assets/events/panel.webp"]')).toBeInTheDocument();
     });
 
+    test("shows the site logo for an IUGA-hosted event", () => {
+        render(<EventDetail event={listed({ eOrganizers: "IUGA" })} />);
+
+        expect(screen.getByText("IUGA").closest("dd").querySelector("img"))
+            .toHaveAttribute("src", "/iuga-logo.png");
+    });
+
     test("shows an organizer name without borrowing another organization's logo", () => {
         render(<EventDetail event={listed({ eOrganizers: "WINFO and IUGA" })} />);
 

@@ -34,6 +34,8 @@ export const discordSubmissionsSchema = new mongoose.Schema(
     removalAction: { type: String, enum: ["unpublish", "cancel"] },
     removedByDiscordId: { type: String },
     removedAt: { type: Date },
+    reminderClaimUntil: { type: Date },
+    reminderSentAt: { type: Date },
     announcementRemoved: { type: Boolean },
     scheduledEventRemoved: { type: Boolean },
     publishedEventId: { type: mongoose.Schema.Types.ObjectId },
@@ -42,3 +44,5 @@ export const discordSubmissionsSchema = new mongoose.Schema(
 );
 
 discordSubmissionsSchema.index({ status: 1, createdAt: 1 });
+
+discordSubmissionsSchema.index({ status: 1, removalAction: 1, reminderSentAt: 1, eStartDate: 1 });

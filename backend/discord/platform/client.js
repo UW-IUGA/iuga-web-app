@@ -78,9 +78,10 @@ async function describeFailure(method, path, response) {
  * @param fetchImpl — fetch to use; injected so tests never reach Discord
  */
 export function createDiscordClient({ botToken, fetchImpl = fetch }) {
-  async function call(method, path, body) {
+  async function call(method, path, body, { signal } = {}) {
     const response = await fetchImpl(`${DISCORD_API}${path}`, {
       method,
+      ...(signal && { signal }),
       headers: { Authorization: `Bot ${botToken}`, "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
@@ -110,8 +111,8 @@ export function createDiscordClient({ botToken, fetchImpl = fetch }) {
       }
       if (!response.ok) throw new Error(`Discord deferred interaction failed with status ${response.status}`);
     },
-    postMessage(channelId, body) {
-      return call("POST", `/channels/${channelId}/messages`, body);
+    postMessage(channelId, body, options) {
+      return call("POST", `/channels/${channelId}/messages`, body, options);
     },
     editMessage(channelId, messageId, body) {
       return call("PATCH", `/channels/${channelId}/messages/${messageId}`, body);

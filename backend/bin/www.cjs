@@ -47,11 +47,33 @@ const startupStartedAt = Date.now();
     .then((actualPort) => {
       app.set('port', actualPort);
       onListening(actualPort, host);
+      runDiscordReminders().catch((error) => {
+        console.error(`Discord reminder startup failed: ${error.message}`);
+      });
       registerDiscordCommands().catch((error) => {
         console.error(`Discord command registration failed: ${error.message}`);
       });
     })
     .catch(onError);
+
+  async function runDiscordReminders() {
+    const {
+      DISCORD_PUBLIC_KEY, DISCORD_BOT_TOKEN, DISCORD_APP_ID, DISCORD_GUILD_ID, DISCORD_ANNOUNCEMENT_CHANNEL_ID,
+    } = process.env;
+    // Deployment candidates share the database but do not receive the live bot's app and guild IDs.
+    if (!DISCORD_PUBLIC_KEY || !DISCORD_BOT_TOKEN || !DISCORD_APP_ID ||
+        !DISCORD_GUILD_ID || !DISCORD_ANNOUNCEMENT_CHANNEL_ID) return;
+
+    const { createDiscordClient } = await import('../discord/platform/client.js');
+    const { startEventReminders } = await import('../discord/events/reminders.js');
+    const { models } = await import('../models.js');
+    const stop = startEventReminders({
+      submissions: models.DiscordEventSubmissions,
+      client: createDiscordClient({ botToken: DISCORD_BOT_TOKEN }),
+      channelId: DISCORD_ANNOUNCEMENT_CHANNEL_ID,
+    });
+    server.once('close', stop);
+  }
 
   /**
    * Keep the Discord server's slash commands in step with this build, in the background so a

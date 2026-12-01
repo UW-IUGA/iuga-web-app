@@ -26,7 +26,7 @@ export const tokenize = (query) => query.toLowerCase().split(/\s+/).filter(Boole
 // A word also matches as its singular and as any of the synonyms of either form.
 const expandToken = (token, synonyms) => {
     const forms = token.length > 3 && token.endsWith("s") ? [token, token.slice(0, -1)] : [token];
-    return [...forms, ...forms.flatMap((form) => synonyms[form] ?? [])];
+    return [...forms, ...forms.flatMap((form) => Object.hasOwn(synonyms, form) ? synonyms[form] ?? [] : [])];
 };
 
 export const textMatchesTokens = (text, tokens, synonyms = {}) =>

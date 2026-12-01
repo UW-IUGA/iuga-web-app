@@ -25,12 +25,13 @@ function ResourceSearchBox({
     id, label, placeholder, value, onChange, suggestions, onPickTag, onPickResource, highlightPattern,
 }) {
     const [open, setOpen] = useState(false);
-    const [activeIndex, setActiveIndex] = useState(-1);
+    const [activeKey, setActiveKey] = useState(null);
 
     const options = [
         ...suggestions.tags.map((tag) => ({ kind: "tag", key: `tag-${tag}`, tag })),
         ...suggestions.resources.map((resource) => ({ kind: "resource", key: `resource-${resource.rName}`, resource })),
     ];
+    const activeIndex = options.findIndex((option) => option.key === activeKey);
     const listboxId = `${id}-suggestions`;
     const expanded = open && options.length > 0;
     const optionId = (index) => `${id}-option-${index}`;
@@ -42,15 +43,15 @@ function ResourceSearchBox({
             onPickResource(option.resource);
         }
         setOpen(false);
-        setActiveIndex(-1);
+        setActiveKey(null);
     };
 
     const moveActive = (step) => {
         setOpen(true);
-        setActiveIndex((index) => {
-            if (index < 0) return step > 0 ? 0 : options.length - 1;
-            return (index + step + options.length) % options.length;
-        });
+        const nextIndex = activeIndex < 0
+            ? (step > 0 ? 0 : options.length - 1)
+            : (activeIndex + step + options.length) % options.length;
+        setActiveKey(options[nextIndex].key);
     };
 
     const handleKeyDown = (event) => {
@@ -62,7 +63,7 @@ function ResourceSearchBox({
             choose(options[activeIndex]);
         } else if (event.key === "Escape") {
             setOpen(false);
-            setActiveIndex(-1);
+            setActiveKey(null);
         }
     };
 
@@ -84,7 +85,7 @@ function ResourceSearchBox({
                     onChange={(event) => {
                         onChange(event.target.value);
                         setOpen(true);
-                        setActiveIndex(-1);
+                        setActiveKey(null);
                     }}
                     onFocus={() => setOpen(true)}
                     onBlur={() => setOpen(false)}

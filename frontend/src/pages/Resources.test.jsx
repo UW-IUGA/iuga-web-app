@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import "@testing-library/jest-dom";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useNavigate } from "react-router-dom";
 import ResourcesPage from "./Resources";
 import { resourceTags } from "../assets/data/Enum";
 // Records as in ResourcesData. None has bullets yet, so each card shows its description.
@@ -78,6 +78,61 @@ const clearAllButton = () => screen.queryByRole("button", { name: /^Clear all\b(
 const openGroup = (name) => fireEvent.click(screen.getByRole("button", { name }));
 
 describe("ResourcesPage", () => {
+    test("opens a shared search with an ordinary word that has no synonym", () => {
+        renderResourcesPage(resources, "/resources?q=constructor");
+
+        expect(screen.getByRole("combobox")).toHaveValue("constructor");
+        expect(screen.getByText("No resources match those filters.")).toBeInTheDocument();
+    });
+
+    test("ignores an unrecognized legacy category", () => {
+        renderResourcesPage(resources, "/resources?category=constructor");
+
+        expect(clearAllButton()).not.toBeInTheDocument();
+        expect(screen.getByText("3 resources")).toBeInTheDocument();
+    });
+
+    test("counts repeated URL tags as a single filter", () => {
+        renderResourcesPage(resources, "/resources?tags=Academic,Academic");
+
+        expect(screen.getByRole("button", { name: "Clear all 1 filter" })).toBeInTheDocument();
+    });
+
+    test("moves focus to the results heading when clearing the empty state", () => {
+        renderResourcesPage(resources, "/resources?q=unmatched-query");
+        const clear = screen.getByRole("button", { name: "Clear All Filters" });
+
+        clear.focus();
+        fireEvent.click(clear);
+
+        expect(screen.getByRole("heading", { name: "All Resources" })).toHaveFocus();
+    });
+
+    test("ignores a keyboard suggestion that disappears when filters are restored", () => {
+        let navigate;
+        function History() {
+            navigate = useNavigate();
+            return <ResourcesPage resources={resources} />;
+        }
+        render(
+            <MemoryRouter initialEntries={["/resources?q=UW&tags=iSchool", "/resources?q=UW"]}>
+                <History />
+            </MemoryRouter>
+        );
+
+        const search = screen.getByRole("combobox");
+        fireEvent.focus(search);
+        fireEvent.keyDown(search, { key: "ArrowUp" });
+        const oldOption = search.getAttribute("aria-activedescendant");
+        expect(document.getElementById(oldOption)).toHaveTextContent("UW CLUE Program");
+
+        act(() => navigate(-1));
+
+        expect(search).not.toHaveAttribute("aria-activedescendant");
+        fireEvent.keyDown(search, { key: "Enter" });
+        expect(search).toHaveValue("UW");
+    });
+
     test("shows the page header, Start Here picks, and every resource as a card", () => {
         renderResourcesPage();
 

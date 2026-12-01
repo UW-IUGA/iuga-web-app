@@ -99,13 +99,13 @@ export function createEventTakedown({ models, roles, client, announcements, now,
     const session = await models.Events.startSession();
     try {
       return await session.withTransaction(async () => {
-        const row = await submissions.findById(id, null, { session });
-        if (row?.status !== "approved" || !row.publishedEventId) return null;
-        if (row.removalAction) return row;
+        const submission = await submissions.findById(id, null, { session });
+        if (submission?.status !== "approved" || !submission.publishedEventId) return null;
+        if (submission.removalAction) return submission;
 
         const removedAt = now();
         // Retain the event document so participant references and the approval record remain valid.
-        await models.Events.updateOne({ _id: row.publishedEventId }, { $set: { eUnpublishedAt: removedAt } }, { session });
+        await models.Events.updateOne({ _id: submission.publishedEventId }, { $set: { eUnpublishedAt: removedAt } }, { session });
         return submissions.findOneAndUpdate(
           { _id: id, status: "approved" },
           { $set: { removalAction: action, removedByDiscordId: actor, removedAt } },

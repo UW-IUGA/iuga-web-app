@@ -115,10 +115,10 @@ export function createEventAnnouncements({ client, channelId, guildId, now }) {
     }
   }
 
-  async function removePublication(row, recordCompletion) {
+  async function removePublication(submission, recordCompletion) {
     const problems = [];
     async function removePart(field, label, action) {
-      if (row[field]) return;
+      if (submission[field]) return;
       try {
         await action();
         await recordCompletion(field);
@@ -128,24 +128,24 @@ export function createEventAnnouncements({ client, channelId, guildId, now }) {
       }
     }
 
-    if (row.announcementMessageId) {
+    if (submission.announcementMessageId) {
       await removePart("announcementRemoved", "Discord announcement", () =>
         ignoringGone([DISCORD_ERROR.UNKNOWN_MESSAGE, DISCORD_ERROR.UNKNOWN_CHANNEL], () => {
-          if (row.removalAction === "unpublish") {
-            return client.deleteMessage(row.announcementChannelId, row.announcementMessageId);
+          if (submission.removalAction === "unpublish") {
+            return client.deleteMessage(submission.announcementChannelId, submission.announcementMessageId);
           }
-          return client.editMessage(row.announcementChannelId, row.announcementMessageId, {
+          return client.editMessage(submission.announcementChannelId, submission.announcementMessageId, {
             content: "",
-            embeds: [{ title: `Canceled: ${neutralizeMentions(row.eName)}` }],
+            embeds: [{ title: `Canceled: ${neutralizeMentions(submission.eName)}` }],
             allowed_mentions: { parse: [] },
           });
         }),
       );
     }
-    if (row.scheduledEventId) {
+    if (submission.scheduledEventId) {
       await removePart("scheduledEventRemoved", "Discord Scheduled Event", () =>
         ignoringGone([DISCORD_ERROR.UNKNOWN_SCHEDULED_EVENT], () =>
-          client.deleteScheduledEvent(guildId, row.scheduledEventId),
+          client.deleteScheduledEvent(guildId, submission.scheduledEventId),
         ),
       );
     }

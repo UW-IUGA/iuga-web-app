@@ -37,7 +37,9 @@ async function connectToDatabase(){
     await mongoose.connect(db_uri);
     console.log(`[startup] successfully connected to mongodb after ${Date.now() - connectionStartedAt}ms`)
 
-  models.Events = mongoose.model("Events", eventsSchema);
+  const publicEventsSchema = eventsSchema.clone();
+  publicEventsSchema.add({ eUnpublishedAt: Date });
+  models.Events = mongoose.model("Events", publicEventsSchema);
   models.Participants = mongoose.model("Participants", participantsSchema);
   models.Users = mongoose.model("Users", usersSchema);
   models.Feedback = mongoose.model("Feedback", feedbackSchema);

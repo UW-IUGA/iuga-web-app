@@ -124,15 +124,24 @@ Save this only after the route is deployed and `DISCORD_PUBLIC_KEY` is set on th
 
 ## Slash command registration
 
-Discord keeps its own copy of each slash command's name, description, and options, and deploying the bot doesn't change that copy. So the server registers `/event` and `/rso-verify` itself every time it starts, replacing whatever the IUGA server showed before. Changes to `backend/discord/commandDefinition.js` show up right after the deploy, with no manual step.
+Discord keeps its own copy of each slash command's name, description, and options, and deploying the bot doesn't change that copy. So the server registers `/event`, `/rso-verify`, and **Manage published event** itself every time it starts, replacing whatever the IUGA server showed before. Changes to `backend/discord/commandDefinition.js` show up right after the deploy, with no manual step.
 
-Registration runs in the background after the server starts listening, so a Discord problem never delays startup or fails the deploy. Only the container that goes live registers: the deploy's trial container doesn't get the IDs, so a build that fails its health check never changes Discord, and a rollback re-registers the last good build's commands. Check the container log for `Discord commands registered: /event, /rso-verify`. If `DISCORD_APP_ID` or `DISCORD_GUILD_ID` is missing, the log says so and the commands Discord already has stay as they were.
+Registration runs in the background after the server starts listening, so a Discord problem never delays startup or fails the deploy. Only the container that goes live registers: the deploy's trial container doesn't get the IDs, so a build that fails its health check never changes Discord, and a rollback re-registers the last good build's commands. Check the container log for `Discord commands registered: /event, /rso-verify, /Manage published event`. If `DISCORD_APP_ID` or `DISCORD_GUILD_ID` is missing, the log says so and the commands Discord already has stay as they were.
 
 To register by hand, for example from a local checkout, run this from `backend/`:
 
 ```
 DISCORD_APP_ID=... DISCORD_BOT_TOKEN=... DISCORD_GUILD_ID=... node scripts/registerDiscordCommands.mjs
 ```
+
+### Take down a published event
+
+In the event approval channel, select **Unpublish or cancel** on the approval card. For older cards, open the message menu and choose **Apps → Manage published event**. Only moderators, IUGA officers, and Discord administrators can confirm the action.
+
+- **Unpublish quietly** hides the website listing and removes its Discord post and Scheduled Event.
+- **Cancel event** hides the listing, marks the existing Discord post canceled, and removes the Scheduled Event. It sends no separate notification.
+- If Discord cleanup fails, select **Retry Discord cleanup** in the private reply. You can also reopen the action on the approval card to reach the retry.
+
 
 ## Why the route mounts before the JSON parser
 

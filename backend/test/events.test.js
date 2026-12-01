@@ -166,11 +166,31 @@ describe("event Mongoose boundaries", () => {
     const limitStage = pipeline.find((stage) => stage.$limit);
 
     assert.equal(result.status, 200);
+    assert.equal(matchStage.$match.eUnpublishedAt, null);
     assert.ok(matchStage.$match.eStartDate.$gt instanceof Date);
     assert.ok(Math.abs(Date.now() - matchStage.$match.eStartDate.$gt.getTime()) < 5000);
     assert.deepEqual(sortStage, { $sort: { eStartDate: 1 } });
     assert.equal(limitStage.$limit, 3);
     assert.deepEqual(result.body, upcomingEvents);
+  });
+
+  it("keeps an unpublished event out of listings and refuses direct viewing or new RSVPs", async () => {
+    const hidden = makeEvent({ eUnpublishedAt: new Date() });
+    const visible = makeEvent({ _id: participantId });
+    const models = {
+      Events: {
+        find(filter) {
+          return query([hidden, visible].filter((event) => filter.eUnpublishedAt !== null || !event.eUnpublishedAt));
+        },
+        findById: () => query(hidden),
+      },
+    };
+    const listing = await api.request("GET", "/api/v1/events", undefined, { models });
+    assert.deepEqual(listing.body.map((event) => event.eId), [participantId]);
+    const detail = await api.request("GET", `/api/v1/events/id/${eventId}`, undefined, { models });
+    assert.equal(detail.status, 404);
+    const rsvp = await api.request("POST", "/api/v1/events/rsvp", { eId: eventId, rsvpAnswers: [] }, { models });
+    assert.equal(rsvp.status, 404);
   });
 
   it("rejects an event lookup with a malformed id", async () => {

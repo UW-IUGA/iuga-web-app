@@ -1,4 +1,5 @@
-import { EVENT_COMMAND } from "../commandDefinition.js";
+import { CONFIRM_CANCEL, CONFIRM_UNPUBLISH, START_TAKEDOWN } from "./takedown.js";
+import { EVENT_COMMAND, MANAGE_EVENT_COMMAND } from "../commandDefinition.js";
 import { EVENT_FORM_ACTION } from "./form.js";
 import { AUDIENCE_ACTION } from "./audience.js";
 import { EDIT_ACTION, SEND_ACTION, createEventDrafting } from "./drafting.js";
@@ -36,6 +37,9 @@ export function createEventFlow({ models, directory, client, roles, config, now 
     [EDIT_ACTION]: drafting.edit,
     [AUDIENCE_ACTION]: drafting.chooseAudience,
     [APPROVE_ACTION]: reviewing.approve,
+    [START_TAKEDOWN]: reviewing.takedown.start,
+    [CONFIRM_UNPUBLISH]: reviewing.takedown.unpublish,
+    [CONFIRM_CANCEL]: reviewing.takedown.cancel,
     [DENY_ACTION]: reviewing.startDeny,
   };
   const formActions = {
@@ -53,16 +57,22 @@ export function createEventFlow({ models, directory, client, roles, config, now 
     return [Object.hasOwn(EARLIER_ACTION_NAMES, name) ? EARLIER_ACTION_NAMES[name] : name, id];
   }
 
+  function isManageCommand(interaction) {
+    return interaction.type === INTERACTION_COMMAND && interaction.data?.name === MANAGE_EVENT_COMMAND.name;
+  }
+
   function owns(interaction) {
-    return isCommand(interaction) || actionOf(interaction)[0].startsWith(ACTION_PREFIX);
+    return isManageCommand(interaction) || isCommand(interaction) || actionOf(interaction)[0].startsWith(ACTION_PREFIX);
   }
 
   // Approving publishes to the website and posts to Discord, which can outlast Discord's reply deadline.
   function shouldAcknowledgeFirst(interaction) {
-    return interaction.type === INTERACTION_COMPONENT && actionOf(interaction)[0] === APPROVE_ACTION;
+    return interaction.type === INTERACTION_COMPONENT &&
+      [APPROVE_ACTION, CONFIRM_UNPUBLISH, CONFIRM_CANCEL].includes(actionOf(interaction)[0]);
   }
 
   function handle(interaction) {
+    if (isManageCommand(interaction)) return reviewing.takedown.startFromMessage(interaction);
     if (isCommand(interaction)) {
       return interaction.type === INTERACTION_COMMAND ? drafting.start(interaction) : drafting.suggestRsos(interaction);
     }

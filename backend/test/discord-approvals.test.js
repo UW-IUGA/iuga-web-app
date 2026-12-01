@@ -44,6 +44,9 @@ function createCollection() {
       docs.push(doc);
       return copy(doc);
     },
+    async findOne(filter) {
+      return copy(docs.find((doc) => matches(doc, filter)));
+    },
     async findById(id) {
       return copy(docs.find((doc) => doc._id === String(id)) ?? null);
     },
@@ -637,7 +640,7 @@ describe("approval", () => {
     const response = await flow.handle(componentInteraction(mod(), `event-approve:${id}`));
 
     assert.equal(response.type, UPDATE_MESSAGE);
-    assert.deepEqual(response.data.components, []);
+    assert.equal(response.data.components[0].components[0].label, "Unpublish or cancel");
 
     assert.equal(models.Events.docs.length, 1);
     const [event] = models.Events.docs;
@@ -958,5 +961,70 @@ describe("/event audience roles", () => {
     const response = await context.flow.handle(audienceInteraction(multiOfficer(), draftId, [role(SWE_ROLE)]));
     assert.match(response.data.content, /expired/);
     assert.deepEqual(context.models.DiscordEventDrafts.docs[0].interestRoleIds ?? [], []);
+  });
+});
+
+describe("taking down a published Discord event", () => {
+  it("quietly unpublishes a previously posted approval card without deleting event data", async () => {
+    const { id, models, flow, client } = await pendingSubmission();
+    await flow.handle(componentInteraction(mod(), `event-approve:${id}`));
+    const submission = models.DiscordEventSubmissions.docs[0];
+    const removed = [];
+    client.editMessage = async (_channel, _message, body) => {
+      assert.equal(body.embeds[0].footer.text, "Unpublished.");
+    };
+    client.deleteMessage = async (_channel, message) => removed.push(message);
+    client.deleteScheduledEvent = async (_guild, event) => removed.push(event);
+    const prompt = await flow.handle({
+      type: 2, channel_id: APPROVAL_CHANNEL, member: mod(),
+      data: { name: "Manage published event", target_id: submission.discordMessageId },
+    });
+    const action = prompt.data.components[0].components[0].custom_id;
+    assert.equal(prompt.data.flags, EPHEMERAL);
+    assert.equal(models.Events.docs[0].eUnpublishedAt, undefined);
+    for (let i = 0; i < 2; i++) {
+      const response = await flow.handle(componentInteraction(mod(), action));
+      assert.match(response.data.content, /unpublished quietly/i);
+    }
+    assert.deepEqual(removed, [submission.announcementMessageId, submission.scheduledEventId]);
+    assert.equal(models.Events.docs.length, 1);
+    assert.deepEqual(models.Events.docs[0].eUnpublishedAt, NOW);
+    assert.equal(submission.removedByDiscordId, MOD_ID);
+  });
+
+  it("confirms cancellation privately, preserves approval history, and retries Discord cleanup", async () => {
+    const { flow, models, client } = setup();
+    const id = "000000000000000000000011";
+    const event = await models.Events.create([{ eName: "Test event" }]);
+    models.DiscordEventSubmissions.docs.push({
+      _id: id, status: "approved", reviewerDiscordId: MOD_ID, publishedEventId: event[0]._id,
+      eName: "Test event", eStartDate: NOW, rsoName: "IUGA", eLabel: "Social", eLocation: "Campus",
+      announcementChannelId: ANNOUNCEMENT_CHANNEL, announcementMessageId: "message", scheduledEventId: "scheduled",
+    });
+    let edits = 0;
+    let scheduleAttempts = 0;
+    client.editMessage = async (_channel, _message, body) => {
+      assert.match(body.embeds[0].title, /Canceled/);
+      assert.deepEqual(body.allowed_mentions, { parse: [] });
+      edits++;
+    };
+    client.deleteScheduledEvent = async () => {
+      if (++scheduleAttempts === 1) throw new Error("Discord unavailable");
+    };
+    const start = await flow.handle(componentInteraction(member(MOD_ID, [MOD_ROLE]), `event-start-takedown:${id}`));
+    assert.equal(start.data.flags, EPHEMERAL);
+    assert.equal(models.Events.docs[0].eUnpublishedAt, undefined);
+    const action = `event-confirm-cancel:${id}`;
+    const refused = await flow.handle(componentInteraction(member(OTHER_ID), action));
+    assert.match(refused.data.content, /Only moderators/);
+    const result = await flow.handle(componentInteraction(member(MOD_ID, [MOD_ROLE]), action));
+    assert.match(result.data.content, /Scheduled Event/);
+    assert.deepEqual(models.Events.docs[0].eUnpublishedAt, NOW);
+    assert.equal(models.DiscordEventSubmissions.docs[0].reviewerDiscordId, MOD_ID);
+    assert.equal(models.DiscordEventSubmissions.docs[0].removedByDiscordId, MOD_ID);
+    const retried = await flow.handle(componentInteraction(member(MOD_ID, [MOD_ROLE]), action));
+    assert.match(retried.data.content, /canceled/i);
+    assert.equal(edits, 1);
+    assert.equal(scheduleAttempts, 2);
   });
 });

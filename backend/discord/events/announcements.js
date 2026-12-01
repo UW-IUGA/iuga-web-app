@@ -115,5 +115,42 @@ export function createEventAnnouncements({ client, channelId, guildId, now }) {
     }
   }
 
-  return { announce, withdraw };
+  async function removePublication(row, recordCompletion) {
+    const problems = [];
+    async function removePart(field, label, action) {
+      if (row[field]) return;
+      try {
+        await action();
+        await recordCompletion(field);
+      } catch (error) {
+        console.error(`Discord event cleanup failed: ${error.message}`);
+        problems.push(failureText(`${label} cleanup failed`, error));
+      }
+    }
+
+    if (row.announcementMessageId) {
+      await removePart("announcementRemoved", "Discord announcement", () =>
+        ignoringGone([DISCORD_ERROR.UNKNOWN_MESSAGE, DISCORD_ERROR.UNKNOWN_CHANNEL], () => {
+          if (row.removalAction === "unpublish") {
+            return client.deleteMessage(row.announcementChannelId, row.announcementMessageId);
+          }
+          return client.editMessage(row.announcementChannelId, row.announcementMessageId, {
+            content: "",
+            embeds: [{ title: `Canceled: ${neutralizeMentions(row.eName)}` }],
+            allowed_mentions: { parse: [] },
+          });
+        }),
+      );
+    }
+    if (row.scheduledEventId) {
+      await removePart("scheduledEventRemoved", "Discord Scheduled Event", () =>
+        ignoringGone([DISCORD_ERROR.UNKNOWN_SCHEDULED_EVENT], () =>
+          client.deleteScheduledEvent(guildId, row.scheduledEventId),
+        ),
+      );
+    }
+    return problems;
+  }
+
+  return { announce, withdraw, removePublication };
 }

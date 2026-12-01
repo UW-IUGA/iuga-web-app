@@ -113,6 +113,9 @@ export function createDiscordClient({ botToken, fetchImpl = fetch }) {
     postMessage(channelId, body) {
       return call("POST", `/channels/${channelId}/messages`, body);
     },
+    editMessage(channelId, messageId, body) {
+      return call("PATCH", `/channels/${channelId}/messages/${messageId}`, body);
+    },
     deleteMessage(channelId, messageId) {
       return call("DELETE", `/channels/${channelId}/messages/${messageId}`);
     },

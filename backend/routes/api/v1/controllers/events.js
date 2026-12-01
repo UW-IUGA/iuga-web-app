@@ -82,7 +82,7 @@ Expected Response Information:
 router.get("/", async function (req, res) {
   try {
     if (req.session.isAuthenticated) {
-      const events = await req.models.Events.find({})
+      const events = await req.models.Events.find({ eUnpublishedAt: null })
         .populate("eParticipants")
         .exec();
       const userObjectId = new mongoose.Types.ObjectId(req.session.userId);
@@ -93,7 +93,7 @@ router.get("/", async function (req, res) {
 
       res.json(events.map((event) => toEventSummary(event, hasRSVPd(event))));
     } else {
-      const events = await req.models.Events.find({});
+      const events = await req.models.Events.find({ eUnpublishedAt: null });
 
       res.json(events.map((event) => toEventSummary(event, false)));
     }
@@ -132,7 +132,7 @@ router.get("/id/:eId", async function (req, res) {
     const event = await req.models.Events.findById(eId)
       .populate("eParticipants", "pUID")
       .exec();
-    if (!event) {
+    if (!event || event.eUnpublishedAt) {
       return sendError(res, 404, "Event not found");
     }
 
@@ -200,6 +200,7 @@ router.get("/upcoming", async function (req, res) {
       {
         $match: {
           eStartDate: { $gt: new Date() },
+          eUnpublishedAt: null,
         },
       },
       {
@@ -258,7 +259,7 @@ router.post("/rsvp", requireAuth, async function (req, res) {
       .exec();
     const userObjectId = new mongoose.Types.ObjectId(req.session.userId);
 
-    if (!event) {
+    if (!event || event.eUnpublishedAt) {
       return sendError(res, 404, "Event not found");
     }
 

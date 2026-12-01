@@ -90,8 +90,8 @@ export function createRsoVerification({ models, directory, client, roles, config
   }
 
   async function handleRequest(interaction) {
-    const who = interaction.member;
-    if (!who?.user) return reply("Use /rso-verify inside the IUGA server.");
+    const requester = interaction.member;
+    if (!requester?.user) return reply("Use /rso-verify inside the IUGA server.");
 
     const options = commandOptions(interaction);
     const identity = await directory.identify(options.rso, interaction.guild_id);
@@ -104,12 +104,12 @@ export function createRsoVerification({ models, directory, client, roles, config
     let row;
     try {
       row = await requests().create({
-        requesterDiscordId: who.user.id,
+        requesterDiscordId: requester.user.id,
         rsoKey: identity.rsoKey,
         rsoName: identity.name,
         position,
         status: "pending",
-        openKey: `${who.user.id}:${identity.rsoKey}`,
+        openKey: `${requester.user.id}:${identity.rsoKey}`,
       });
     } catch (error) {
       if (error?.code !== DUPLICATE_KEY) throw error;
@@ -125,7 +125,7 @@ export function createRsoVerification({ models, directory, client, roles, config
           cardEmbed(row, {
             color: COLOR_PENDING,
             isNew: identity.isNew,
-            statusText: `Requested by ${displayName(who)}. Waiting for the board.`,
+            statusText: `Requested by ${displayName(requester)}. Waiting for the board.`,
           }),
         ],
         components: reviewButtons("rso-", id),

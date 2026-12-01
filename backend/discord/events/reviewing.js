@@ -57,8 +57,8 @@ export function createEventReviewing({ models, client, roles, config, now }) {
         submissions: submissions(),
         id,
         reviewableStatuses: ["pending"],
-        prepareApproval: (row) => row.submitterDiscordId === reviewer.user.id ? null : {
-          eventFields: eventFields(row),
+        prepareApproval: (submission) => submission.submitterDiscordId === reviewer.user.id ? null : {
+          eventFields: publishedEventFields(submission),
           approvalFields: { reviewerDiscordId: reviewer.user.id },
         },
       });
@@ -80,8 +80,8 @@ export function createEventReviewing({ models, client, roles, config, now }) {
   }
 
   // The event is already published, so a failed announcement is reported on the card, not undone.
-  async function announceApproved(id, row) {
-    const { problems, ...created } = await announcements.announce(row);
+  async function announceApproved(id, submission) {
+    const { problems, ...created } = await announcements.announce(submission);
     if (Object.keys(created).length) {
       try {
         await submissions().updateOne({ _id: id }, { $set: created });
@@ -105,10 +105,10 @@ export function createEventReviewing({ models, client, roles, config, now }) {
     if (!roles.canReview(reviewer)) return reply("Only moderators or IUGA officers can deny events.");
     if (!isRecordId(id)) return reply(STALE_MESSAGE);
 
-    const row = await submissions().findById(id);
-    if (!row) return reply(STALE_MESSAGE);
-    if (row.status !== "pending") return reply(REVIEWED_MESSAGE);
-    if (row.submitterDiscordId === reviewer.user.id) return reply("You cannot deny your own event.");
+    const submission = await submissions().findById(id);
+    if (!submission) return reply(STALE_MESSAGE);
+    if (submission.status !== "pending") return reply(REVIEWED_MESSAGE);
+    if (submission.submitterDiscordId === reviewer.user.id) return reply("You cannot deny your own event.");
 
     return reasonModal({
       customId: `${DENY_REASON_ACTION}:${id}`,
@@ -150,16 +150,16 @@ export function createEventReviewing({ models, client, roles, config, now }) {
   return { approve, startDeny, deny, takedown };
 }
 
-function eventFields(row) {
+function publishedEventFields(submission) {
   const fields = {
-    eName: row.eName,
-    eOrganizers: row.rsoName,
-    eStartDate: row.eStartDate,
-    eLocation: row.eLocation,
-    eDescription: row.eDescription,
-    eLabels: categoriesOf(row),
+    eName: submission.eName,
+    eOrganizers: submission.rsoName,
+    eStartDate: submission.eStartDate,
+    eLocation: submission.eLocation,
+    eDescription: submission.eDescription,
+    eLabels: categoriesOf(submission),
   };
-  if (row.eEndDate) fields.eEndDate = row.eEndDate;
-  if (row.rsvpUrl) fields.eAltLink = { title: "RSVP", url: row.rsvpUrl };
+  if (submission.eEndDate) fields.eEndDate = submission.eEndDate;
+  if (submission.rsvpUrl) fields.eAltLink = { title: "RSVP", url: submission.rsvpUrl };
   return fields;
 }

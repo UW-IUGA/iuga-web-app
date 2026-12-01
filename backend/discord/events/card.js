@@ -38,13 +38,10 @@ function audienceField(roleIds = []) {
   return { name: "Notifies", value };
 }
 
-/*
- * @behavior The card officers and moderators see for one submission: the event card plus who it notifies,
- *           any denial reason, a color for its status, and a status line.
- */
-export function statusCard(submission, { color, statusText }) {
-  const card = eventCardBase(submission);
-  card.fields.push(audienceField(submission.interestRoleIds));
-  if (submission.denyReason) card.fields.push({ name: "Denial reason", value: submission.denyReason });
+// Builds the Discord card shown in the officer's draft preview and during review.
+export function statusCard(proposal, { color, statusText }) {
+  const card = eventCardBase(proposal);
+  card.fields.push(audienceField(proposal.interestRoleIds));
+  if (proposal.denyReason) card.fields.push({ name: "Denial reason", value: proposal.denyReason });
   return { ...card, color, footer: { text: statusText } };
 }

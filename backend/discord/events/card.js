@@ -1,5 +1,3 @@
-import { audienceField } from "./audience.js";
-
 const PACIFIC = "America/Los_Angeles";
 
 const dateFormat = new Intl.DateTimeFormat("en-US", {
@@ -32,6 +30,12 @@ export function eventCardBase(row) {
   ];
   if (row.rsvpUrl) fields.push({ name: "RSVP", value: row.rsvpUrl });
   return { title: row.eName, description: row.eDescription, fields };
+}
+
+// Role mentions inside an embed never ping, so reviewers can see the audience safely.
+function audienceField(roleIds = []) {
+  const value = roleIds.length ? roleIds.map((id) => `<@&${id}>`).join(" ") : "No role pings";
+  return { name: "Notifies", value };
 }
 
 /*

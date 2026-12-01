@@ -147,7 +147,7 @@ In the event approval channel, select **Unpublish or cancel** on the approval ca
 
 The bot posts one reminder in the event announcement channel about 60 minutes before an approved Discord event starts. It uses the saved event start time, so officers do not schedule a second task. If the server restarts during that hour, it can catch up while the event is still upcoming. Unpublished and canceled events are excluded.
 
-The reminder has no role or everyone ping. To opt out of channel posts, open the channel menu and select **Mute Channel**. Use the same menu to unmute it. Members can also toggle **Interested** off in Discord's Events list to opt out of Discord's separate notification when the event goes live.
+The reminder pings only the roles selected for the original announcement. If no roles were selected or no announcement was posted, the reminder has no pings. It never pings `@everyone` or `@here`. To mute channel notifications, open the channel menu and select **Mute Channel**. Use the same menu to unmute it. Members can also toggle **Interested** off in Discord's Events list to opt out of Discord's separate notification when the event goes live.
 
 In dev Discord, use a test event starting within the next hour. Mark it **Interested**, check that exactly one channel reminder appears, and confirm that Discord notifies the interested test account when the event goes live. Cancel a second test event before its reminder is due and confirm the channel stays quiet.
 

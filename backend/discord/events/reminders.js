@@ -23,35 +23,37 @@ export async function sendDueEventReminders({ submissions, client, channelId, no
   for (let count = 0; count < BATCH_SIZE; count++) {
     const time = now();
     const claimUntil = new Date(+time + CLAIM_DURATION);
-    const row = await submissions.findOneAndUpdate(
+    const claimedSubmission = await submissions.findOneAndUpdate(
       { ...eligibleAt(time), $or: [{ reminderClaimUntil: null }, { reminderClaimUntil: { $lte: time } }] },
       { $set: { reminderClaimUntil: claimUntil } },
       { sort: { eStartDate: 1 }, returnDocument: "after", lean: true },
     );
-    if (!row) return;
+    if (!claimedSubmission) return;
 
-    const claim = { _id: row._id, reminderClaimUntil: claimUntil };
-    const destination = row.announcementChannelId || channelId;
+    const claim = { _id: claimedSubmission._id, reminderClaimUntil: claimUntil };
+    const destination = claimedSubmission.announcementChannelId || channelId;
     try {
       if (!await submissions.exists({ ...claim, ...eligibleAt(now()) })) continue;
+      const roleIds = claimedSubmission.announcementMessageId ? (claimedSubmission.interestRoleIds ?? []) : [];
       const message = await client.postMessage(destination, {
         content: [
-          `Starting soon: **${neutralizeMentions(row.eName)}**`,
-          `${formatWhen(row.eStartDate)} · ${neutralizeMentions(row.eLocation)}`,
+          ...(roleIds.length ? [roleIds.map((id) => `<@&${id}>`).join(" ")] : []),
+          `Starting soon: **${neutralizeMentions(claimedSubmission.eName)}**`,
+          `${formatWhen(claimedSubmission.eStartDate)} · ${neutralizeMentions(claimedSubmission.eLocation)}`,
           "https://iuga.info/events",
         ].join("\n"),
-        allowed_mentions: NO_MENTIONS,
-        nonce: String(row._id),
+        allowed_mentions: roleIds.length ? { ...NO_MENTIONS, roles: roleIds } : NO_MENTIONS,
+        nonce: String(claimedSubmission._id),
         enforce_nonce: true,
       }, { signal: AbortSignal.timeout(POST_TIMEOUT) });
       await submissions.updateOne(claim, { $set: { reminderSentAt: now() } });
 
       // If the event was taken down while Discord was handling the request, retract this post.
-      if (message?.id && await submissions.exists({ _id: row._id, removalAction: { $ne: null } })) {
+      if (message?.id && await submissions.exists({ _id: claimedSubmission._id, removalAction: { $ne: null } })) {
         await client.deleteMessage(destination, message.id);
       }
     } catch (error) {
-      log.error(`Discord reminder for ${row._id} failed: ${error.message}`);
+      log.error(`Discord reminder for ${claimedSubmission._id} failed: ${error.message}`);
     }
   }
 }

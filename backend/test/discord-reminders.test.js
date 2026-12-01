@@ -3,28 +3,28 @@ import { test } from "node:test";
 
 const now = new Date("2026-12-01T20:00:00Z");
 
-function storage(rows) {
-  const matches = (row, filter) => Object.entries(filter).every(([key, value]) => {
-    if (key === "$or") return value.some((part) => matches(row, part));
-    if (value === null) return row[key] == null;
-    if (value && "$ne" in Object(value)) return row[key] != value.$ne;
-    if (value?.$gt) return row[key] > value.$gt && row[key] <= value.$lte;
-    if (value?.$lte) return row[key] <= value.$lte;
-    return row[key] === value;
+function storage(storedSubmissions) {
+  const matches = (submission, filter) => Object.entries(filter).every(([key, value]) => {
+    if (key === "$or") return value.some((part) => matches(submission, part));
+    if (value === null) return submission[key] == null;
+    if (value && "$ne" in Object(value)) return submission[key] != value.$ne;
+    if (value?.$gt) return submission[key] > value.$gt && submission[key] <= value.$lte;
+    if (value?.$lte) return submission[key] <= value.$lte;
+    return submission[key] === value;
   });
   return {
     async findOneAndUpdate(filter, update) {
-      const row = rows.find((candidate) => matches(candidate, filter));
-      if (!row) return null;
-      Object.assign(row, update.$set);
-      return { ...row };
+      const submission = storedSubmissions.find((candidate) => matches(candidate, filter));
+      if (!submission) return null;
+      Object.assign(submission, update.$set);
+      return { ...submission };
     },
     async exists(filter) {
-      return rows.some((row) => matches(row, filter));
+      return storedSubmissions.some((submission) => matches(submission, filter));
     },
     async updateOne(filter, update) {
-      const row = rows.find((candidate) => matches(candidate, filter));
-      if (row) Object.assign(row, update.$set);
+      const submission = storedSubmissions.find((candidate) => matches(candidate, filter));
+      if (submission) Object.assign(submission, update.$set);
     },
   };
 }
@@ -54,10 +54,28 @@ test("posts one quiet reminder for a due event across workers and skips removed,
   assert.match(messages[0][1].content, /Study/);
 });
 
+test("pings only the roles from the original announcement", async () => {
+  const { sendDueEventReminders } = await import("../discord/events/reminders.js");
+  const messages = [];
+  await sendDueEventReminders({
+    submissions: storage([
+      event("announced", 30, { announcementMessageId: "post", interestRoleIds: ["123", "456"] }),
+      event("not-announced", 45, { interestRoleIds: ["789"] }),
+    ]),
+    client: { async postMessage(_channel, body) { messages.push(body); } },
+    channelId: "fallback", now: () => now,
+  });
+  assert.equal(messages.length, 2);
+  assert.deepEqual(messages[0].allowed_mentions, { parse: [], roles: ["123", "456"] });
+  assert.match(messages[0].content, /^<@&123> <@&456>\n/);
+  assert.deepEqual(messages[1].allowed_mentions, { parse: [] });
+  assert.doesNotMatch(messages[1].content, /<@&/);
+});
+
 test("retries a failed post after the claim expires with the same Discord nonce", async () => {
   const { sendDueEventReminders } = await import("../discord/events/reminders.js");
-  const row = event("retry", 45);
-  const submissions = storage([row]);
+  const submission = event("retry", 45);
+  const submissions = storage([submission]);
   let clock = now;
   const nonces = [];
   const options = {
@@ -70,24 +88,24 @@ test("retries a failed post after the claim expires with the same Discord nonce"
     },
   };
   await sendDueEventReminders(options);
-  assert.equal(row.reminderSentAt, undefined);
+  assert.equal(submission.reminderSentAt, undefined);
   await sendDueEventReminders(options);
   assert.deepEqual(nonces, ["retry"]);
   clock = new Date(+now + 60_000);
   await sendDueEventReminders(options);
   assert.deepEqual(nonces, ["retry", "retry"]);
-  assert.equal(row.reminderSentAt, clock);
+  assert.equal(submission.reminderSentAt, clock);
 });
 
 test("retracts a reminder when the event is canceled during Discord delivery", async () => {
   const { sendDueEventReminders } = await import("../discord/events/reminders.js");
-  const row = event("race", 45);
+  const submission = event("race", 45);
   const removals = [];
   await sendDueEventReminders({
-    submissions: storage([row]), now: () => now, channelId: "fallback",
+    submissions: storage([submission]), now: () => now, channelId: "fallback",
     client: {
       async postMessage() {
-        row.removalAction = "cancel";
+        submission.removalAction = "cancel";
         return { id: "reminder" };
       },
       async deleteMessage(channel, message) {

@@ -1,4 +1,5 @@
 import { createEventAnnouncements } from "./announcements.js";
+import { createEventTakedown, takedownButton } from "./takedown.js";
 import { categoriesOf, statusCard } from "./card.js";
 import { NO_MENTIONS, displayName, modalText, neutralizeMentions, reply, updateCard } from "../platform/interactions.js";
 import {
@@ -42,6 +43,8 @@ export function createEventReviewing({ models, client, roles, config, now }) {
     now,
   });
 
+  const takedown = createEventTakedown({ models, roles, client, announcements, now, approvalChannelId: config.approvalChannelId });
+
   async function approve(interaction, id) {
     const reviewer = interaction.member;
     if (!roles.canReview(reviewer)) return reply("Only moderators or IUGA officers can approve events.");
@@ -68,9 +71,12 @@ export function createEventReviewing({ models, client, roles, config, now }) {
     if (result.kind === "refused") return reply("You cannot approve your own event.");
 
     const approved = result.submission;
-    const problems = await announceApproved(id, approved);
+    const { problems, latest } = await announceApproved(id, approved);
+    if (latest?.removalAction) {
+      return updateCard(statusCard(approved, { color: COLOR_APPROVED, statusText: "Taken off the website." }), takedownButton(id));
+    }
     const statusText = [`Approved by ${displayName(reviewer)}. Published to the Events page.`, ...problems].join(" ");
-    return updateCard(statusCard(approved, { color: COLOR_APPROVED, statusText }));
+    return updateCard(statusCard(approved, { color: COLOR_APPROVED, statusText }), takedownButton(id));
   }
 
   // The event is already published, so a failed announcement is reported on the card, not undone.
@@ -83,7 +89,15 @@ export function createEventReviewing({ models, client, roles, config, now }) {
         console.error(`Saving announcement IDs failed: ${error.message}`);
       }
     }
-    return problems;
+    let latest;
+    try {
+      latest = await submissions().findById(id);
+      // An older approval card can be managed while this approval is still posting to Discord.
+      if (latest?.removalAction) problems.push(...await takedown.cleanUpDiscord(latest));
+    } catch (error) {
+      console.error(`Checking event publication status failed: ${error.message}`);
+    }
+    return { problems, latest };
   }
 
   async function startDeny(interaction, id) {
@@ -133,7 +147,7 @@ export function createEventReviewing({ models, client, roles, config, now }) {
     return updateCard(statusCard(claimed, { color: COLOR_DENIED, statusText: `Denied by ${displayName(reviewer)}.` }));
   }
 
-  return { approve, startDeny, deny };
+  return { approve, startDeny, deny, takedown };
 }
 
 function publishedEventFields(submission) {

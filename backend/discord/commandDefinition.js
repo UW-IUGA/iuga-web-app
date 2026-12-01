@@ -31,4 +31,6 @@ export const RSO_VERIFY_COMMAND = {
   ],
 };
 
-export const DISCORD_COMMANDS = [EVENT_COMMAND, RSO_VERIFY_COMMAND];
+export const MANAGE_EVENT_COMMAND = { name: "Manage published event", type: 3 };
+
+export const DISCORD_COMMANDS = [EVENT_COMMAND, RSO_VERIFY_COMMAND, MANAGE_EVENT_COMMAND];

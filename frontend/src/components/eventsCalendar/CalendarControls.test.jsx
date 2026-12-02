@@ -117,9 +117,9 @@ describe("CalendarControls", () => {
     expect(boxes.every((box) => box.checked)).toBe(true);
     // Each drawn box is decorative: the checkbox and its name carry the meaning.
     for (const box of boxes) {
-      const colorMarker = box.closest("label").querySelector(".legend__color");
+      const colorMarker = box.closest("label").querySelector(".eventFilter__color");
       expect(colorMarker.getAttribute("aria-hidden")).toBe("true");
-      expect(colorMarker.style.getPropertyValue("--legend-color")).not.toBe("");
+      expect(colorMarker.style.getPropertyValue("--event-filter-color")).not.toBe("");
     }
     // Nothing is filtered, so there is nothing to show all of.
     expect(screen.queryByRole("button", { name: "Show all" })).toBeNull();

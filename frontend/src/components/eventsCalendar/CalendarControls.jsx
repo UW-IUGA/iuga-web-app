@@ -79,7 +79,7 @@ function CalendarControls({
           </p>
         )}
         <Legend
-          className={mode === "year" ? null : "legend--narrow-only"}
+          className={mode === "year" ? null : "eventFilter--narrowOnly"}
           {...tagFilter}
         />
       </div>

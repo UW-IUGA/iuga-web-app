@@ -45,7 +45,7 @@ Expected Response Information: A sidebar-plus-view grid, or a fluid grid of mont
 
         // Below this there is no room for a legible day grid. CalendarControls'
         // prev / next still covers date navigation, and its own copy of the legend
-        // takes over (.legend--narrow-only).
+        // takes over (.eventFilter--narrowOnly).
         @include media("<=#{$calendar-mobile}") {
             display: none;
         }

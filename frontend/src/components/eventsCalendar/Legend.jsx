@@ -9,38 +9,38 @@ import { colorForLabels, EVENT_LABELS } from "../../utils/calendar/calendar";
 //
 // `layout` is "column" under the mini month, where the sidebar is narrow and tall,
 // and "row" in the controls, beside the range, where each tag is a chip.
-// `className` lets a caller limit where a copy shows (see .legend--narrow-only).
+// `className` lets a caller limit where a copy shows (see .eventFilter--narrowOnly).
 // The filter's state is the caller's (useTagFilter), so both copies agree.
 function Legend({ layout = "row", className, isTagShown, onToggle, onShowAll, isFiltered }) {
     const headingId = useId();
 
     return (
         <div
-            className={["legend", `legend--${layout}`, className].filter(Boolean).join(" ")}
+            className={["eventFilter", `eventFilter--${layout}`, className].filter(Boolean).join(" ")}
             role="group"
             aria-labelledby={headingId}
         >
-            <span id={headingId} className="legend__heading">
+            <span id={headingId} className="eventFilter__heading">
                 Filter
             </span>
 
-            <ul className="legend__items">
+            <ul className="eventFilter__items">
                 {EVENT_LABELS.map((tag) => {
                     const shown = isTagShown(tag);
                     return (
-                        <li className="legend__item" key={tag}>
-                            <label className={`legend__toggle${shown ? "" : " legend__toggle--off"}`}>
+                        <li key={tag}>
+                            <label className={`eventFilter__toggle${shown ? "" : " eventFilter__toggle--off"}`}>
                                 <input
                                     type="checkbox"
-                                    className="legend__input"
+                                    className="eventFilter__input"
                                     checked={shown}
                                     onChange={() => onToggle(tag)}
                                 />
                                 {/* The key's square, which shows the checkbox's state: the input itself is hidden. */}
                                 <span
-                                    className="legend__color"
+                                    className="eventFilter__color"
                                     aria-hidden="true"
-                                    style={{ "--legend-color": colorForLabels([tag]) }}
+                                    style={{ "--event-filter-color": colorForLabels([tag]) }}
                                 />
                                 {tag}
                             </label>
@@ -50,7 +50,7 @@ function Legend({ layout = "row", className, isTagShown, onToggle, onShowAll, is
             </ul>
 
             {isFiltered && (
-                <button type="button" className="legend__showAll" onClick={onShowAll}>
+                <button type="button" className="eventFilter__showAll" onClick={onShowAll}>
                     Show all
                 </button>
             )}

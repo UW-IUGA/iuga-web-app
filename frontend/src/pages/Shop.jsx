@@ -68,7 +68,7 @@ function ShopCard({ name, image, material, price, children }) {
             <div className="shopCard__details">
                 <div className="shopCard__info">
                     <h3>{name}</h3>
-                    <p className="shopCard__price">{price}</p>
+                    {price && <p className="shopCard__price">{price}</p>}
                 </div>
 
                 <div className="shopCard__controls">
@@ -106,6 +106,7 @@ function ShopPage() {
     const [selectedSizes, setSelectedSizes] = useState({});
     const [awaitingSizeSku, setAwaitingSizeSku] = useState(null);
     const catalogUnavailable = Boolean(error) && !catalog;
+    const salesClosed = catalog?.saleState === "closed";
 
     const productBySku = useMemo(() => {
         const map = new Map();
@@ -156,19 +157,27 @@ function ShopPage() {
                     <div className="shopPage__heroContent">
                         <div className="shopPage__heroIntro">
                             <h1 id="shop-title">
-                                <span>The</span>{" "}
-                                <span>Informatics</span>{" "}
-                                <span>Fall</span>{" "}
-                                <span>Collection.</span>
-                            </h1>
-                            <div className="shopPage__saleInfo" role="status">
-                                {catalog && catalog.saleState !== "open" && (
-                                    <span>
-                                        {catalog.saleState === "scheduled" ? "Orders open" : "Ordering ended"}{" "}
-                                        <strong>{formatDate(catalog.saleState === "scheduled" ? catalog.opensAt : catalog.closesAt)}</strong>
-                                    </span>
+                                {salesClosed ? "Orders are now closed" : (
+                                    <>
+                                        <span>The</span>{" "}
+                                        <span>Informatics</span>{" "}
+                                        <span>Fall</span>{" "}
+                                        <span>Collection.</span>
+                                    </>
                                 )}
-                            </div>
+                            </h1>
+                            {salesClosed ? (
+                                <div className="shopPage__closedHelp">
+                                    <p>Thanks for shopping the Fall Collection.</p>
+                                    <p>Questions about your order? Email <a href="mailto:iuga@uw.edu">iuga@uw.edu</a>.</p>
+                                </div>
+                            ) : (
+                                <div className="shopPage__saleInfo" role="status">
+                                    {catalog?.saleState === "scheduled" && (
+                                        <span>Orders open <strong>{formatDate(catalog.opensAt)}</strong></span>
+                                    )}
+                                </div>
+                            )}
                         </div>
                         <ShopHeroCarousel />
                     </div>
@@ -217,6 +226,9 @@ function ShopPage() {
                         <div className="shopPage__grid">
                             {catalog && catalog.items.map((item) => {
                                 const product = productBySku.get(item.sku);
+                                if (salesClosed) {
+                                    return <ShopCard key={item.sku} name={item.name} image={product?.image} material={product?.material} />;
+                                }
                                 const formattedPrice = formatCents(item.unitPriceCents);
                                 // The catalog crosses the network, so one item missing its
                                 // sizes must not blank the whole storefront.

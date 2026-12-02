@@ -206,7 +206,7 @@ The campaign comes from the locally defined `CommitteeRecruitment` model (not th
 
 | Method | Path | Auth | Notes |
 |---|---|---|---|
-| `GET` | `/catalog` | No | Public catalog: `catalogId`, `catalogVersion`, currency, sale window, and each item's sku, name, allowed sizes, `unitPriceCents`, and `perStudentLimit`. |
+| `GET` | `/catalog` | No | Public catalog: `catalogId`, `catalogVersion`, currency, sale window, and each item's sku, name, allowed sizes, `unitPriceCents`, and `perStudentLimit`. When neither `manualCheckoutExposed` nor `stripeCheckoutExposed` is on, `saleState` is `closed` whatever the sale window says, so disabling checkout shows the storefront as closed: `/shop` stays up with an "Orders are now closed" notice and the iuga@uw.edu contact, and the bag keeps saved items but shows "Orders are closed" without a date. |
 | `POST` | `/checkout` | Yes | Returns 503 for a valid cart while online checkout is not exposed in production. When `stripeCheckoutExposed` is enabled, creates a Stripe Checkout Session for the authenticated cart and returns its hosted URL. |
 | `GET` | `/checkout/:sessionId` | Yes | Confirm a returning Checkout Session belongs to the signed-in buyer and reports paid by Stripe before the browser removes purchased items from its cart. |
 | `GET` | `/status` | No | Whether new checkouts are paused, and an announced maintenance time: `{ shop: { checkoutPaused, maintenanceAt } }`. `maintenanceAt` is `null` when none is planned or once it has passed. Where checkout is not exposed it always answers not paused. The site uses it to warn students who have items in their cart. |

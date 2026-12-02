@@ -98,6 +98,25 @@
         justify-content: center;
     }
 
+    &__heroIntro:has(&__closedHelp) h1 {
+        margin-bottom: $space-5;
+    }
+
+    &__closedHelp {
+        max-width: 36ch;
+
+        p {
+            margin: 0 0 $space-3;
+        }
+
+        a {
+            color: inherit;
+            font-weight: $font-weight-medium;
+            text-decoration: underline;
+            text-underline-offset: 0.2em;
+        }
+    }
+
     &__saleInfo {
         display: flex;
         flex-direction: column;

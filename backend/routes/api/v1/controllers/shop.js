@@ -121,6 +121,9 @@ export function createShopRouter({
       return sendError(res, 500, "Unable to load the shop catalog right now. Please try again.");
     }
     const catalogData = publicCatalog(catalog, currentMs, limits);
+    if (!manualCheckoutExposed && !stripeCheckoutExposed) {
+      catalogData.saleState = "closed";
+    }
     return sendSuccess(res, { catalog: catalogData });
   });
 

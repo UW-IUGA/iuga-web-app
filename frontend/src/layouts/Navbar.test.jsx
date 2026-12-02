@@ -38,7 +38,7 @@ describe("global navigation", () => {
         renderNavigation();
         const nav = screen.getByRole("navigation", { name: "Primary navigation" });
         const links = [...nav.querySelectorAll("a")].map((link) => link.textContent || link.querySelector("img")?.alt);
-        expect(links.slice(0, 7)).toEqual(["IUGA home", "Home", "Events", "Merch", "Resources", "Get Involved", "About"]);
+        expect(links).toEqual(["IUGA home", "Home", "Events", "Resources", "Get Involved", "About"]);
         expect(screen.queryByRole("link", { name: "Student Voice" })).not.toBeInTheDocument();
         expect(screen.getByRole("link", { name: "About" })).toHaveAttribute("href", "/about");
         expect(screen.getByRole("link", { name: "Get Involved" })).toHaveAttribute("href", "/get-involved");
@@ -100,18 +100,18 @@ describe("global navigation", () => {
     });
 
     test.each(["/admin", "/admin/shop/orders", "/admin/shop/pickup"])(
-        "on %s, marks Admin as the current page and leaves the public Merch link unmarked",
+        "on %s, marks Admin as the current page",
         (path) => {
             auth.permissions = ["shop.purchases.review"];
             renderNavigation(path);
             expect(screen.getByRole("link", { name: "Admin" })).toHaveAttribute("aria-current", "page");
-            expect(screen.getByRole("link", { name: "Merch" })).not.toHaveAttribute("aria-current");
+            expect(screen.queryByRole("link", { name: "Merch" })).not.toBeInTheDocument();
         }
     );
 
-    test("marks the public Merch link as current on the checkout page", () => {
+    test("hides the Merch link even when a student follows a direct checkout link", () => {
         renderNavigation("/shop/checkout/hold-1");
-        expect(screen.getByRole("link", { name: "Merch" })).toHaveAttribute("aria-current", "page");
+        expect(screen.queryByRole("link", { name: "Merch" })).not.toBeInTheDocument();
     });
 
     test("hamburger opens a temporary menu and a destination closes it", () => {

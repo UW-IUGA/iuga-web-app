@@ -74,7 +74,6 @@ function Navbar({ signIn, signOut }) {
                     <div className="nav-primary-links">
                         <NavLink to="/" end onClick={handleNavigation}>Home</NavLink>
                         <NavLink to="/events" onClick={handleNavigation}>Events</NavLink>
-                        <NavLink to="/shop" onClick={handleNavigation}>Merch</NavLink>
                         <NavLink to="/resources" onClick={handleNavigation}>Resources</NavLink>
                         <NavLink to="/get-involved" onClick={handleNavigation}>Get Involved</NavLink>
                         <NavLink to="/about" onClick={handleNavigation}>About</NavLink>

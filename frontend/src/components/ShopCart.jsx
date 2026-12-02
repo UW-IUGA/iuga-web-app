@@ -291,7 +291,7 @@ export function ShopCartDropdown({
                         )}
                         {catalog?.saleState === "closed" && (
                             <p className="shopCartDropdown__notice" role="status">
-                                Ordering for this drop ended {formatDate(catalog.closesAt)}.
+                                Orders are closed.
                             </p>
                         )}
                         {checkoutNotice && <p className="shopCartDropdown__notice" role="status">{checkoutNotice}</p>}

@@ -52,6 +52,48 @@ test("loads the shop with canonical catalog products and their real images", asy
     }
 });
 
+test("shows a browse-only storefront with pickup help when sales are closed", async () => {
+    fetch.mockResolvedValue({
+        ok: true,
+        json: async () => ({ status: "success", catalog: publicCatalog(shopCatalog, Date.parse(shopCatalog.closesAt)) }),
+    });
+    render(
+        <MemoryRouter initialEntries={["/shop"]}>
+            <ShopCartProvider><ShopPage /></ShopCartProvider>
+        </MemoryRouter>
+    );
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Orders are now closed" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "iuga@uw.edu" })).toHaveAttribute("href", "mailto:iuga@uw.edu");
+    expect(screen.getByRole("heading", { name: "Hoodie", exact: true })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add to cart" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Choose size" })).not.toBeInTheDocument();
+});
+
+test("keeps a saved cart and says orders are closed, without a date, in the bag", async () => {
+    const cart = [{ sku: "info-tote-bag", size: "One Size", quantity: 1 }];
+    sessionStorage.setItem("iuga_shop_cart", JSON.stringify(cart));
+    fetch.mockResolvedValue({
+        ok: true,
+        json: async () => ({
+            status: "success",
+            catalog: { ...publicCatalog(shopCatalog, Date.parse("2026-10-01T00:00:00.000Z")), saleState: "closed" },
+        }),
+    });
+    render(
+        <MemoryRouter initialEntries={["/shop"]}>
+            <div id="shop-cart-slot" />
+            <ShopCartProvider><ShopPage /></ShopCartProvider>
+        </MemoryRouter>
+    );
+
+    fireEvent.click(await screen.findByRole("button", { name: "Cart, 1 item" }));
+    const dropdown = document.getElementById("shop-cart-dropdown");
+    expect(within(dropdown).getByText("Orders are closed.")).toBeInTheDocument();
+    expect(within(dropdown).queryByText(/ended/)).not.toBeInTheDocument();
+    expect(JSON.parse(sessionStorage.getItem("iuga_shop_cart"))).toEqual(cart);
+});
+
 test("shows each product's material on its card", async () => {
     render(
         <MemoryRouter initialEntries={["/shop"]}>

@@ -13,7 +13,7 @@ import App from "./App";
 vi.mock("./runtime", () => ({ isProduction: true, apiBaseUrl: "" }));
 const auth = vi.hoisted(() => ({ can: () => false }));
 vi.mock("./context/AuthContext", () => ({ useAuthContext: () => auth }));
-vi.mock("./pages/BoardAccess", () => ({ default: () => <h1>Board Access</h1> }));
+vi.mock("./pages/MemberRoles", () => ({ default: () => <h1>Roles</h1> }));
 vi.mock("./layouts/Navbar", () => ({ default: () => <nav aria-label="Site navigation" /> }));
 vi.mock("./layouts/Footer", () => ({ default: () => <footer>Site footer</footer> }));
 vi.mock("./components/ShopMaintenanceBanner", () => ({ default: () => <p>Shop notice</p> }));
@@ -81,11 +81,11 @@ it("opens the admin area on the Orders page, the first page of the first section
     expect(screen.queryByRole("navigation", { name: "Site navigation" })).not.toBeInTheDocument();
 });
 
-it("opens Board Access for a manager without Shop access", () => {
+it("opens Roles for a manager without Shop access", () => {
     auth.can = (permission) => permission === "users.roles.manage";
     renderAt("/admin");
 
-    expect(screen.getByRole("heading", { name: "Board Access" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Roles" })).toBeInTheDocument();
 });
 
 it("sends an unknown admin address to the admin home instead of an empty page", () => {

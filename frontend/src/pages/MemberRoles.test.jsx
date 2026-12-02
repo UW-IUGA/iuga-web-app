@@ -5,7 +5,7 @@ import {
   render,
   screen,
 } from "@testing-library/react";
-import BoardAccessPage from "./BoardAccess";
+import MemberRolesPage from "./MemberRoles";
 
 const auth = vi.hoisted(() => ({
   isAuthenticated: true,
@@ -77,7 +77,7 @@ function search(query) {
 }
 
 async function openMember() {
-  render(<BoardAccessPage />);
+  render(<MemberRolesPage />);
   search("demo");
   fireEvent.click(
     await screen.findByRole("button", { name: "Demo Student (demo@uw.edu)" }),
@@ -98,10 +98,10 @@ function submit(date) {
 it("keeps member data inaccessible while checking permissions and after access is denied", () => {
   auth.permissionsLoading = true;
   auth.can = () => false;
-  const { rerender } = render(<BoardAccessPage />);
+  const { rerender } = render(<MemberRolesPage />);
   expect(screen.getByRole("status")).toHaveTextContent("Checking admin access");
   auth.permissionsLoading = false;
-  rerender(<BoardAccessPage />);
+  rerender(<MemberRolesPage />);
   expect(screen.getByText(/don’t have permission/)).toBeInTheDocument();
   expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
   expect(fetchMock).not.toHaveBeenCalled();
@@ -142,7 +142,7 @@ it("ignores older searches and explains empty results", async () => {
       }),
   );
   fetchMock.mockResolvedValueOnce(response({ users: [] }));
-  render(<BoardAccessPage />);
+  render(<MemberRolesPage />);
   search("old");
   search("new");
   expect(await screen.findByText(/No matching members/)).toBeInTheDocument();
@@ -183,14 +183,14 @@ it("requires a fresh role list before retrying an uncertain write", async () => 
 
 it("asks to narrow the search only when the server says results were cut off", async () => {
   fetchMock.mockResolvedValueOnce(response({ users: [member], truncated: true }));
-  render(<BoardAccessPage />);
+  render(<MemberRolesPage />);
   search("demo");
   expect(await screen.findByText(/Narrow your search/)).toBeInTheDocument();
 });
 
 it("hides stale assignments when access is revoked mid-session", async () => {
   assignments = [{ _id: "assignment", roleId: role, expiresAt: null }];
-  render(<BoardAccessPage />);
+  render(<MemberRolesPage />);
   search("demo");
   fireEvent.click(await screen.findByRole("button", { name: "Demo Student (demo@uw.edu)" }));
   const remove = await screen.findByRole("button", { name: "Remove Finance" });

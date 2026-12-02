@@ -59,8 +59,8 @@ describe("createSpaRouter", () => {
     assert.match(await response.text(), /app shell/);
   });
 
-  it("serves the app shell when Board Access is loaded directly", async () => {
-    const response = await fetch(`${baseUrl}/admin/board-access`);
+  it("serves the app shell when Roles is loaded directly", async () => {
+    const response = await fetch(`${baseUrl}/admin/members/roles`);
 
     assert.equal(response.status, 200);
     assert.match(await response.text(), /app shell/);

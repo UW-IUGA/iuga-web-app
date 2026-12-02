@@ -171,8 +171,8 @@ Officers also see an **Admin** link before the account control. It goes to
 `/admin` and is hidden unless the user holds at least one admin permission.
 Admin sections live in `ADMIN_SECTIONS` in `frontend/src/adminSections.js`, the one
 list the navbar, the admin bar, and the routes all read. Shop (`shop.purchases.review`)
-contains Orders (`/admin/shop/orders`) and Pickup (`/admin/shop/pickup`). Board
-(`users.roles.manage`) contains Board Access (`/admin/board-access`), where role
+contains Orders (`/admin/shop/orders`) and Pickup (`/admin/shop/pickup`). Members
+(`users.roles.manage`) contains Roles (`/admin/members/roles`), where role
 managers can find members, assign existing roles through a Seattle term-end date,
 and remove assignments. To add a section or page, add its entry to that
 list (with its permission) and add the page component to `ADMIN_PAGES` in

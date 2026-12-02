@@ -22,10 +22,10 @@ export const ADMIN_SECTIONS = [
         ],
     },
     {
-        key: "board",
-        label: "Board",
+        key: "members",
+        label: "Members",
         permission: "users.roles.manage",
-        items: [{ path: "/admin/board-access", label: "Board Access" }],
+        items: [{ path: "/admin/members/roles", label: "Roles" }],
     },
 ];
 

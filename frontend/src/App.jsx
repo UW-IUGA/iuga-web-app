@@ -8,7 +8,7 @@ import GetInvolvedPage from "./pages/GetInvolved";
 import StudentVoicePage from "./pages/StudentVoice";
 import ShopPage from "./pages/Shop";
 import ShopCheckoutPage from "./pages/ShopCheckout";
-import BoardAccessPage from "./pages/BoardAccess";
+import MemberRolesPage from "./pages/MemberRoles";
 import ShopOrdersPage from "./pages/ShopOrders";
 import ShopPickupPage from "./pages/ShopPickup";
 import { ToastContainer, Bounce } from "react-toastify";
@@ -30,7 +30,7 @@ import { ADMIN_ROOT_PATH, ADMIN_HOME_PATH, ADMIN_SECTIONS, isAdminPath, visibleA
 
 // The page component for each admin path in ADMIN_SECTIONS. Routes come from that list.
 const ADMIN_PAGES = {
-    "/admin/board-access": BoardAccessPage,
+    "/admin/members/roles": MemberRolesPage,
     "/admin/shop/orders": ShopOrdersPage,
     "/admin/shop/pickup": ShopPickupPage,
 };

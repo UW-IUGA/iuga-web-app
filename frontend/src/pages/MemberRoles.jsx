@@ -221,9 +221,9 @@ function Assignments({ member }) {
               <fieldset disabled={pending || loading}>
                 <legend>Assign a role</legend>
                 <p>
-                  <label htmlFor="board-role">Role</label>{" "}
+                  <label htmlFor="member-role">Role</label>{" "}
                   <select
-                    id="board-role"
+                    id="member-role"
                     value={roleId}
                     onChange={(event) => setRoleId(event.target.value)}
                     required
@@ -237,11 +237,11 @@ function Assignments({ member }) {
                   </select>
                 </p>
                 <p>
-                  <label htmlFor="board-term-end">
+                  <label htmlFor="member-term-end">
                     Term end date (Seattle time)
                   </label>{" "}
                   <input
-                    id="board-term-end"
+                    id="member-term-end"
                     type="date"
                     value={termEnd}
                     onChange={(event) => setTermEnd(event.target.value)}
@@ -296,9 +296,9 @@ function MemberSearch() {
     <>
       <section className="shopAdmin__panel">
         <form onSubmit={search}>
-          <label htmlFor="board-member-search">Name, UW email, or NetID</label>{" "}
+          <label htmlFor="member-search">Name, UW email, or NetID</label>{" "}
           <input
-            id="board-member-search"
+            id="member-search"
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -345,7 +345,7 @@ function MemberSearch() {
   );
 }
 
-export default function BoardAccessPage() {
+export default function MemberRolesPage() {
   const { authLoading, permissionsLoading, isAuthenticated, can, signIn } =
     useAuthContext();
   return (
@@ -353,9 +353,9 @@ export default function BoardAccessPage() {
       <AdminBar />
       <main className="shopAdmin__main">
         <div className="shopAdmin__heading">
-          <h1 className="shopAdmin__title">Board Access</h1>
+          <h1 className="shopAdmin__title">Roles</h1>
           <p className="shopAdmin__muted">
-            Assign and remove access to IUGA board tools.
+            Give members access to IUGA admin tools by assigning roles.
           </p>
         </div>
         {authLoading || permissionsLoading ? (
@@ -369,7 +369,7 @@ export default function BoardAccessPage() {
             Sign in with UW
           </button>
         ) : !can(MANAGE_ACCESS) ? (
-          <p>You don’t have permission to manage board access.</p>
+          <p>You don’t have permission to manage member roles.</p>
         ) : (
           <MemberSearch />
         )}

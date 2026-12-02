@@ -1,0 +1,110 @@
+/*
+Purpose: Size and place the homepage hero's event carousel.
+Expected Request Information: Classes emitted by HeroCarousel around a PhotoFrame.
+Expected Response Information: One rounded frame beside the intro copy, with a larger title,
+  the host credit, and a row of progress bars beside the "View photos" button.
+*/
+@use "../abstracts" as *;
+
+.heroCarousel {
+    height: 460px;
+    min-width: 0;
+
+    @include media(">=1500px") {
+        height: 520px;
+    }
+
+    @include media("<tablet") {
+        height: min(78vw, 420px);
+    }
+}
+
+.heroCarousel__frame {
+    border-radius: $radius-card;
+}
+
+.heroCarousel__frame .photoFrame__caption {
+    padding: $space-18 $space-6 $space-5;
+    background: linear-gradient(to top, rgba(15, 15, 15, 0.86), rgba(15, 15, 15, 0.45) 62%, transparent);
+}
+
+.heroCarousel__frame .photoFrame__title {
+    font-size: clamp(24px, 2.2vw, 30px);
+    text-wrap: balance;
+}
+
+.heroCarousel__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-6;
+    margin-top: $space-4;
+}
+
+.heroCarousel__steps {
+    flex: 0 1 160px;
+}
+
+.heroCarousel__viewPhotos {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: $space-2;
+    min-height: 40px;
+    padding: 0 $space-4;
+    border: 1px solid rgba($color-white, 0.3);
+    border-radius: $radius-pill;
+    background: rgba(15, 15, 15, 0.45);
+    backdrop-filter: blur(8px);
+    color: $color-white;
+    font: inherit;
+    font-size: $font-size-small;
+    font-weight: $font-weight-bold;
+    text-shadow: none;
+    cursor: pointer;
+    transition: background-color 150ms ease, transform 160ms $ease-out;
+
+    @media (hover: hover) and (pointer: fine) {
+        &:hover {
+            background: rgba(15, 15, 15, 0.75);
+        }
+    }
+
+    &:active {
+        transform: scale(0.97);
+    }
+
+    &:focus-visible {
+        outline: 2px solid $color-white;
+        outline-offset: 3px;
+    }
+}
+
+// Seen once per visit: the frame rises into place while the copy beside it
+// stays still, so the copy is readable and clickable from the first frame.
+@media (prefers-reduced-motion: no-preference) {
+    .heroCarousel {
+        animation: heroCarouselRise 640ms $ease-out both;
+    }
+}
+
+@keyframes heroCarouselRise {
+    from {
+        opacity: 0;
+        transform: translateY(16px) scale(0.98);
+    }
+}
+
+@include media("<tablet") {
+    .heroCarousel__frame .photoFrame__caption {
+        padding: $space-14 $space-4 $space-4;
+    }
+
+    .heroCarousel__frame .photoFrame__title {
+        font-size: 22px;
+    }
+
+    .heroCarousel__steps {
+        flex-basis: 96px;
+    }
+}

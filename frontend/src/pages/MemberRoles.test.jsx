@@ -111,7 +111,7 @@ it.each([
   ["2099-06-14", "2099-06-15T07:00:00.000Z"],
   ["2099-01-14", "2099-01-15T08:00:00.000Z"],
 ])(
-  "assigns through %s in Seattle and refreshes after revoke",
+  "assigns through %s in Pacific time and refreshes after revoke",
   async (date, expiresAt) => {
     await openMember();
     submit(date);

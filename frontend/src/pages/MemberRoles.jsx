@@ -113,7 +113,7 @@ function Assignments({ member }) {
     const [year, month, day] = termEnd.split("-").map(Number);
     const expiration = zonedMidnight(year, month - 1, day + 1);
     if (Number.isNaN(expiration.getTime()) || expiration <= new Date()) {
-      setError("Choose a term end date that has not passed in Seattle.");
+      setError("Choose a term end date that has not passed (Pacific time).");
       return;
     }
     const through = dateLabel.format(expiration.getTime() - 1);
@@ -122,7 +122,7 @@ function Assignments({ member }) {
       : "";
     if (
       !window.confirm(
-        `Assign ${role.roleName} to ${memberName(member)} (${member.uEmail}) through ${through}, Seattle time?${warning}`,
+        `Assign ${role.roleName} to ${memberName(member)} (${member.uEmail}) through ${through}, Pacific time?${warning}`,
       )
     )
       return;
@@ -200,7 +200,7 @@ function Assignments({ member }) {
                     {expired
                       ? "Expired (remove to assign again)"
                       : expiration
-                        ? `Expires ${expirationLabel.format(expiration)}, Seattle time`
+                        ? `Expires ${expirationLabel.format(expiration)}, Pacific time`
                         : "No expiration"}{" "}
                     <button
                       type="button"
@@ -238,7 +238,7 @@ function Assignments({ member }) {
                 </p>
                 <p>
                   <label htmlFor="member-term-end">
-                    Term end date (Seattle time)
+                    Term end date (Pacific time)
                   </label>{" "}
                   <input
                     id="member-term-end"

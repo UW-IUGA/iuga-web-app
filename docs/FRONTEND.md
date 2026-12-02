@@ -173,7 +173,7 @@ Admin sections live in `ADMIN_SECTIONS` in `frontend/src/adminSections.js`, the 
 list the navbar, the admin bar, and the routes all read. Shop (`shop.purchases.review`)
 contains Orders (`/admin/shop/orders`) and Pickup (`/admin/shop/pickup`). Members
 (`users.roles.manage`) contains Roles (`/admin/members/roles`), where role
-managers can find members, assign existing roles through a Seattle term-end date,
+managers can find members, assign existing roles through a term end date (Pacific time),
 and remove assignments. To add a section or page, add its entry to that
 list (with its permission) and add the page component to `ADMIN_PAGES` in
 `App.jsx`; the server's list of admin paths in `backend/http/spaRoutes.js` needs

@@ -11,9 +11,20 @@ function makeModels({
   existingAssignment = null,
   roleActive = true,
   updatedAssignment = null,
+  permissions = ["users.roles.manage"],
 } = {}) {
   return {
     Users: {
+      find() {
+        const users = Array.from({ length: 26 }, (_, i) => ({ _id: `user${i}` }));
+        let limit = Infinity;
+        const query = {
+          select: () => query,
+          limit: (value) => ((limit = value), query),
+          lean: async () => users.slice(0, limit),
+        };
+        return query;
+      },
       async findById(id) {
         return id === userId ? { _id: userId } : null;
       },
@@ -27,7 +38,7 @@ function makeModels({
       find() {
         return {
           async populate() {
-            return [{ roleId: { isActive: true, permissions: ["users.roles.manage"] } }];
+            return [{ roleId: { isActive: true, permissions } }];
           },
         };
       },
@@ -70,6 +81,31 @@ describe("role assignment API", () => {
   after(async () => {
     await api.close();
   });
+  it("denies role reads and mutations to a Shop-only reviewer", async () => {
+    const shopApi = await makeTestApi({
+      router: rolesRouter,
+      mountPath: "/api/v1/roles",
+      models: makeModels({ permissions: ["shop.purchases.review"] }),
+      session: { isAuthenticated: true, userId },
+    });
+    try {
+      const path = `/api/v1/roles/users/${userId}/assignments`;
+      assert.equal((await shopApi.request("GET", "/api/v1/roles/users?search=demo")).status, 403);
+      assert.equal((await shopApi.request("GET", path)).status, 403);
+      assert.equal((await shopApi.request("POST", path, { roleId })).status, 403);
+      assert.equal((await shopApi.request("DELETE", `${path}/${assignmentId}`)).status, 403);
+    } finally {
+      await shopApi.close();
+    }
+  });
+
+  it("caps member search results and reports when more matched", async () => {
+    const response = await api.request("GET", "/api/v1/roles/users?search=demo");
+    assert.equal(response.status, 200);
+    assert.equal(response.body.users.length, 25);
+    assert.equal(response.body.truncated, true);
+  });
+
   it("accepts a role that grants shop purchase review", async () => {
     const result = await api.request("POST", "/api/v1/roles", {
       roleName: "Merch lead",

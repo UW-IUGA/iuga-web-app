@@ -59,6 +59,13 @@ describe("createSpaRouter", () => {
     assert.match(await response.text(), /app shell/);
   });
 
+  it("serves the app shell when Roles is loaded directly", async () => {
+    const response = await fetch(`${baseUrl}/admin/members/roles`);
+
+    assert.equal(response.status, 200);
+    assert.match(await response.text(), /app shell/);
+  });
+
   it("no longer serves the app shell at the old officer paths under /shop", async () => {
     const orders = await fetch(`${baseUrl}/shop/orders`);
     const pickup = await fetch(`${baseUrl}/shop/pickup`);

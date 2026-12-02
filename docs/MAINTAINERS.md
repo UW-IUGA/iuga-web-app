@@ -205,13 +205,17 @@ Officer tools need a **permission**, and permissions come only from roles. A use
 
 An officer with `users.roles.manage` can create roles (`POST /api/v1/roles`) and assign them (`POST /api/v1/roles/users/<userId>/assignments` with `{ roleId, expiresAt }`). Set `expiresAt` to the end of the officer's term so access ends on its own. `DELETE /api/v1/roles/users/<userId>/assignments/<assignmentId>` removes access and keeps the record.
 
-The first role manager has to be set up in `mongosh`, because nobody can call those routes yet. Find the user, create the role, then assign it with the ids those commands return:
+Use **Admin → Members → Roles** for routine changes. Search for a member by name, email, or NetID after they sign in with UW. Select an existing role and a term end date (Pacific time), or remove an assignment. To reassign an expired role, remove the expired assignment first. The initial Director of IT, President, and Vice President are the designated role managers; grant them `users.roles.manage` through a term-bound role. Before the last manager's term ends, assign the incoming managers and confirm they can open the page. This permission also allows creating and editing roles and delegating role management through the API; don't include it in ordinary board roles.
+
+The first role manager (or a replacement if every manager has lost access) has to be set up in `mongosh`, because nobody can call those routes yet. Find the user, create the role, then assign it with the ids those commands return:
 
 ```js
 db.users.find({ uEmail: "<officer>@uw.edu" }, { uDisplayName: 1 })
 db.roles.insertOne({ roleName: "Role manager", roleKey: "role_manager", permissions: ["users.roles.manage"], isActive: true })
 db.roleassignments.insertOne({ userId: ObjectId("<user id>"), roleId: ObjectId("<role id>"), isActive: true, expiresAt: null, assignedAt: new Date() })
 ```
+
+For production, use the outgoing officer's term-end date for the bootstrap assignment instead of `expiresAt: null`. If the catalog is empty, use the role API to create the board's job-specific roles before assigning them in Members → Roles. The page assigns existing roles; it does not edit the catalog.
 
 **Upgrading from a release that used `uType: "Admin"`:** such accounts lose officer tools after the update until they receive a role with the permissions they need. Event request tools need `events.requests.manage`.
 

@@ -8,6 +8,7 @@ import GetInvolvedPage from "./pages/GetInvolved";
 import StudentVoicePage from "./pages/StudentVoice";
 import ShopPage from "./pages/Shop";
 import ShopCheckoutPage from "./pages/ShopCheckout";
+import MemberRolesPage from "./pages/MemberRoles";
 import ShopOrdersPage from "./pages/ShopOrders";
 import ShopPickupPage from "./pages/ShopPickup";
 import { ToastContainer, Bounce } from "react-toastify";
@@ -25,16 +26,17 @@ import { useAuthContext } from "./context/AuthContext";
 import SignInRequired from "./components/SignInRequired";
 import Footer from "./layouts/Footer";
 import { useTheme } from "./utils/theme";
-import { ADMIN_ROOT_PATH, ADMIN_HOME_PATH, ADMIN_SECTIONS, isAdminPath } from "./adminSections";
+import { ADMIN_ROOT_PATH, ADMIN_HOME_PATH, ADMIN_SECTIONS, isAdminPath, visibleAdminSections } from "./adminSections";
 
 // The page component for each admin path in ADMIN_SECTIONS. Routes come from that list.
 const ADMIN_PAGES = {
+    "/admin/members/roles": MemberRolesPage,
     "/admin/shop/orders": ShopOrdersPage,
     "/admin/shop/pickup": ShopPickupPage,
 };
 
 function App() {
-    const { signIn, signOut } = useAuthContext();
+    const { signIn, signOut, can, authLoading, permissionsLoading } = useAuthContext();
     const { pathname } = useLocation();
     // Admin pages bring their own admin bar instead of the public site navbar and footer,
     // and keep their own light palette whatever the site theme (base/theme).
@@ -75,8 +77,17 @@ function App() {
                 />
                 <Route path="/shop" element={<ShopPage />} />
                 <Route path="/shop/checkout/:holdId" element={<ShopCheckoutPage />} />
-                {/* The admin home, plus any unknown admin address, opens the first admin page. */}
-                <Route path={`${ADMIN_ROOT_PATH}/*`} element={<Navigate to={ADMIN_HOME_PATH} replace />} />
+                {/* The admin home, plus any unknown admin address, opens the first admin page the user can use. */}
+                <Route
+                    path={`${ADMIN_ROOT_PATH}/*`}
+                    element={
+                        authLoading || permissionsLoading ? (
+                            <p role="status">Checking admin access…</p>
+                        ) : (
+                            <Navigate to={visibleAdminSections(can)[0]?.items[0].path ?? ADMIN_HOME_PATH} replace />
+                        )
+                    }
+                />
                 {ADMIN_SECTIONS.flatMap((section) => section.items).map((item) => {
                     const Page = ADMIN_PAGES[item.path];
                     return <Route key={item.path} path={item.path} element={<Page />} />;

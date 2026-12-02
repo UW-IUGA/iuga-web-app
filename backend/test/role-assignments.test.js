@@ -11,6 +11,7 @@ function makeModels({
   existingAssignment = null,
   roleActive = true,
   updatedAssignment = null,
+  permissions = ["users.roles.manage"],
 } = {}) {
   return {
     Users: {
@@ -37,7 +38,7 @@ function makeModels({
       find() {
         return {
           async populate() {
-            return [{ roleId: { isActive: true, permissions: ["users.roles.manage"] } }];
+            return [{ roleId: { isActive: true, permissions } }];
           },
         };
       },
@@ -80,6 +81,24 @@ describe("role assignment API", () => {
   after(async () => {
     await api.close();
   });
+  it("denies role reads and mutations to a Shop-only reviewer", async () => {
+    const shopApi = await makeTestApi({
+      router: rolesRouter,
+      mountPath: "/api/v1/roles",
+      models: makeModels({ permissions: ["shop.purchases.review"] }),
+      session: { isAuthenticated: true, userId },
+    });
+    try {
+      const path = `/api/v1/roles/users/${userId}/assignments`;
+      assert.equal((await shopApi.request("GET", "/api/v1/roles/users?search=demo")).status, 403);
+      assert.equal((await shopApi.request("GET", path)).status, 403);
+      assert.equal((await shopApi.request("POST", path, { roleId })).status, 403);
+      assert.equal((await shopApi.request("DELETE", `${path}/${assignmentId}`)).status, 403);
+    } finally {
+      await shopApi.close();
+    }
+  });
+
   it("caps member search results and reports when more matched", async () => {
     const response = await api.request("GET", "/api/v1/roles/users?search=demo");
     assert.equal(response.status, 200);

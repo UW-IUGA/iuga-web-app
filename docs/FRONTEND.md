@@ -170,9 +170,11 @@ the header on both layouts.
 Officers also see an **Admin** link before the account control. It goes to
 `/admin` and is hidden unless the user holds at least one admin permission.
 Admin sections live in `ADMIN_SECTIONS` in `frontend/src/adminSections.js`, the one
-list the navbar, the admin bar, and the routes all read. Today there is one
-section, Shop (`shop.purchases.review`), with Orders (`/admin/shop/orders`) and
-Pickup (`/admin/shop/pickup`). To add a section or page, add its entry to that
+list the navbar, the admin bar, and the routes all read. Shop (`shop.purchases.review`)
+contains Orders (`/admin/shop/orders`) and Pickup (`/admin/shop/pickup`). Board
+(`users.roles.manage`) contains Board Access (`/admin/board-access`), where role
+managers can find members, assign existing roles through a Seattle term-end date,
+and remove assignments. To add a section or page, add its entry to that
 list (with its permission) and add the page component to `ADMIN_PAGES` in
 `App.jsx`; the server's list of admin paths in `backend/http/spaRoutes.js` needs
 the new path too. `AuthContext` loads the user's permissions once per sign-in from
@@ -183,7 +185,8 @@ under `/admin` (`isAdminPath` in `adminSections.js`) render without the site
 navbar, shop notice, and footer. Each shows the admin bar (`components/AdminBar.jsx`):
 "IUGA Admin" linking to `/admin`, a centered link to each admin page the officer
 may use (the open page underlined and marked `aria-current="page"`), "Back to
-site", and Sign out. `/admin` and unknown `/admin/...` addresses redirect to Orders.
+site", and Sign out. `/admin` and unknown `/admin/...` addresses open the
+first admin page the user can access, preferring Orders when available.
 
 **Archived, not deleted:** the Elections and Election FAQ pages are still routed
 at `/elections` and `/electionfaq`, but the navigation intentionally does not

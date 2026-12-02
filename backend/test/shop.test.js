@@ -11,6 +11,7 @@ describe("Shop HTTP Controller (GET /api/v1/shop/catalog)", () => {
     const fixedNow = Date.parse(shopCatalog.opensAt) + 3600 * 1000;
     const router = createShopRouter({
       catalog: shopCatalog,
+      manualCheckoutExposed: true,
       now: () => fixedNow,
       checkoutStore: { findLimits: async () => ({ defaultLimit: 5, perSku: new Map() }) },
     });
@@ -43,7 +44,7 @@ describe("Shop HTTP Controller (GET /api/v1/shop/catalog)", () => {
     }
   });
 
-  it("includes each product's per-student limit from the limits in effect", async () => {
+  it("reports sales closed when checkout is off and still includes product limits", async () => {
     const fixedNow = Date.parse(shopCatalog.opensAt) + 3600 * 1000;
     const router = createShopRouter({
       catalog: shopCatalog,
@@ -59,6 +60,7 @@ describe("Shop HTTP Controller (GET /api/v1/shop/catalog)", () => {
 
     try {
       const response = await api.request("GET", "/api/v1/shop/catalog");
+      assert.equal(response.body.catalog.saleState, "closed");
       const limits = Object.fromEntries(
         response.body.catalog.items.map((item) => [item.sku, item.perStudentLimit])
       );
@@ -105,6 +107,7 @@ describe("Shop HTTP Controller (GET /api/v1/shop/catalog)", () => {
 
     const router = createShopRouter({
       catalog: shopCatalog,
+      manualCheckoutExposed: true,
       now: () => mockTime,
       checkoutStore: { findLimits: async () => ({ defaultLimit: 5, perSku: new Map() }) },
     });

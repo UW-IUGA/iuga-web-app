@@ -14,6 +14,16 @@ function makeModels({
 } = {}) {
   return {
     Users: {
+      find() {
+        const users = Array.from({ length: 26 }, (_, i) => ({ _id: `user${i}` }));
+        let limit = Infinity;
+        const query = {
+          select: () => query,
+          limit: (value) => ((limit = value), query),
+          lean: async () => users.slice(0, limit),
+        };
+        return query;
+      },
       async findById(id) {
         return id === userId ? { _id: userId } : null;
       },
@@ -70,6 +80,13 @@ describe("role assignment API", () => {
   after(async () => {
     await api.close();
   });
+  it("caps member search results and reports when more matched", async () => {
+    const response = await api.request("GET", "/api/v1/roles/users?search=demo");
+    assert.equal(response.status, 200);
+    assert.equal(response.body.users.length, 25);
+    assert.equal(response.body.truncated, true);
+  });
+
   it("accepts a role that grants shop purchase review", async () => {
     const result = await api.request("POST", "/api/v1/roles", {
       roleName: "Merch lead",

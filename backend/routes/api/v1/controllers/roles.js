@@ -16,6 +16,8 @@ import { sendError } from "../helpers/sendError.js";
 import { sendSuccess } from "../helpers/sendSuccess.js";
 import { isKnownPermission, requirePermission } from "../utils/auth.js";
 
+const USER_SEARCH_LIMIT = 25;
+
 const router = express.Router();
 
 const ROLE_NAME_MAX_LENGTH = 80;
@@ -188,10 +190,13 @@ router.get(
         ],
       })
         .select("_id uFirstName uLastName uDisplayName uEmail uType")
-        .limit(25)
+        .limit(USER_SEARCH_LIMIT + 1)
         .lean();
 
-      return sendSuccess(res, { users });
+      return sendSuccess(res, {
+        users: users.slice(0, USER_SEARCH_LIMIT),
+        truncated: users.length > USER_SEARCH_LIMIT,
+      });
     } catch (error) {
       console.error(error);
       return sendError(res, 500);

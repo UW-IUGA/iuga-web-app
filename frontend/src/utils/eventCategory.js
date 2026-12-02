@@ -1,20 +1,11 @@
-/*
-Purpose: Decide which one category an event is drawn in where there is room for only one.
-
-Expected Request Information:
-- event: an event record; its eLabels may be missing or hold labels outside the public categories.
-
-Expected Response Information:
-- primaryCategory(event) returns { name, className } for the event's first
-  public category, or for Academic when it has none.
-*/
-
-import { EVENT_LABELS } from "./calendar/calendar";
 import { categoriesFor } from "./eventStreams";
 
-const FALLBACK_CATEGORY = "Academic";
+// Public categories in the order the event filters list them.
+export const EVENT_LABELS = ["Academic", "Career", "Social"];
+export const DEFAULT_EVENT_CATEGORY = "Academic";
 
+// Use the first recognized category where there is room to draw only one.
 export const primaryCategory = (event) => {
-    const name = categoriesFor(event).find((category) => EVENT_LABELS.includes(category)) ?? FALLBACK_CATEGORY;
+    const name = categoriesFor(event).find((category) => EVENT_LABELS.includes(category)) ?? DEFAULT_EVENT_CATEGORY;
     return { name, className: name.toLowerCase() };
 };

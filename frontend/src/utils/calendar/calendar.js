@@ -1,3 +1,4 @@
+import { DEFAULT_EVENT_CATEGORY, EVENT_LABELS } from "../eventCategory";
 import { categoriesFor } from "../eventStreams";
 
 const MONTH_NAMES = [
@@ -61,38 +62,22 @@ function zonedParts(date, timeZone = TIMEZONE) {
     };
 }
 
-// The event categories, in the order the legend lists them, and their colours.
-// The app shows the stored Professional label as Career (see
-// utils/eventStreams.js), so the calendar offers the three categories a
-// visitor can actually see. Each colour is a custom property the calendar's
-// stylesheet sets per palette (abstracts/eventsCalendar): lighter in dark,
-// under dark text, and deeper in light, under white text. contrast.test.js
-// checks both.
-export const EVENT_LABELS = ["Academic", "Career", "Social"];
-
+// The calendar palette supplies these colours for both themes.
 const LABEL_COLORS = {
     Academic: "var(--calendar-label-academic)",
     Career: "var(--calendar-label-career)",
     Social: "var(--calendar-label-social)",
 };
 
-// For an event with no label, or one the legend does not know.
-const UNLABELLED_COLOR = LABEL_COLORS.Academic;
-
-// An event takes its first listed label's colour, so every colour on screen is
-// one the legend names. Events with several labels used to get a colour
-// hashed from the whole combination, which had no meaning: a Social and
-// Academic event could come out an unrelated colour. The full set of labels is still
-// listed in the event's detail.
+// Use the first listed label's colour and keep the full list for event details.
 function colorForLabels(labels) {
-    return LABEL_COLORS[labels?.[0]] ?? UNLABELLED_COLOR;
+    return LABEL_COLORS[labels?.[0]] ?? LABEL_COLORS[DEFAULT_EVENT_CATEGORY];
 }
 
-// The legend's tags an event is filed under for the tag filter: its labels the
-// legend knows, or Academic when it has none, the colour it is drawn in then.
+// File events with no recognized labels under the same category as their fallback colour.
 function tagsOf(event) {
     const known = (event.labels ?? []).filter((label) => EVENT_LABELS.includes(label));
-    return known.length > 0 ? known : ["Academic"];
+    return known.length > 0 ? known : [DEFAULT_EVENT_CATEGORY];
 }
 
 /**
@@ -585,4 +570,4 @@ export function buildDayColumns(dates, events, timeZone = TIMEZONE) {
     });
 }
 
-export { buildMonthGrid as default, colorForLabels, MONTH_NAMES, TIMEZONE, WEEKDAY_ABBREVIATIONS, zonedParts };
+export { buildMonthGrid as default, colorForLabels, EVENT_LABELS, MONTH_NAMES, TIMEZONE, WEEKDAY_ABBREVIATIONS, zonedParts };

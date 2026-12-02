@@ -32,7 +32,7 @@ def cfg = [
     realPort:  8888,
     uploadsDir: '/var/lib/iuga-web-app/uploads/prod',
     network:   true,   // prod joins the shared docker network
-    shopManualCheckout: true,    // production MongoDB is a one-member replica set, which shop holds need
+    shopManualCheckout: false,   // Merch sales are closed.
     discordPublicKey: true,      // prod forwards the Discord public key so the interactions endpoint mounts
 ]
 

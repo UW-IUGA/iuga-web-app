@@ -40,7 +40,7 @@ function stubMedia({ phone = true, reduce = true } = {}) {
 }
 
 // Every tag shown: the picker does not care what the legend filters.
-const tagFilter = { isTagShown: () => true, onToggle: () => {}, onShowAll: () => {}, isFiltered: false };
+const tagFilter = { isTagShown: () => true, toggleTag: () => {}, showAllTags: () => {}, isFiltered: false };
 
 function renderCalendarControls(mode = "week") {
   const onPickDate = vi.fn();

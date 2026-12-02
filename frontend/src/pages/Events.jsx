@@ -97,18 +97,12 @@ function EventsPage() {
   // The legend is also the tag filter. What it leaves is all the calendar shows,
   // in every view and in the mini month's and date picker's dots. With every tag
   // on, this is allEvents itself.
-  const { shownTags, isTagShown, toggleTag, showAllTags, isFiltered } =
-    useTagFilter();
+  const tagFilter = useTagFilter();
+  const { shownTags } = tagFilter;
   const events = useMemo(
     () => filterByTags(allEvents, shownTags),
     [allEvents, shownTags],
   );
-  const tagFilter = {
-    isTagShown,
-    onToggle: toggleTag,
-    onShowAll: showAllTags,
-    isFiltered,
-  };
 
   const selectedDateParts = zonedParts(selectedDate);
 
@@ -172,7 +166,7 @@ function EventsPage() {
                 {/* The colour key and tag filter, under the mini month and stacked
                     to fit its width. */}
                 <div className="events__legend">
-                  <Legend layout="column" {...tagFilter} />
+                  <Legend layout="column" tagFilter={tagFilter} />
                 </div>
               </div>
             )}

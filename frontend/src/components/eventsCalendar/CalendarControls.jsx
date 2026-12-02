@@ -16,9 +16,9 @@ const UNIT = {
 /**
  * Purpose: Navigate the calendar date and choose its view.
  * Expected Response Information: Renders date navigation, the current date range, view selection,
- *   and the event legend, which is also the tag filter (`tagFilter`, from useTagFilter: isTagShown,
- *   onToggle, onShowAll, isFiltered). On narrow screens, the range becomes a date picker and view
- *   selection becomes a dropdown; year view has no step controls.
+ *   and the event legend, which shares `tagFilter` from useTagFilter with the sidebar.
+ *   On narrow screens, the range becomes a date picker and view selection becomes a dropdown.
+ *   Year view has no step controls.
  */
 function CalendarControls({
   mode,
@@ -80,7 +80,7 @@ function CalendarControls({
         )}
         <Legend
           className={mode === "year" ? null : "legend--narrow-only"}
-          {...tagFilter}
+          tagFilter={tagFilter}
         />
       </div>
 

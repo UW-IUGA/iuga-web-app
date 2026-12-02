@@ -258,8 +258,7 @@ describe("Events page: event details and previous events", () => {
 });
 
 describe("Events page: filtering by tag", () => {
-    // The sidebar's copy of the legend: the controls' copy is hidden by the
-    // stylesheet beside a sidebar, which jsdom does not apply, so take the first.
+    // jsdom exposes both filter groups. The controls render before the sidebar.
     const showGroup = () => screen.getAllByRole("group", { name: "Filter" })[0];
     const tagBox = (tag) => within(showGroup()).getByRole("checkbox", { name: tag });
     const yearTitles = (container) =>
@@ -281,7 +280,11 @@ describe("Events page: filtering by tag", () => {
 
         expect(screen.queryByRole("button", { name: "Resume Clinic" })).not.toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Study Jam" })).toBeInTheDocument();
-        expect(tagBox("Career").checked).toBe(false);
+        const filterGroups = screen.getAllByRole("group", { name: "Filter" });
+        expect(filterGroups).toHaveLength(2);
+        for (const group of filterGroups) {
+            expect(within(group).getByRole("checkbox", { name: "Career" })).not.toBeChecked();
+        }
         expect(written().get("tags")).toBe("academic,social");
     });
 

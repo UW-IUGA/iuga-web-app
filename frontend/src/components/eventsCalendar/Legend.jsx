@@ -11,7 +11,8 @@ import { colorForLabels, EVENT_LABELS } from "../../utils/calendar/calendar";
 // and "row" in the controls, beside the range, where each tag is a chip.
 // `className` lets a caller limit where a copy shows (see .legend--narrow-only).
 // The filter's state is the caller's (useTagFilter), so both copies agree.
-function Legend({ layout = "row", className, isTagShown, onToggle, onShowAll, isFiltered }) {
+function Legend({ layout = "row", className, tagFilter }) {
+    const { isTagShown, toggleTag, showAllTags, isFiltered } = tagFilter;
     const headingId = useId();
 
     return (
@@ -34,7 +35,7 @@ function Legend({ layout = "row", className, isTagShown, onToggle, onShowAll, is
                                     type="checkbox"
                                     className="legend__input"
                                     checked={shown}
-                                    onChange={() => onToggle(tag)}
+                                    onChange={() => toggleTag(tag)}
                                 />
                                 {/* The key's square, which shows the checkbox's state: the input itself is hidden. */}
                                 <span
@@ -50,7 +51,7 @@ function Legend({ layout = "row", className, isTagShown, onToggle, onShowAll, is
             </ul>
 
             {isFiltered && (
-                <button type="button" className="legend__showAll" onClick={onShowAll}>
+                <button type="button" className="legend__showAll" onClick={showAllTags}>
                     Show all
                 </button>
             )}

@@ -21,8 +21,8 @@ function renderCalendarControls({ mode = "month", hiddenTags = [], ...rest } = {
   };
   const tagFilter = {
     isTagShown: (tag) => !hiddenTags.includes(tag),
-    onToggle: vi.fn(),
-    onShowAll: vi.fn(),
+    toggleTag: vi.fn(),
+    showAllTags: vi.fn(),
     isFiltered: hiddenTags.length > 0,
   };
 
@@ -132,10 +132,10 @@ describe("CalendarControls", () => {
     expect(within(group).getByRole("checkbox", { name: "Career" }).checked).toBe(false);
 
     fireEvent.click(within(group).getByRole("checkbox", { name: "Social" }));
-    expect(tagFilter.onToggle).toHaveBeenCalledWith("Social");
+    expect(tagFilter.toggleTag).toHaveBeenCalledWith("Social");
 
     fireEvent.click(within(group).getByRole("button", { name: "Show all" }));
-    expect(tagFilter.onShowAll).toHaveBeenCalledTimes(1);
+    expect(tagFilter.showAllTags).toHaveBeenCalledTimes(1);
   });
 
   it("offers all four views", () => {

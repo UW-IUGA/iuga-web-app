@@ -2,8 +2,8 @@
 Purpose: Recap one past event with a cover photo, a short summary, and a row of photo thumbnails.
 
 Expected Request Information:
-- event: { id, name, summary, photos: [{ src, alt, thumbnail }] }; the first photo is
-  the cover. thumbnail is an optional smaller file used wherever the photo is shown small.
+- event: { id, name, summary, host?, photos: [{ src, alt, thumbnail }] }; the first photo is
+  the cover. host, when given, is credited under the name. thumbnail is an optional smaller file used wherever the photo is shown small.
 - reversed: when true, the cover photo sits on the right on wide screens.
 - onOpenPhoto: called with the position of the photo a visitor opens.
 - viewPhotosClassName: optional. The class that styles the "View Photos" button. Defaults to
@@ -16,6 +16,7 @@ Expected Response Information:
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faImages } from "@fortawesome/free-solid-svg-icons";
 import { useId } from "react";
+import HostBadge from "./HostBadge";
 
 const MAX_THUMBNAILS = 4;
 
@@ -49,6 +50,7 @@ function PastEventCard({ event, reversed = false, onOpenPhoto, viewPhotosClassNa
             <PhotoButton className="pastEventCard__cover" photo={cover} isCover onOpen={() => onOpenPhoto(0)} />
             <div className="pastEventCard__body">
                 <h3 id={headingId}>{event.name}</h3>
+                {event.host && <HostBadge host={event.host} />}
                 <p>{event.summary}</p>
                 <div className="pastEventCard__thumbs">
                     {thumbnails.map((photo, offset) => (

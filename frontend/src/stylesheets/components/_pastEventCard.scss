@@ -48,6 +48,10 @@ Expected Response Information: A cover photo beside the event story, with a row 
     padding: $space-9;
 }
 
+.pastEventCard__body .hostBadge {
+    margin: $space-2 0 $space-1;
+}
+
 .pastEventCard__thumbs {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));

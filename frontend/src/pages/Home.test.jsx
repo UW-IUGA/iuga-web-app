@@ -80,10 +80,9 @@ describe("HomePage", () => {
     expect(
       screen.queryByRole("link", { name: /^Student Voice/ }),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /^Merch/ })).toHaveAttribute(
-      "href",
-      "/shop",
-    );
+    expect(
+      screen.queryByRole("link", { name: /^Merch/ }),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /^About IUGA/ })).toHaveAttribute(
       "href",
       "/about",

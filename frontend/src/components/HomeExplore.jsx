@@ -12,11 +12,9 @@ import { Link } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faChevronRight } from "@fortawesome/free-solid-svg-icons";
 import useSeenOnce from "../hooks/useSeenOnce";
-import MerchCarousel from "./MerchCarousel";
 import RsoMarquee from "./RsoMarquee";
 import gates from "../assets/gallery/mary_gates.jpg";
 import winfoTable from "../assets/gallery/past-events/fair-winfo-table-small.webp";
-import fairMerch from "../assets/gallery/past-events/fair-merch-small.webp";
 import iugaTable from "../assets/gallery/past-events/fair-iuga-table-small.webp";
 import iFormal from "../assets/iFormal-2026.jpeg";
 
@@ -61,19 +59,6 @@ const DESTINATIONS = [
     to: "/resources",
     image: gates,
     Preview: CoverPhoto,
-  },
-  {
-    label: "Merch",
-    tone: "career",
-    invite: true,
-    description: "Browse the current Informatics merch.",
-    detail:
-      "Hoodies, crewnecks, baseball tees, and tote bags with Informatics designs.",
-    cta: "Browse merch",
-    to: "/shop",
-    image: fairMerch,
-    Preview: MerchCarousel,
-    immersive: true,
   },
   {
     label: "About IUGA",

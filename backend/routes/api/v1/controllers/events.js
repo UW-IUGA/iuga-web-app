@@ -154,23 +154,14 @@ router.get("/id/:eId", async function (req, res) {
     }
 
     const eventData = {
-      eId: event._id,
-      eName: event.eName,
-      eOrganizers: event.eOrganizers,
-      eStartDate: event.eStartDate,
-      eEndDate: event.eEndDate,
-      eLocation: event.eLocation,
-      eDescription: event.eDescription,
+      ...toEventSummary(event, hasRSVPd),
       ePics: event.ePics,
-      eLabels: event.eLabels,
       rsvpQuestions: event.rsvpQuestions,
       rsvpAnswers,
       participants: event.eShowParticipants ? event.eParticipants.length : null,
       showParticipants: event.eShowParticipants,
-      eThumbnailPath: event.eThumbnailPath,
       rsvpEnabled: event.eRsvpEnabled,
       eAltLink: event.eAltLink,
-      hasRSVPd,
     };
 
     return res.json(eventData);

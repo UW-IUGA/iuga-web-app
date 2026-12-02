@@ -21,6 +21,10 @@ const photo = (name, alt) => ({
   alt,
 });
 
+// The date, time, and place of an event on one line, leaving out whichever are unknown.
+export const pastEventDetails = (event) =>
+  [event.when, event.time, event.location].filter(Boolean).join(" · ");
+
 // Past events shown on the Events page, newest first. Each event's first photo
 // is its cover. `when` is required; `time` and `location` are optional and are
 // shown with it in the photo viewer.

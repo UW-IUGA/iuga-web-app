@@ -28,7 +28,7 @@ export function eventCardBase(eventDetails) {
     { name: "When", value: formatWhen(eventDetails.eStartDate, eventDetails.eEndDate) },
     { name: "Location", value: eventDetails.eLocation },
   ];
-  if (eventDetails.rsvpUrl) fields.push({ name: "RSVP", value: eventDetails.rsvpUrl });
+  if (eventDetails.rsvpUrl) fields.push({ name: "Event link", value: eventDetails.rsvpUrl });
   return { title: eventDetails.eName, description: eventDetails.eDescription, fields };
 }
 

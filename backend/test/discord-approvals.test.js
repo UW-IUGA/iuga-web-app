@@ -396,7 +396,7 @@ describe("/event form submit", () => {
     assert.equal(card.title, "IUGA Study Break");
     assert.match(card.fields.find((field) => field.name === "When").value, /Dec 1, 2026, 6:00\s?PM Pacific to 8:00\s?PM/);
     assert.equal(card.fields.find((field) => field.name === "Categories").value, "Social, Career");
-    assert.deepEqual(buttonIds(preview), [`event-send:${draftId}`, `event-edit:${draftId}`]);
+    assert.deepEqual(buttonIds(preview), [`event-send:${draftId}`, `event-edit:${draftId}`, `event-link:${draftId}`]);
 
     assert.deepEqual(context.models.DiscordEventDrafts.docs[0].entries, FORM_FIELDS);
     assertNothingSubmitted(context);
@@ -675,14 +675,25 @@ describe("approval", () => {
     assert.equal(row.publishedEventId, event._id);
   });
 
-  it("still maps an RSVP link from a submission made before the form dropped it", async () => {
-    const { id, models, flow } = await pendingSubmission();
-    await models.DiscordEventSubmissions.updateOne({ _id: id }, { $set: { rsvpUrl: "https://example.com/rsvp" } });
-
-    await flow.handle(componentInteraction(mod(), `event-approve:${id}`));
-
-    assert.equal(models.Events.docs.length, 1);
-    assert.deepEqual(models.Events.docs[0].eAltLink, { title: "RSVP", url: "https://example.com/rsvp" });
+  it("validates an optional event link and publishes it to the website and Discord", async () => {
+    const { models, client, flow } = setup();
+    const { draftId } = await previewEvent(flow);
+    const form = await flow.handle(componentInteraction(officer(), `event-link:${draftId}`));
+    const submit = (value) => flow.handle({
+      type: 5,
+      member: officer(),
+      data: { custom_id: form.data.custom_id, components: [{ component: { custom_id: "rsvpUrl", value } }] },
+    });
+    assert.match((await submit("http://example.com/event")).data.content, /full HTTPS link/);
+    const url = "https://example.com/rsvp";
+    const updated = await submit(url);
+    assert.ok(updated.data.embeds[0].fields.some((field) => field.name === "Event link" && field.value === url));
+    await flow.handle(componentInteraction(officer(), `event-send:${draftId}`));
+    const [submission] = models.DiscordEventSubmissions.docs;
+    await flow.handle(componentInteraction(mod(), `event-approve:${submission._id}`));
+    assert.deepEqual(models.Events.docs[0].eAltLink, { title: "Event link", url });
+    const announcement = client.calls.find((call) => call.channelId === ANNOUNCEMENT_CHANNEL);
+    assert.ok(announcement.body.embeds[0].fields.some((field) => field.name === "Event link" && field.value === url));
   });
 
   it("publishes the single category of a submission made before categories became a list", async () => {

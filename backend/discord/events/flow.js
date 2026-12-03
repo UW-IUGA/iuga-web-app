@@ -1,8 +1,8 @@
 import { CONFIRM_CANCEL, CONFIRM_UNPUBLISH, START_TAKEDOWN } from "./takedown.js";
 import { EVENT_COMMAND, MANAGE_EVENT_COMMAND } from "../commandDefinition.js";
-import { EVENT_FORM_ACTION } from "./form.js";
+import { EVENT_FORM_ACTION, LINK_FORM_ACTION } from "./form.js";
 import { AUDIENCE_ACTION } from "./audience.js";
-import { EDIT_ACTION, RSO_PING_ACTION, SEND_ACTION, createEventDrafting } from "./drafting.js";
+import { EDIT_ACTION, LINK_ACTION, RSO_PING_ACTION, SEND_ACTION, createEventDrafting } from "./drafting.js";
 import { createOnboardingRoles } from "./onboardingRoles.js";
 import { APPROVE_ACTION, DENY_ACTION, DENY_REASON_ACTION, createEventReviewing } from "./reviewing.js";
 import {
@@ -37,6 +37,7 @@ export function createEventFlow({ models, directory, client, roles, config, now 
   const buttonActions = {
     [SEND_ACTION]: drafting.send,
     [EDIT_ACTION]: drafting.edit,
+    [LINK_ACTION]: drafting.editLink,
     [AUDIENCE_ACTION]: drafting.chooseAudience,
     [RSO_PING_ACTION]: drafting.toggleRsoPing,
     [APPROVE_ACTION]: reviewing.approve,
@@ -47,6 +48,7 @@ export function createEventFlow({ models, directory, client, roles, config, now 
   };
   const formActions = {
     [EVENT_FORM_ACTION]: drafting.saveForm,
+    [LINK_FORM_ACTION]: drafting.saveLink,
     [DENY_REASON_ACTION]: reviewing.deny,
   };
 

@@ -9,6 +9,7 @@ export const discordEventDraftsSchema = new mongoose.Schema(
     submitterDiscordId: { type: String, required: true },
     rsoKey: { type: String, required: true },
     rsoName: { type: String, required: true },
+    rsvpUrl: { type: String, maxlength: 300 },
     entries: {
       name: { type: String, default: "", maxlength: 200 },
       when: { type: String, default: "", maxlength: 200 },

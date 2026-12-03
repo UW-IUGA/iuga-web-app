@@ -17,6 +17,7 @@ Expected Response Information: An admin bar with the Orders and Pickup switch, a
 */
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faMagnifyingGlass, faXmark } from "@fortawesome/free-solid-svg-icons";
 import { useAuthContext } from "../context/AuthContext";
@@ -27,6 +28,7 @@ import {
   SHOP_PURCHASES_URL as API,
 } from "../utils/shopPurchaseApi";
 
+const ORDERS_PATH = "/admin/shop/orders";
 const SEARCH_LABEL = "Search by name, email, or Venmo";
 const SEARCH_DELAY_MS = 300;
 const REFRESH_MS = 15000;
@@ -219,6 +221,87 @@ function PickupState({ order, saving, disabled, onPickUp }) {
   );
 }
 
+function SizeTally({ products, count }) {
+  return (
+    <ul
+      className="shopPickup__tally"
+      aria-label={
+        count === "left" ? "Units left by size" : "Units sold by size"
+      }
+    >
+      {Array.from(products, ([sku, sizes]) => (
+        <li key={sku}>
+          <strong>{sizes[0].name}</strong>
+          <dl>
+            {sizes.map((item) => (
+              <div key={item.size ?? "missing"}>
+                <dt>{item.size || "Size not recorded"}</dt>
+                <dd>{item[count].toLocaleString()}</dd>
+              </div>
+            ))}
+          </dl>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function FulfillmentSummary({ fulfillment, stale, onRefresh }) {
+  const products = new Map();
+  for (const item of fulfillment.items) {
+    if (!products.has(item.sku)) products.set(item.sku, []);
+    products.get(item.sku).push(item);
+  }
+  const unconfirmed = fulfillment.unconfirmedOrders;
+  return (
+    <section
+      className="shopAdmin__panel shopPickup__summary"
+      aria-labelledby="pickup-tally-heading"
+    >
+      <div className="shopPickup__summaryHeading">
+        <div>
+          <h2 id="pickup-tally-heading">Left to hand out</h2>
+          <p className="shopAdmin__muted">
+            Units by size in paid orders that haven’t been picked up.
+          </p>
+        </div>
+        <Link
+          to={ORDERS_PATH}
+          className={unconfirmed > 0 ? "shopPickup__unconfirmed" : undefined}
+        >
+          {`${unconfirmed.toLocaleString()} unconfirmed ${unconfirmed === 1 ? "order" : "orders"}`}
+        </Link>
+      </div>
+      {stale && (
+        <p className="shopPickup__stale">
+          Totals may be out of date.{" "}
+          <button
+            type="button"
+            className="shopAdmin__button"
+            onClick={onRefresh}
+          >
+            Retry refresh
+          </button>
+        </p>
+      )}
+      {products.size > 0 ? (
+        <>
+          <SizeTally products={products} count="left" />
+          <details className="shopPickup__sold">
+            <summary>Total sold</summary>
+            <p className="shopAdmin__muted">
+              All paid units, including orders already picked up.
+            </p>
+            <SizeTally products={products} count="sold" />
+          </details>
+        </>
+      ) : (
+        <p className="shopAdmin__muted">No paid orders to count yet.</p>
+      )}
+    </section>
+  );
+}
+
 function OrderCard({ order, saving, disabled, onPickUp }) {
   return (
     <li
@@ -323,6 +406,7 @@ export default function ShopPickupPage() {
         counts: body.counts,
         truncated: body.truncated,
         limit: body.limit,
+        fulfillment: body.fulfillment,
       });
       setBoardStatus("ready");
       setBoardStale(false);
@@ -704,6 +788,13 @@ export default function ShopPickupPage() {
                 )}
                 {board && (
                   <>
+                    {board.fulfillment && (
+                      <FulfillmentSummary
+                        fulfillment={board.fulfillment}
+                        stale={boardStale}
+                        onRefresh={refreshBoard}
+                      />
+                    )}
                     <div className="shopPickup__bar">
                       <p className="shopPickup__progress">
                         {`${board.counts.ready.toLocaleString()} left to pick up · ${board.counts.pickedUp.toLocaleString()} picked up`}
@@ -726,7 +817,7 @@ export default function ShopPickupPage() {
                         ))}
                       </div>
                     </div>
-                    {boardStale && (
+                    {boardStale && !board.fulfillment && (
                       <p className="shopAdmin__muted">
                         Couldn't refresh the list just now. It will try again.
                       </p>

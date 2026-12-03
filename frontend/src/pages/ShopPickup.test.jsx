@@ -159,7 +159,12 @@ function failure(status, message) {
 
 function boardResponse(
   orders,
-  { ready = orders.length, pickedUp = 0, truncated = false } = {},
+  {
+    ready = orders.length,
+    pickedUp = 0,
+    truncated = false,
+    fulfillment = { items: [], unconfirmedOrders: 0 },
+  } = {},
 ) {
   return response({
     status: "success",
@@ -167,6 +172,7 @@ function boardResponse(
     truncated,
     limit: 1000,
     counts: { ready, pickedUp },
+    fulfillment,
   });
 }
 
@@ -249,7 +255,7 @@ async function readyOrderNames() {
 }
 
 function headingLetters() {
-  return screen
+  return within(screen.getByRole("region", { name: "Ready for pickup" }))
     .getAllByRole("heading", { level: 2 })
     .map((heading) => heading.textContent);
 }
@@ -276,6 +282,61 @@ afterEach(() => {
   vi.useRealTimers();
   localStorage.clear();
   delete document.visibilityState;
+});
+
+describe("fulfillment summary", () => {
+  const fulfillment = {
+    items: [
+      { sku: "info-hoodie", name: "Hoodie", size: "M", sold: 20, left: 15 },
+    ],
+    unconfirmedOrders: 3,
+  };
+
+  it("leads with units left, discloses units sold, and shows the unconfirmed orders link", async () => {
+    mockApi({ [BOARD]: boardResponse([order()], { fulfillment }) });
+    renderPage();
+
+    const summary = await screen.findByRole("region", {
+      name: "Left to hand out",
+    });
+    expect(within(summary).getByText("15")).toBeVisible();
+    expect(
+      within(summary).getByRole("list", { name: "Units left by size" }),
+    ).toHaveTextContent("M");
+    expect(within(summary).getByText("20")).not.toBeVisible();
+    fireEvent.click(within(summary).getByText("Total sold"));
+    expect(within(summary).getByText("20")).toBeVisible();
+    expect(
+      within(summary).getByRole("link", { name: /3 unconfirmed/i }),
+    ).toHaveAttribute("href", "/admin/shop/orders");
+  });
+
+  it("keeps the last tally visibly stale after a refresh failure", async () => {
+    let available = true;
+    mockApi({
+      [BOARD]: () =>
+        available ? boardResponse([], { fulfillment }) : lostConnection(),
+    });
+    renderPage();
+    const summary = await screen.findByRole("region", {
+      name: "Left to hand out",
+    });
+    available = false;
+    fireEvent.focus(window);
+    expect(
+      await within(summary).findByText(/totals may be out of date/i),
+    ).toBeVisible();
+    expect(within(summary).getByText("15")).toBeVisible();
+    available = true;
+    fireEvent.click(
+      within(summary).getByRole("button", { name: "Retry refresh" }),
+    );
+    await waitFor(() =>
+      expect(
+        within(summary).queryByText(/totals may be out of date/i),
+      ).not.toBeInTheDocument(),
+    );
+  });
 });
 
 describe("the ready list", () => {
@@ -1368,9 +1429,7 @@ describe("keeping the list fresh", () => {
     await advance(POLL_MS);
 
     expect(
-      await screen.findByText(
-        "Couldn't refresh the list just now. It will try again.",
-      ),
+      await screen.findByText(/totals may be out of date/i),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("listitem", { name: "Alex Kim" }),

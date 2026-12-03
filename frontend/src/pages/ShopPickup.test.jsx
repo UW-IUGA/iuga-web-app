@@ -401,6 +401,7 @@ describe("the ready list", () => {
       "aria-pressed",
       "true",
     );
+    expect(localStorage.getItem(SORT_KEY)).toBe("first");
 
     view.unmount();
     renderPage();

@@ -110,6 +110,7 @@ The root `npm run dev` command passes the backend's selected URL to Vite. Develo
 | `npm run backend` | Start backend (dev env) |
 | `npm run backend-dev` | Same as above |
 | `npm run backend-debug` | Start backend (debug env) |
+| `npm run seed:roles` | Seed local officer roles and role assignments for the Member Roles page. Needs `DB_URI`; see [Development Data](#development-data) |
 | `npm run seed:shop` | Seed local shop orders and students for the Orders dashboard. Needs `DB_URI`; see [Development Data](#development-data) |
 
 To add a script, see [Writing Project Scripts](SCRIPTS.md).
@@ -117,6 +118,12 @@ To add a script, see [Writing Project Scripts](SCRIPTS.md).
 ---
 
 ## Development Data
+
+### Admin access and officer roles
+
+To open every admin page locally without assigning yourself a role, add `DEV_GRANT_ALL_PERMISSIONS=true` to `backend/env/.env.dev`. Every signed-in account then holds every permission. The setting is ignored when `DEPLOY_ENV` is `production` or `staging`.
+
+Add `SEED_ROLES=1` to seed five fictional roles (one inactive) and six assignments (one deactivated, one expired) for the seeded `seed-*` students. Like the shop seed, `npm start` leaves existing seeded roles alone. `npm run seed:roles` resets them. If a manual `seed:shop` reset recreates the students, the next `npm start` reseeds the roles.
 
 ### Shop orders for the Orders dashboard
 

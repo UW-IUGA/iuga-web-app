@@ -913,7 +913,7 @@ describe("/event audience roles", () => {
   const picker = (response) => response.data.components.flatMap((row) => row.components).find((part) => part.type === 3);
   const notifies = (card) => card.fields.find((field) => field.name === "Notifies").value;
 
-  it("offers only the roles members choose in onboarding, with their question as the hint", async () => {
+  it("offers only onboarding roles, without showing the onboarding question", async () => {
     const context = withOnboarding(setup());
     const { draftId, preview } = await previewEvent(context.flow);
 
@@ -921,15 +921,8 @@ describe("/event audience roles", () => {
     assert.equal(select.custom_id, `event-audience:${draftId}`);
     assert.equal(select.min_values, 1);
     assert.equal(select.max_values, 3);
-    assert.deepEqual(
-      select.options.map((option) => [option.value, option.description]),
-      [
-        [SWE_ROLE, "Which areas are you most interested in?"],
-        [UX_ROLE, "Which areas are you most interested in?"],
-        [PM_ROLE, "Which areas are you most interested in?"],
-        [STUDY_ROLE, "What are you currently looking for?"],
-      ],
-    );
+    assert.deepEqual(select.options.map((option) => option.value), [SWE_ROLE, UX_ROLE, PM_ROLE, STUDY_ROLE]);
+    assert.ok(select.options.every((option) => !Object.hasOwn(option, "description")));
     assert.equal(notifies(preview.data.embeds[0]), "No role pings");
   });
 
@@ -941,6 +934,13 @@ describe("/event audience roles", () => {
   });
 
   it("shows no picker, and still previews, when Discord won't share onboarding", async () => {
+    const context = withOnboarding(setup());
+    context.client.failOnboarding = true;
+    const { preview } = await previewEvent(context.flow);
+    assert.equal(picker(preview), undefined);
+    assert.ok(buttonIds(preview).some((id) => id.startsWith("event-send:")));
+  });
+
   it("requires an interest role before sending when onboarding offers roles", async () => {
     const context = withOnboarding(setup());
     const { draftId } = await previewEvent(context.flow);
@@ -950,13 +950,6 @@ describe("/event audience roles", () => {
     assert.match(response.data.content, /pick at least one interest role/i);
     assert.equal(context.models.DiscordEventSubmissions.docs.length, 0);
     assert.equal(context.models.DiscordEventDrafts.docs.length, 1);
-  });
-
-    const context = withOnboarding(setup());
-    context.client.failOnboarding = true;
-    const { preview } = await previewEvent(context.flow);
-    assert.equal(picker(preview), undefined);
-    assert.ok(buttonIds(preview).some((id) => id.startsWith("event-send:")));
   });
 
   it("carries picked interest roles to the approval card and pings only them on approval", async () => {

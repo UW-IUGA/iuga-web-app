@@ -44,7 +44,6 @@ export function audiencePicker(draftId, available, roleIds) {
           options: offered.map((role) => ({
             label: String(role.name).slice(0, TEXT_LIMIT),
             value: role.id,
-            ...(role.group && { description: String(role.group).slice(0, TEXT_LIMIT) }),
             default: roleIds.includes(role.id),
           })),
         },

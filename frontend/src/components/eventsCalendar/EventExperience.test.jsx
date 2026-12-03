@@ -38,11 +38,26 @@ describe("Student event experience", () => {
         const roster = screen.getByRole("dialog", { name: "Who's going?" });
         expect(within(roster).getByText("Riley Chen")).toBeVisible();
         expect(within(roster).getAllByRole("listitem")).toHaveLength(1);
+        expect(roster.querySelector("img")).toBeNull();
+        expect(disclosure.querySelector("img")).toBeNull();
 
         fireEvent.click(within(roster).getByRole("button", { name: "Close attendee list" }));
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
         fireEvent.click(disclosure);
         expect(screen.getByRole("dialog")).toBeVisible();
+    });
+
+    it("removes a broken profile image without replacing it", () => {
+        renderInRouter(<EventExperience event={event} details={{
+            participants: 1,
+            publicAttendees: [{ name: "Riley Chen", avatarUrl: "/profile/riley.webp" }],
+        }} />);
+        const disclosure = screen.getByRole("button", { name: /View public attendees/ });
+        const photo = disclosure.querySelector("img");
+        expect(photo).toHaveAttribute("src", "/profile/riley.webp");
+        fireEvent.error(photo);
+        expect(disclosure.querySelector("img")).toBeNull();
+        expect(disclosure).toHaveTextContent("Riley");
     });
 
     it("offers the event permalink when clipboard access is unavailable", async () => {

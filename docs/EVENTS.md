@@ -62,7 +62,7 @@ The RSVP block depends on the event and visitor:
 - Once an event starts, its RSVP block is hidden.
 - An organizer's registration link takes precedence. The site doesn't count or show people who registered elsewhere.
 - Native RSVP is optional per event and uses UW sign-in. RSVPs are private unless a student chooses to appear on the attendee list. The public count includes private RSVPs when the organizer enables attendance visibility; only consenting, non-private profiles appear by name.
-- Students can cancel their own RSVP. Existing private RSVPs stay private. The website shows initials when no profile image is available.
+- Students can cancel their own RSVP. Existing private RSVPs stay private. The website shows a name without an avatar when no profile photo is available.
 - A successful RSVP is confirmed in the event details. The backend rejects duplicate RSVPs, invalid answers, and RSVPs after the event starts.
 - If neither option is enabled, the details say no registration is required.
 

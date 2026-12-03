@@ -297,29 +297,13 @@
     }
 }
 
-.eventAvatar {
-    display: grid;
+.eventsCalendar .eventAttendeePhoto {
     flex: none;
-    place-items: center;
     width: 36px;
     height: 36px;
-    overflow: hidden;
-    color: #241a32;
-    background: #e3d8ff;
+    object-fit: cover;
     border: 2px solid theme(surface);
     border-radius: 50%;
-    font-size: 0.75rem;
-    font-weight: 700;
-
-    &[data-tone="1"] { background: #bde8df; }
-    &[data-tone="2"] { background: #ffdac8; }
-    &[data-tone="3"] { background: #cce3fd; }
-
-    img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-    }
 }
 
 .eventAttendance {
@@ -363,7 +347,11 @@
         align-items: center;
         padding-inline-end: 2px;
 
-        .eventAvatar + .eventAvatar {
+        &:empty {
+            display: none;
+        }
+
+        .eventAttendeePhoto + .eventAttendeePhoto {
             margin-inline-start: -10px;
         }
     }

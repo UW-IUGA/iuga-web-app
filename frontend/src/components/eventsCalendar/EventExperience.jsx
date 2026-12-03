@@ -111,18 +111,11 @@ function ShareEvent({ event, label = "Share event" }) {
     );
 }
 
-function AttendeeAvatar({ attendee }) {
-    const [imageFailed, setImageFailed] = useState(false);
-    const initials = attendee.name.trim().split(/\s+/).slice(0, 2).map((name) => Array.from(name)[0]).join("");
-    const tone = Array.from(attendee.name).reduce((sum, letter) => sum + letter.codePointAt(0), 0) % 4;
+function AttendeePhoto({ url }) {
+    const [failedUrl, setFailedUrl] = useState(null);
+    if (!url || failedUrl === url) return null;
     return (
-        <span className="eventAvatar" data-tone={tone} aria-hidden="true">
-            {attendee.avatarUrl && !imageFailed ? (
-                <img src={attendee.avatarUrl} alt="" loading="lazy" onError={() => setImageFailed(true)} />
-            ) : (
-                initials
-            )}
-        </span>
+        <img className="eventAttendeePhoto" src={url} alt="" loading="lazy" onError={() => setFailedUrl(url)} />
     );
 }
 
@@ -174,8 +167,8 @@ function EventAttendance({ details, showEmptyInvitation }) {
         <div className="eventAttendance">
             <button className="eventAttendance__overview eventAttendance__trigger" type="button" aria-haspopup="dialog" onClick={() => setIsRosterOpen(true)}>
                 <span className="eventAttendance__stack">
-                    {attendees.slice(0, 3).map((attendee, index) => (
-                        <AttendeeAvatar key={`${attendee.name}-${index}`} attendee={attendee} />
+                    {attendees.filter(({ avatarUrl }) => avatarUrl).slice(0, 3).map((attendee, index) => (
+                        <AttendeePhoto key={`${attendee.name}-${index}`} url={attendee.avatarUrl} />
                     ))}
                 </span>
                 <span className="eventAttendance__copy">
@@ -198,7 +191,7 @@ function EventAttendance({ details, showEmptyInvitation }) {
                     </header>
                     <ul className="eventAttendance__roster">
                         {attendees.map((attendee, index) => (
-                            <li key={`${attendee.name}-${index}`}><AttendeeAvatar attendee={attendee} />{attendee.name}</li>
+                            <li key={`${attendee.name}-${index}`}><AttendeePhoto url={attendee.avatarUrl} />{attendee.name}</li>
                         ))}
                     </ul>
                 </div>

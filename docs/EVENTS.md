@@ -42,6 +42,15 @@ The page shows a loading message before the first list arrives. If loading fails
 
 Calendar dates and times use `America/Los_Angeles`. `normalizeEvent` converts the API's `e*` fields into the values used by the views and maps the stored `Professional` label to the displayed `Career` label. `utils/calendar/calendar.js` contains the date formatting, event grouping, month grids, and time-grid calculations.
 
+## Discover and share an event
+
+The upcoming list links to individual `/events/:eventId` pages. A detail page shows
+the organizer, date, location, and any supplied eligibility. Share event copies
+the link without sharing attendee information. The preview includes example eligibility labels. Published events don't
+currently have a dedicated eligibility field, so check with the organizer if
+restrictions aren't in the description. UW sign-in identifies the user, not
+their major or club membership.
+
 ## Event details and RSVP
 
 A visitor opens details by selecting an event. Month, week, and day views use `EventPopover`; year view uses `DayOverlay`. Both render `EventDetail`, so the event information and RSVP behavior stay consistent. On a phone, the popover opens above or below its event and stays below the site navigation (`utils/calendar/popover.js`). In every view the popover stays inside the calendar and below the site navigation: it never reaches past the line above Previous events or over the navigation, and as the page scrolls on it goes up under the navigation with the calendar rather than staying over the event recaps. Once open, the popover is part of the page: it scrolls with its event instead of being repositioned to stay on screen, follows the event when a week or day grid scrolls inside itself, and is placed again only when the window changes width. A tap on a month chip or a week event opens its popover, as on a wide screen, so the phone chips stay at the 24px minimum target; a tap on a day's empty space opens that day.
@@ -51,12 +60,22 @@ The event list does not include every detail. When an event's details are first 
 The RSVP block depends on the event and visitor:
 
 - Once an event starts, its RSVP block is hidden.
-- Events with built-in RSVP require sign-in. If the event has questions, the visitor answers them before submitting; if it has none, one press submits the RSVP.
+- An organizer's registration link takes precedence. The site doesn't count or show people who registered elsewhere.
+- Native RSVP is optional per event and uses UW sign-in. RSVPs are private unless a student chooses to appear on the attendee list. The public count includes private RSVPs when the organizer enables attendance visibility; only consenting, non-private profiles appear by name.
+- Students can cancel their own RSVP. Existing private RSVPs stay private. The website shows initials when no profile image is available.
 - A successful RSVP is confirmed in the event details. The backend rejects duplicate RSVPs, invalid answers, and RSVPs after the event starts.
-- An upcoming event with an outside sign-up link shows that link whether or not built-in RSVP is enabled.
-- If neither sign-up option is available, the details say RSVP is unavailable.
+- If neither option is enabled, the details say no registration is required.
 
-In development, sample event details come from the mock data and RSVP succeeds locally after a short delay. No RSVP request is sent to the backend.
+### Try it in the Netlify preview
+
+Open the preview URL from the PR and go to `/events`. Open **Portfolio &
+Internship Lab**, expand **View public attendees**, and RSVP with the sharing box
+unchecked. The count increases without adding your name. Cancel, then RSVP again
+with the box checked to see the fictional attendee appear. Try **Board Games &
+Hot Chocolate** for an existing RSVP, **Prototype Night** for zero attendees,
+**Build a Better Research Question** for an external link, or **Coffee & Course
+Planning** for drop-in attendance. Expand **Show all upcoming events** if
+needed. Preview RSVPs reset on a full page reload and never reach the backend.
 
 ## Officer event requests
 

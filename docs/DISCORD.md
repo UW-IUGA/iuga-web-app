@@ -50,6 +50,16 @@ Discord submissions no longer take an RSVP link: the form holds five fields at m
 4. If the input passes, the request is saved as `pending` in `DiscordEventSubmissions`, and an approval card is posted to `DISCORD_APPROVAL_CHANNEL_ID`. If that post fails, the pending row is deleted and the officer is asked to try again.
 5. The officer gets a private confirmation. Nobody else sees it.
 
+### Who an event notifies
+
+The preview decides which roles get pinged when the event is announced:
+
+- **The officer's own RSO, on by default.** If the server has a membership role named after the RSO, such as "WINFO", its members are notified automatically. The preview shows a **Notify WINFO members: on** button the officer can click to turn it off. An RSO with no matching role gets nothing automatic. IUGA board events work the same way: they notify a role named IUGA (capitals and extra spaces ignored) only if the server has one. The button only appears when that role can be mentioned (see the third point); otherwise the preview shows a warning instead.
+- **Up to three interest roles.** The dropdown offers the roles members get from Discord's onboarding questions, both the interest areas and "what are you looking for" answers. The bot reads them from Discord (cached for five minutes), so adding or removing an onboarding answer changes the dropdown with no code or config. Roles with no members still show.
+- **Both groups need "Allow anyone to @mention".** An admin turns this on in Server Settings > Roles for each onboarding role and each RSO membership role. A role without it can't be notified: the officer sees which one and why. Staff, officer, and bot roles are never pinged; if an officer picks one, the preview says it can't be notified.
+
+If Discord won't share onboarding (the bot can't read it), the dropdown is hidden and the RSO ping still works. Check the backend log for "Onboarding roles failed".
+
 Who can see the cards is set in Discord's channel permissions, not in code. Anyone who can view `#events-approvals` sees every card, including the RSO, the event details, and the submitter's display name. The bot only checks who can click. Only members with the moderator role, the IUGA officer role, or Discord's Administrator permission can approve or deny. Anyone else who clicks gets a private "Only moderators or IUGA officers can approve events" reply.
 
 To keep the cards to moderators, limit the channel's View Channel permission to the moderator and IUGA officer roles in Discord's channel settings. The RSO officer role (`DISCORD_OFFICER_ROLE_ID`), the "… Officer" roles, and membership roles must not have View Channel on this channel, because RSO officers submit with `/event` and should never see the cards. Check this before testing.
@@ -192,7 +202,8 @@ Discord code lives in `backend/discord/`, grouped by what each part knows. `plat
 - `submissionRules.js`: input rules and time conversion
 - `submissions.js`: the pending event schema
 - `card.js`: the event card, and the status card shown in previews and on approval cards
-- `audience.js`: which interest roles an event may ping
+- `audience.js`: the interest-role dropdown and which picked roles an event may ping
+- `onboardingRoles.js`: the roles members choose in Discord's onboarding, read from Discord
 - `announcements.js`: the `#rso-events` post and Discord Scheduled Event
 
 `backend/discord/rsos/`

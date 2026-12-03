@@ -14,6 +14,7 @@ Expected Response Information: An admin bar instead of the site navbar, the over
 */
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faChevronDown,
@@ -1325,15 +1326,8 @@ function OrderDrawer({
                 actions={actions}
                 disabled={saving}
               />
-              {actions.length > 0 && (
-                <ActionsMenu
-                  label="More actions"
-                  actions={actions}
-                  disabled={saving}
-                />
-              )}
-            </div>
-          )}
+            )}
+          </div>
 
           <section className="shopAdmin__section">
             <h3>Payment</h3>
@@ -1615,7 +1609,13 @@ export default function ShopOrdersPage() {
   const [summary, setSummary] = useState(null);
   const [countsKey, setCountsKey] = useState(0);
   const [checkedIds, setCheckedIds] = useState(() => new Set());
-  const [openId, setOpenId] = useState(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const linkedOrder = searchParams.get("order");
+  const linkedId = /^[\da-f]{24}$/i.test(linkedOrder ?? "")
+    ? linkedOrder.toLowerCase()
+    : null;
+  const [rowOpenId, setRowOpenId] = useState(null);
+  const openId = isAuthenticated ? (rowOpenId ?? linkedId) : null;
   const [detail, setDetail] = useState(null);
   // The confirmation on screen: { kind, itemId, returnFocusTo }, or null.
   const [modal, setModal] = useState(null);
@@ -1650,8 +1650,7 @@ export default function ShopOrdersPage() {
     setAnnouncement("");
     setCheckedIds(new Set());
     setModal(null);
-    setOpenId(null);
-    setDetail(null);
+    setRowOpenId(null);
     if (!isAuthenticated) {
       setView("signedOut");
       return undefined;
@@ -1721,7 +1720,10 @@ export default function ShopOrdersPage() {
 
   // The drawer reads the order again for the buyer's phone number, which the list leaves out.
   useEffect(() => {
-    if (!openId) return undefined;
+    if (!openId) {
+      setDetail(null);
+      return undefined;
+    }
     let active = true;
     setDetail({ id: openId, order: null, status: "loading" });
     (async () => {
@@ -1741,7 +1743,7 @@ export default function ShopOrdersPage() {
     return () => {
       active = false;
     };
-  }, [openId]);
+  }, [openId, user]);
 
   // Search follows typing after a short pause, so each keystroke doesn't start a request.
   useEffect(() => {
@@ -1756,10 +1758,13 @@ export default function ShopOrdersPage() {
 
   useEffect(() => {
     if (openId === null && focusBuyerOf.current) {
-      buyerButtons.current[focusBuyerOf.current]?.focus();
+      (
+        buyerButtons.current[focusBuyerOf.current] ??
+        tabRefs.current[filters.filter]
+      )?.focus();
       focusBuyerOf.current = null;
     }
-  }, [openId]);
+  }, [openId, filters.filter]);
 
   const loadMore = async () => {
     const current = generation.current;
@@ -2049,8 +2054,13 @@ export default function ShopOrdersPage() {
 
   const closeDetails = () => {
     focusBuyerOf.current = openId;
-    setOpenId(null);
+    setRowOpenId(null);
     setDetail(null);
+    if (linkedOrder !== null) {
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.delete("order");
+      setSearchParams(nextParams, { replace: true });
+    }
   };
 
   const chooseFilter = (filter) =>
@@ -2071,14 +2081,16 @@ export default function ShopOrdersPage() {
     tabRefs.current[next]?.focus();
   };
 
-  useLockPageScroll(openId !== null || modal !== null);
-
-  if (authLoading) return null;
-
   const showOrders = view !== "signedOut" && view !== "forbidden";
   const openItem = items.find((item) => item.id === openId && item.order);
   const detailOrder =
     (detail?.id === openId && detail.order) || openItem?.order || null;
+  const missingLinkedOrder =
+    linkedOrder !== null &&
+    (!linkedId || (detail?.id === linkedId && detail.status === "error"));
+  useLockPageScroll((showOrders && detailOrder !== null) || modal !== null);
+
+  if (authLoading) return null;
   const contact = {
     status: detail?.status ?? "loading",
     phone: detail?.order?.buyer?.phone ?? null,
@@ -2456,7 +2468,7 @@ export default function ShopOrdersPage() {
                           open={item.id === openId}
                           actions={rowActionsFor(item)}
                           onCheck={(checked) => setChecked(item.id, checked)}
-                          onOpen={() => setOpenId(item.id)}
+                          onOpen={() => setRowOpenId(item.id)}
                           onMarkPaid={(from) => openModal("paid", item, from)}
                           buyerButtonRef={(node) => {
                             buyerButtons.current[item.id] = node;
@@ -2531,6 +2543,21 @@ export default function ShopOrdersPage() {
               </div>
             )}
 
+            {missingLinkedOrder && (
+              <div className="shopAdmin__panel">
+                <p role="alert">
+                  Couldn't load the linked order. Check the link or search for
+                  the student.
+                </p>
+                <button
+                  type="button"
+                  className="shopAdmin__button"
+                  onClick={closeDetails}
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
             <OrderDrawer
               order={detailOrder}
               item={openItem}

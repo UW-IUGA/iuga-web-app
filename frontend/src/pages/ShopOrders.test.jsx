@@ -179,9 +179,9 @@ async function expectAnnounced(text) {
   );
 }
 
-function renderPage() {
+function renderPage(path = "/admin/shop/orders") {
   return render(
-    <MemoryRouter initialEntries={["/admin/shop/orders"]}>
+    <MemoryRouter initialEntries={[path]}>
       <ShopOrdersPage />
     </MemoryRouter>,
   );
@@ -834,6 +834,32 @@ describe("finding orders", () => {
 });
 
 describe("order drawer and contact", () => {
+  it("opens linked order details even when the order is outside the payment filter", async () => {
+    const fetchSpy = mockApi({
+      [PENDING]: listed([]),
+      [`GET ${LIST}/${ORDER_ID}`]: saved(detailed({ status: "paid" })),
+    });
+    renderPage(`/admin/shop/orders?order=${ORDER_ID}`);
+
+    const drawer = await screen.findByRole("dialog", { name: /^Order / });
+    expect(within(drawer).getByText("Payment")).toBeInTheDocument();
+    expect(within(drawer).getByText("Activity")).toBeInTheDocument();
+    expect(
+      within(drawer).getByRole("button", { name: "Contact" }),
+    ).toBeInTheDocument();
+    expect(
+      requestedUrls(fetchSpy).filter((url) => url === `${LIST}/${ORDER_ID}`),
+    ).toHaveLength(1);
+    fireEvent.click(
+      within(drawer).getByRole("button", { name: "Close order details" }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: /^Order / }),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
   it("shows the amount, what was expected and received, every product, and reference details", async () => {
     mockApi({
       [PENDING]: listed([order({ amountReceivedCents: 5000 })]),

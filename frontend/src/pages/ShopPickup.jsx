@@ -318,6 +318,12 @@ function OrderCard({ order, saving, disabled, onPickUp }) {
         <span className="shopPickup__reference">
           Order {`...${order.id.slice(-4)}`}
         </span>
+        <Link
+          to={`${ORDERS_PATH}?order=${encodeURIComponent(order.id)}`}
+          className="shopPickup__detailLink"
+        >
+          Order details
+        </Link>
       </div>
       <ul className="shopPickup__items" aria-label="Items">
         {order.lines.map((line) => (

@@ -292,7 +292,7 @@ describe("fulfillment summary", () => {
     unconfirmedOrders: 3,
   };
 
-  it("leads with units left, discloses units sold, and shows the unconfirmed orders link", async () => {
+  it("leads with units left, discloses units sold, and links to the order and payment details", async () => {
     mockApi({ [BOARD]: boardResponse([order()], { fulfillment }) });
     renderPage();
 
@@ -309,6 +309,9 @@ describe("fulfillment summary", () => {
     expect(
       within(summary).getByRole("link", { name: /3 unconfirmed/i }),
     ).toHaveAttribute("href", "/admin/shop/orders");
+    expect(
+      within(await findCard()).getByRole("link", { name: "Order details" }),
+    ).toHaveAttribute("href", `/admin/shop/orders?order=${ORDER_ID}`);
   });
 
   it("keeps the last tally visibly stale after a refresh failure", async () => {

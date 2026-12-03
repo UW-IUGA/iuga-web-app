@@ -30,5 +30,10 @@ if [[ "${SEED_SHOP:-}" == "1" ]]; then
     node "$REPO_ROOT/backend/scripts/seed-shop-orders.mjs" --if-empty
 fi
 
+# Opt-in local seed for the Member Roles page, kept on restarts the same way.
+if [[ "${SEED_ROLES:-}" == "1" ]]; then
+    node "$REPO_ROOT/backend/scripts/seed-roles.mjs" --if-empty
+fi
+
 cd "$REPO_ROOT/backend"
 exec node ./bin/www.cjs

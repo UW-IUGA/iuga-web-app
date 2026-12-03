@@ -9,6 +9,7 @@ export const discordEventDraftsSchema = new mongoose.Schema(
     submitterDiscordId: { type: String, required: true },
     rsoKey: { type: String, required: true },
     rsoName: { type: String, required: true },
+    rsvpUrl: { type: String, maxlength: 300 },
     entries: {
       name: { type: String, default: "", maxlength: 200 },
       when: { type: String, default: "", maxlength: 200 },
@@ -17,6 +18,8 @@ export const discordEventDraftsSchema = new mongoose.Schema(
       categories: { type: [String], default: [] },
     },
     interestRoleIds: { type: [String], default: [] },
+    // The officer's own RSO is notified unless they turn it off.
+    skipRsoPing: { type: Boolean, default: false },
     expiresAt: { type: Date, required: true, index: { expires: 0 } },
   },
   { timestamps: true },

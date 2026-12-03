@@ -623,11 +623,11 @@ describe("search", () => {
     );
   });
 
-  it("focuses the search field on arrival, labeled for name, email, or Venmo", () => {
+  it("provides labeled search without stealing focus on arrival", () => {
     mockApi({});
     renderPage();
 
-    expect(searchBox()).toHaveFocus();
+    expect(searchBox()).not.toHaveFocus();
     expect(searchBox()).toHaveAttribute("placeholder", SEARCH_LABEL);
   });
 

@@ -690,7 +690,6 @@ export default function ShopPickupPage() {
                     id="shopPickupSearch"
                     ref={searchRef}
                     type="search"
-                    autoFocus
                     maxLength={120}
                     placeholder={SEARCH_LABEL}
                     value={searchText}

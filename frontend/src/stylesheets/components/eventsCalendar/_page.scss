@@ -24,6 +24,17 @@ Expected Response Information: A centred column holding the title, controls and 
         color: $calendar-heading;
     }
 
+    .events__linkedEvent {
+        max-width: 36rem;
+
+        > a {
+            display: inline-block;
+            margin-block-start: $calendar-space-xs;
+            color: $calendar-text;
+            text-decoration: underline;
+        }
+    }
+
     // The events page owns its own layout: CalendarControls above a sidebar-plus-view
     // body. It used to be a 1/2/3-column card grid, one card per month, which
     // went away when the month view became a single navigable month.

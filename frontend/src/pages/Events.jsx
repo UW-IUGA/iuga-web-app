@@ -4,15 +4,18 @@ Authentication/Authorization Requirements: None for the calendar. Officers with 
   also get event operations below it, with the controls their other events permissions allow.
 Expected Request Information: Optional query parameters view (year, week or day; month when absent)
   and date (YYYY-MM-DD, today when absent), so any view can be shared or bookmarked.
+  An optional event parameter opens a listed event by ID, independent of date.
 Expected Response Information: The controls and the chosen view, with the mini month and colour key
   beside month, week and day. While the list loads, or if it fails, the calendar says so.
   Below it, the previous events. Event operations call /api/v1/event-requests (see EventOperations).
 */
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import EventOperations from "../components/EventOperations";
 import CalendarControls from "../components/eventsCalendar/CalendarControls";
 import DayView from "../components/eventsCalendar/DayView";
+import EventDetail from "../components/eventsCalendar/EventDetail";
 import { EventRsvpProvider } from "../components/eventsCalendar/EventRsvpContext";
 import Legend from "../components/eventsCalendar/Legend";
 import MiniMonth from "../components/eventsCalendar/MiniMonth";
@@ -62,6 +65,8 @@ function ListStatus({ status, onRetry }) {
 function EventsPage() {
   const { mode, selectedDate, goToDay, goToDate, goToToday, step, setMode } =
     useCalendarView();
+  const [params] = useSearchParams();
+  const linkedEventId = params.get("event");
   const { can, isAuthenticated } = useAuthContext();
   const { records, status, retry } = useEventList({
     refreshKey: isAuthenticated,
@@ -93,6 +98,8 @@ function EventsPage() {
 
   // Normalized once per list, so the grids' own memos keep their inputs.
   const allEvents = useMemo(() => records.map(normalizeEvent), [records]);
+  const linkedEvent =
+    linkedEventId && allEvents.find(({ id }) => id === linkedEventId);
 
   // The legend is also the tag filter. What it leaves is all the calendar shows,
   // in every view and in the mini month's and date picker's dots. With every tag
@@ -146,6 +153,17 @@ function EventsPage() {
       <div className="eventsCalendar eventsCalendar--page">
         <section className="page page--events">
           <h1 className="page__title">Events</h1>
+
+          {linkedEventId !== null && status === "ready" && (
+            <section className="events__linkedEvent" aria-label="Linked event">
+              {linkedEvent ? (
+                <EventDetail event={linkedEvent} headingLevel={2} />
+              ) : (
+                <p role="status">This event is no longer available.</p>
+              )}
+              <Link to="/events">Back to all events</Link>
+            </section>
+          )}
 
           <CalendarControls
             mode={mode}

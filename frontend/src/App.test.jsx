@@ -90,10 +90,10 @@ it("shows the admin Pickup page without the site navbar, shop notice, or footer"
   expect(screen.queryByText("Site footer")).not.toBeInTheDocument();
 });
 
-it("opens the admin area on the Orders page, the first page of the first section", () => {
+it("opens the admin area on Pickup for shop fulfillment", () => {
   renderAt("/admin");
 
-  expect(screen.getByRole("heading", { name: "Orders" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Pickup" })).toBeInTheDocument();
   expect(
     screen.queryByRole("navigation", { name: "Site navigation" }),
   ).not.toBeInTheDocument();
@@ -109,7 +109,7 @@ it("opens Roles for a manager without Shop access", () => {
 it("sends an unknown admin address to the admin home instead of an empty page", () => {
   renderAt("/admin/shop/unknown");
 
-  expect(screen.getByRole("heading", { name: "Orders" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Pickup" })).toBeInTheDocument();
 });
 
 it("no longer serves the officer pages at their old /shop paths", () => {

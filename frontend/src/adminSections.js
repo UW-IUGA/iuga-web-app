@@ -17,8 +17,8 @@ export const ADMIN_SECTIONS = [
     label: "Shop",
     permission: "shop.purchases.review",
     items: [
-      { path: "/admin/shop/orders", label: "Orders" },
       { path: "/admin/shop/pickup", label: "Pickup" },
+      { path: "/admin/shop/orders", label: "Orders" },
     ],
   },
   {

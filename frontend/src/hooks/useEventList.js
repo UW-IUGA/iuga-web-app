@@ -14,6 +14,7 @@ Expected Response Information:
 import { useCallback, useEffect, useState } from "react";
 import { mockCalendarData } from "../assets/mock-data/MockCalendarData";
 import { mockUpcomingEvents } from "../assets/mock-data/MockUpcomingEvents";
+import { loadPreviewEvents } from "../components/eventsCalendar/eventAttendance";
 import { isProduction } from "../runtime";
 
 const SAMPLE_EVENTS = [...mockCalendarData, ...mockUpcomingEvents];
@@ -26,13 +27,18 @@ export default function useEventList({ refreshKey } = {}) {
     const retry = useCallback(() => setRequest((count) => count + 1), []);
 
     useEffect(() => {
+        let isCurrent = true;
         if (!isProduction) {
-            setRecords(SAMPLE_EVENTS);
-            setStatus("ready");
-            return undefined;
+            loadPreviewEvents()
+                .then(({ sampleEventExperiences }) => {
+                    if (!isCurrent) return;
+                    setRecords([...sampleEventExperiences(), ...SAMPLE_EVENTS]);
+                    setStatus("ready");
+                })
+                .catch(() => { if (isCurrent) setStatus("failed"); });
+            return () => { isCurrent = false; };
         }
 
-        let isCurrent = true;
         setStatus((current) => (current === "ready" ? current : "loading"));
 
         fetch("/api/v1/events/", { method: "GET" })

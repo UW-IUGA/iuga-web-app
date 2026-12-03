@@ -1,0 +1,359 @@
+@use "../../abstracts" as *;
+@use "../../abstracts/eventsCalendar" as *;
+
+.eventCover {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: $calendar-radius-md;
+}
+
+.eventsCalendar .eventAction {
+    display: inline-flex;
+    align-items: center;
+    gap: $calendar-space-sm;
+    min-height: 44px;
+    padding: $calendar-space-sm $calendar-space-md;
+    color: theme(heading);
+    background: transparent;
+    border: 1px solid theme(text-muted);
+    border-radius: $calendar-radius-pill;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+        background: theme(surface-shop);
+    }
+}
+
+.eventDiscovery {
+    margin-block: $calendar-space-lg calc($calendar-space-lg * 2);
+    color: theme(text);
+
+    &__header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: end;
+        justify-content: space-between;
+        gap: $calendar-space-md;
+        margin-bottom: $calendar-space-md;
+    }
+
+    h2,
+    h3,
+    p {
+        margin: 0;
+    }
+
+    &__header p {
+        margin-top: $calendar-space-xs;
+        color: theme(text-muted);
+    }
+
+    &__calendar {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        color: theme(heading);
+        font-weight: 600;
+    }
+
+    &__list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: $calendar-space-md calc($calendar-space-md * 2);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    &__more {
+        margin-top: $calendar-space-md;
+    }
+}
+
+.eventTile {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: $calendar-space-md;
+    height: 100%;
+    padding: $calendar-space-md;
+    color: theme(text);
+    border-radius: $calendar-radius-md;
+    background: theme(surface-shop);
+    text-decoration: none;
+
+    .eventCover {
+        aspect-ratio: 1;
+        height: auto;
+    }
+
+    time,
+    p {
+        color: theme(text-muted);
+        font-size: 0.875rem;
+        line-height: 1.35;
+    }
+
+    h3 {
+        margin-block: $calendar-space-xs;
+        color: theme(heading);
+        font-size: 1rem;
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+    }
+
+    &:hover h3 {
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+
+    &__arrow {
+        color: theme(heading);
+    }
+
+    &__count {
+        display: block;
+        margin-top: $calendar-space-xs;
+        color: theme(heading);
+        font-size: 0.875rem;
+        font-weight: 600;
+    }
+}
+
+.eventExperience {
+    box-sizing: border-box;
+    width: min(100%, 70rem);
+    margin-inline: auto;
+    padding: clamp(16px, 4vw, 48px);
+    color: theme(text);
+    overflow-wrap: anywhere;
+
+    &__back {
+        display: inline-flex;
+        align-items: center;
+        gap: $calendar-space-sm;
+        min-height: 44px;
+        margin-bottom: $calendar-space-md;
+        color: theme(heading);
+        font-weight: 600;
+    }
+
+    &__layout {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+        grid-template-areas: "visual title" "visual content";
+        gap: $calendar-space-lg clamp(24px, 5vw, 64px);
+    }
+
+    &__visual {
+        grid-area: visual;
+
+        .eventCover {
+            height: auto;
+            aspect-ratio: 1;
+        }
+    }
+
+    &__header {
+        grid-area: title;
+
+        h1 {
+            margin: 0.5rem 0 1rem;
+            color: theme(heading);
+            font-size: clamp(2rem, 5vw, 3.75rem);
+            line-height: 1.05;
+            letter-spacing: -0.035em;
+        }
+    }
+
+    &__category {
+        margin: 0;
+        color: theme(text-muted);
+        font-size: 0.875rem;
+        font-weight: 600;
+    }
+
+    &__host {
+        margin: 0 0 $calendar-space-md;
+        color: theme(text-muted);
+        font-size: 0.875rem;
+    }
+
+    &__facts {
+        display: grid;
+        gap: $calendar-space-sm;
+        margin: 0;
+
+        div {
+            display: grid;
+            grid-template-columns: 1.25rem 1fr;
+            gap: $calendar-space-sm;
+        }
+
+        dt {
+            color: theme(heading);
+        }
+
+        dd {
+            margin: 0;
+        }
+    }
+
+    &__sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    &__body {
+        grid-area: content;
+        display: grid;
+        gap: $calendar-space-lg;
+
+        h2 {
+            margin: 0;
+            color: theme(heading);
+            font-size: 1.125rem;
+            line-height: 1.3;
+        }
+    }
+
+    &__registration {
+        padding: $calendar-space-lg;
+        background: theme(surface-shop);
+        border-radius: $calendar-radius-md;
+    }
+
+    &__about {
+        p {
+            margin: $calendar-space-sm 0 0;
+            line-height: 1.6;
+            white-space: pre-wrap;
+        }
+    }
+
+    &__share {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: $calendar-space-sm;
+    }
+
+    &__copy {
+        display: grid;
+        width: 100%;
+        gap: $calendar-space-xs;
+
+        input {
+            width: 100%;
+            padding: $calendar-space-sm;
+            color: theme(text);
+            background: theme(surface);
+            border: 1px solid theme(text-muted);
+            border-radius: $calendar-radius-md;
+            font: inherit;
+        }
+    }
+}
+
+.eventAvatar {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    overflow: hidden;
+    color: theme(heading);
+    background: theme(surface-shop);
+    border: 2px solid theme(page);
+    border-radius: 50%;
+    font-size: 0.75rem;
+    font-weight: 700;
+
+    img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+}
+
+.eventAttendance {
+    padding-bottom: $calendar-space-lg;
+    border-bottom: 1px solid $calendar-control-border;
+
+    &__overview,
+    &__stack {
+        display: flex;
+        align-items: center;
+    }
+
+    &__overview {
+        gap: $calendar-space-md;
+    }
+
+    &__stack .eventAvatar + .eventAvatar {
+        margin-inline-start: -8px;
+    }
+
+    p {
+        margin: $calendar-space-sm 0 0;
+        color: theme(text-muted);
+        font-size: 0.875rem;
+    }
+
+    &__roster {
+        summary {
+            width: fit-content;
+            padding: 10px 0;
+            color: theme(heading);
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        ul {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+            gap: $calendar-space-sm;
+            padding: 0;
+            margin: $calendar-space-sm 0 0;
+            list-style: none;
+        }
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: $calendar-space-sm;
+        }
+    }
+}
+
+.eventsCalendar .eventAction:focus-visible,
+.eventTile:focus-visible,
+.eventDiscovery__calendar:focus-visible,
+.eventExperience__back:focus-visible,
+.eventAttendance summary:focus-visible {
+    outline: 2px solid theme(heading);
+    outline-offset: 2px;
+}
+
+@include media("<tablet") {
+    .eventDiscovery__list {
+        grid-template-columns: 1fr;
+    }
+
+    .eventExperience__layout {
+        grid-template-columns: 1fr;
+        grid-template-areas: "title" "visual" "content";
+    }
+
+    .eventExperience__visual .eventCover {
+        aspect-ratio: 2.6;
+    }
+}

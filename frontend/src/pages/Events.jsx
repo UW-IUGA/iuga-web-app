@@ -11,9 +11,10 @@ Expected Response Information: The controls and the chosen view, with the mini m
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import EventOperations from "../components/EventOperations";
+import { EventDiscovery } from "../components/eventsCalendar/EventExperience";
 import CalendarControls from "../components/eventsCalendar/CalendarControls";
 import DayView from "../components/eventsCalendar/DayView";
-import { EventRsvpProvider } from "../components/eventsCalendar/EventRsvpContext";
+import { EventRsvpProvider, useEventRsvp } from "../components/eventsCalendar/EventRsvpContext";
 import Legend from "../components/eventsCalendar/Legend";
 import MiniMonth from "../components/eventsCalendar/MiniMonth";
 import MonthCard from "../components/eventsCalendar/MonthCard";
@@ -59,7 +60,17 @@ function ListStatus({ status, onRetry }) {
   return null;
 }
 
-function EventsPage() {
+function UpcomingEvents({ events }) {
+  const { detailsFor } = useEventRsvp();
+  return <EventDiscovery events={events.map((event) => {
+    const { details } = detailsFor(event.id);
+    return details
+      ? { ...event, participants: details.participants, showParticipants: details.showParticipants }
+      : event;
+  })} />;
+}
+
+function EventsPageContent() {
   const { mode, selectedDate, goToDay, goToDate, goToToday, step, setMode } =
     useCalendarView();
   const { can, isAuthenticated } = useAuthContext();
@@ -149,43 +160,46 @@ function EventsPage() {
         <section className="page page--events">
           <h1 className="page__title">Events</h1>
 
-          <CalendarControls
-            mode={mode}
-            selectedDate={selectedDate}
-            events={events}
-            onModeChange={setMode}
-            onToday={onToday}
-            onStep={onStep}
-            onPickDate={goToDate}
-            tagFilter={tagFilter}
-          />
+          {status === "ready" && <UpcomingEvents events={allEvents} />}
+          <div id="event-calendar">
+            <CalendarControls
+              mode={mode}
+              selectedDate={selectedDate}
+              events={events}
+              onModeChange={setMode}
+              onToday={onToday}
+              onStep={onStep}
+              onPickDate={goToDate}
+              tagFilter={tagFilter}
+            />
 
-          <div className={`events${hasSidebar ? " events--with-sidebar" : ""}`}>
-            {hasSidebar && (
-              <div className="events__sidebar">
-                <MiniMonth
-                  anchor={selectedDate}
-                  events={events}
-                  onPickDay={goToDate}
-                  syncKey={navCount}
-                />
-                {/* The colour key and tag filter, under the mini month and stacked
-                    to fit its width. */}
-                <div className="events__legend">
-                  <Legend layout="column" {...tagFilter} />
+            <div className={`events${hasSidebar ? " events--with-sidebar" : ""}`}>
+              {hasSidebar && (
+                <div className="events__sidebar">
+                  <MiniMonth
+                    anchor={selectedDate}
+                    events={events}
+                    onPickDay={goToDate}
+                    syncKey={navCount}
+                  />
+                  {/* The colour key and tag filter, under the mini month and stacked
+                      to fit its width. */}
+                  <div className="events__legend">
+                    <Legend layout="column" {...tagFilter} />
+                  </div>
                 </div>
+              )}
+
+              <div
+                ref={mainRef}
+                className={`events__main${hasSidebar ? " events__main--swipe" : ""}`}
+              >
+                <ListStatus status={status} onRetry={retry} />
+                {view}
               </div>
-            )}
-
-            <div
-              ref={mainRef}
-              className={`events__main${hasSidebar ? " events__main--swipe" : ""}`}
-            >
-              <ListStatus status={status} onRetry={retry} />
-              {view}
             </div>
-          </div>
 
+          </div>
           <PastEvents />
         </section>
       </div>
@@ -200,7 +214,11 @@ function EventsPage() {
     </>
   );
 
-  return <EventRsvpProvider>{calendar}</EventRsvpProvider>;
+  return calendar;
+}
+
+function EventsPage() {
+  return <EventRsvpProvider><EventsPageContent /></EventRsvpProvider>;
 }
 
 export default EventsPage;

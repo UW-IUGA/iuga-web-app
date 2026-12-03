@@ -212,8 +212,8 @@ describe("Events page: the event list", () => {
         production = false;
         await visit("/events?view=month&date=2024-04-20");
 
+        expect(await screen.findByRole("button", { name: /IUGA Game Night/ })).toBeInTheDocument();
         expect(fetchSpy).not.toHaveBeenCalled();
-        expect(screen.getByRole("button", { name: /IUGA Game Night/ })).toBeInTheDocument();
     });
 });
 

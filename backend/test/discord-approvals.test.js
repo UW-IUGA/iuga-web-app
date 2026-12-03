@@ -112,8 +112,11 @@ function createClient() {
   return client;
 }
 
-function createDirectory(rsosByUser, { fails = false } = {}) {
+function createDirectory(rsosByUser, { fails = false, membershipRoles = {} } = {}) {
   return {
+    async membershipRoleOf(_guildId, rsoName) {
+      return membershipRoles[rsoName] ?? null;
+    },
     async rsosOf(who) {
       if (fails) throw new Error("directory down");
       return rsosByUser[who.user.id] ?? [];
@@ -146,9 +149,10 @@ function setup({ directoryFails = false } = {}) {
     ],
   };
   const clock = { now: NOW };
+  const membershipRoles = {};
   const flow = createEventFlow({
     models,
-    directory: createDirectory(rsosByUser, { fails: directoryFails }),
+    directory: createDirectory(rsosByUser, { fails: directoryFails, membershipRoles }),
     client,
     roles: createServerRoles({ modRoleId: MOD_ROLE, iugaOfficerRoleId: IUGA_OFFICER_ROLE, officerRoleId: OFFICER_ROLE }),
     config: {
@@ -161,7 +165,7 @@ function setup({ directoryFails = false } = {}) {
   const advance = (ms) => {
     clock.now = new Date(clock.now.getTime() + ms);
   };
-  return { models, client, flow, rsosByUser, advance };
+  return { models, client, flow, rsosByUser, membershipRoles, advance };
 }
 
 function member(id, roles = [], extra = {}) {
@@ -1026,6 +1030,91 @@ describe("/event audience roles", () => {
     const response = await context.flow.handle(audienceInteraction(multiOfficer(), draftId, [role(SWE_ROLE)]));
     assert.match(response.data.content, /expired/);
     assert.deepEqual(context.models.DiscordEventDrafts.docs[0].interestRoleIds ?? [], []);
+  });
+
+  describe("the officer's own RSO", () => {
+    const IUGA_MEMBERS = "iuga-members-role";
+
+    function withRsoRole(context, extra = {}) {
+      withOnboarding(context);
+      context.membershipRoles.IUGA = role(IUGA_MEMBERS, { name: "IUGA", ...extra });
+      return context;
+    }
+
+    const toggleLabel = (response) =>
+      response.data.components.flatMap((row) => row.components).find((part) => part.custom_id?.startsWith("event-rso-ping:"))
+        ?.label;
+
+    it("is notified by default, shown on the preview, and carried to the approval card", async () => {
+      const context = withRsoRole(setup());
+      const { draftId, preview } = await previewEvent(context.flow);
+
+      assert.equal(notifies(preview.data.embeds[0]), `<@&${IUGA_MEMBERS}>`);
+      assert.equal(toggleLabel(preview), "Notify IUGA members: on");
+
+      await context.flow.handle(componentInteraction(officer(), `event-send:${draftId}`));
+      assert.deepEqual(context.models.DiscordEventSubmissions.docs[0].interestRoleIds, [IUGA_MEMBERS]);
+    });
+
+    it("doesn't use up any of the three interest picks", async () => {
+      const context = withRsoRole(setup());
+      const { draftId } = await previewEvent(context.flow);
+
+      const picked = await context.flow.handle(
+        audienceInteraction(officer(), draftId, [role(SWE_ROLE), role(UX_ROLE), role(PM_ROLE)]),
+      );
+      assert.equal(notifies(picked.data.embeds[0]), `<@&${IUGA_MEMBERS}> <@&${SWE_ROLE}> <@&${UX_ROLE}> <@&${PM_ROLE}>`);
+    });
+
+    it("can be turned off and back on from the preview", async () => {
+      const context = withRsoRole(setup());
+      const { draftId } = await previewEvent(context.flow);
+      await context.flow.handle(audienceInteraction(officer(), draftId, [role(SWE_ROLE)]));
+
+      const off = await context.flow.handle(componentInteraction(officer(), `event-rso-ping:${draftId}`));
+      assert.equal(off.type, UPDATE_MESSAGE);
+      assert.equal(toggleLabel(off), "Notify IUGA members: off");
+      assert.equal(notifies(off.data.embeds[0]), `<@&${SWE_ROLE}>`);
+
+      await context.flow.handle(componentInteraction(officer(), `event-send:${draftId}`));
+      assert.deepEqual(context.models.DiscordEventSubmissions.docs[0].interestRoleIds, [SWE_ROLE]);
+    });
+
+    it("turns back on when the officer toggles twice", async () => {
+      const context = withRsoRole(setup());
+      const { draftId } = await previewEvent(context.flow);
+      await context.flow.handle(componentInteraction(officer(), `event-rso-ping:${draftId}`));
+
+      const on = await context.flow.handle(componentInteraction(officer(), `event-rso-ping:${draftId}`));
+      assert.equal(toggleLabel(on), "Notify IUGA members: on");
+      assert.equal(notifies(on.data.embeds[0]), `<@&${IUGA_MEMBERS}>`);
+    });
+
+    it("is left out, with a note for the board, when its role can't be mentioned", async () => {
+      const context = withRsoRole(setup(), { mentionable: false });
+      const { preview } = await previewEvent(context.flow);
+
+      assert.equal(notifies(preview.data.embeds[0]), "No role pings");
+      assert.equal(toggleLabel(preview), undefined);
+      assert.match(preview.data.content, /IUGA members can't be notified yet/);
+    });
+
+    it("adds nothing when the server has no members role for the RSO", async () => {
+      const context = withOnboarding(setup());
+      const { preview } = await previewEvent(context.flow);
+
+      assert.equal(notifies(preview.data.embeds[0]), "No role pings");
+      assert.equal(toggleLabel(preview), undefined);
+    });
+
+    it("refuses to toggle someone else's draft", async () => {
+      const context = withRsoRole(setup());
+      const { draftId } = await previewEvent(context.flow);
+
+      const response = await context.flow.handle(componentInteraction(multiOfficer(), `event-rso-ping:${draftId}`));
+      assert.match(response.data.content, /expired/);
+      assert.notEqual(context.models.DiscordEventDrafts.docs[0].skipRsoPing, true);
+    });
   });
 });
 

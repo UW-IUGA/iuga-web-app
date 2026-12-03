@@ -21,12 +21,14 @@ import { validateSubmission } from "./submissionRules.js";
 
 export const SEND_ACTION = "event-send";
 export const EDIT_ACTION = "event-edit";
+export const RSO_PING_ACTION = "event-rso-ping";
 const AUTOCOMPLETE_LIMIT = 25;
 const NOT_VERIFIED = "Only verified RSO officers can submit events. Use /rso-verify to ask the IUGA board to verify you.";
 const NOT_YOUR_RSO = "You can only submit events for an RSO you're verified for. Pick one from the rso list.";
 const DRAFT_EXPIRED = "This draft expired. Run /event again.";
 const PREVIEW_STATUS = "Preview: not sent yet. Reviewers see this card once you send it.";
 const PREVIEW_PROMPT = "Here's your event. Check the date and time, pick any interest roles to notify, then send it for review.";
+const BUTTON_LABEL_LIMIT = 80;
 const ENTRY_LIMITS = { name: 200, when: 200, location: 200, description: 2000 };
 const CATEGORY_PICK_LIMIT = 10;
 const ENTRY_LABELS = [
@@ -42,7 +44,8 @@ const ENTRY_LABELS = [
  *           card, pick interest roles to notify, and send it to the approval channel. Every step re-checks
  *           that the draft is theirs and that they still represent its RSO.
  * @param models — provides DiscordEventDrafts and DiscordEventSubmissions
- * @param directory — the RSO directory; rsosOf(member) gives the RSOs a member represents
+ * @param directory — the RSO directory; rsosOf(member) gives the RSOs a member represents and
+ *                    membershipRoleOf(guildId, rsoName) gives an RSO's own members role
  * @param client — Discord REST client with postMessage
  * @param onboardingRoles — the roles members choose in onboarding; list(guildId) gives the roles officers may offer
  * @param roles — server roles; decides which roles officers may ping
@@ -110,10 +113,38 @@ export function createEventDrafting({ models, directory: rsoDirectory, client, o
     }
   }
 
-  async function previewFor(draftId, draft, rso, value, note = PREVIEW_PROMPT) {
-    const available = await interestRoles();
+  async function rsoRoleOf(rso) {
+    try {
+      return await rsoDirectory.membershipRoleOf(config.guildId, rso.rsoName);
+    } catch (error) {
+      console.error(`RSO role lookup failed: ${error.message}`);
+      return null;
+    }
+  }
+
+  // Everyone the event notifies: the officer's own RSO unless they turned it off, then their picks.
+  function audienceFor(draft, rsoRole) {
     const picks = audienceOf(draft);
-    return { note, ...preview(draftId, rso, value, { roleIds: picks, picks, available }) };
+    const pingsRso = rsoRole && !draft.skipRsoPing && roles.canBePinged(rsoRole, config.guildId);
+    return pingsRso ? [rsoRole.id, ...picks.filter((id) => id !== rsoRole.id)] : picks;
+  }
+
+  async function previewFor(draftId, draft, rso, value, note = PREVIEW_PROMPT) {
+    const [available, rsoRole] = await Promise.all([interestRoles(), rsoRoleOf(rso)]);
+    const rsoPingable = Boolean(rsoRole) && roles.canBePinged(rsoRole, config.guildId);
+    const warning =
+      rsoRole && !rsoPingable
+        ? `\n${neutralizeMentions(rsoRole.name)} members can't be notified yet. An admin needs to turn on "Allow anyone to @mention" for that role.`
+        : "";
+    return {
+      note: `${note}${warning}`,
+      ...preview(draftId, rso, value, {
+        roleIds: audienceFor(draft, rsoRole),
+        picks: audienceOf(draft),
+        available,
+        rsoPing: rsoPingable ? { on: !draft.skipRsoPing } : null,
+      }),
+    };
   }
 
   function draftExpiry() {
@@ -168,6 +199,19 @@ export function createEventDrafting({ models, directory: rsoDirectory, client, o
     return updateMessage(fullNote, view);
   }
 
+  async function toggleRsoPing(interaction, draftId) {
+    const { draft, rso, refusal } = await ownDraft(interaction.member, draftId);
+    if (refusal) return refusal;
+
+    const checked = validateSubmission(entriesOf(draft), now());
+    if (!checked.ok) return updateMessage(problemNote(checked.errors), { components: fixButton(draftId) });
+
+    const skipRsoPing = !draft.skipRsoPing;
+    await drafts().updateOne({ _id: draft._id }, { $set: { skipRsoPing, expiresAt: draftExpiry() } });
+    const { note, ...view } = await previewFor(draftId, { ...draft, skipRsoPing }, rso, checked.value);
+    return updateMessage(note, view);
+  }
+
   async function edit(interaction, draftId) {
     const { draft, refusal } = await ownDraft(interaction.member, draftId);
     if (refusal) return refusal;
@@ -184,6 +228,8 @@ export function createEventDrafting({ models, directory: rsoDirectory, client, o
     const checked = validateSubmission(entriesOf(draft), now());
     if (!checked.ok) return updateMessage(problemNote(checked.errors), { components: fixButton(draftId) });
 
+    const audience = audienceFor(draft, await rsoRoleOf(rso));
+
     // Claim the draft before submitting, so a double-click can't send it twice.
     const claimed = await drafts().findOneAndDelete({ _id: draft._id });
     if (!claimed) return reply(DRAFT_EXPIRED);
@@ -193,7 +239,7 @@ export function createEventDrafting({ models, directory: rsoDirectory, client, o
       rsoKey: rso.rsoKey,
       rsoName: rso.rsoName,
       ...checked.value,
-      interestRoleIds: audienceOf(claimed),
+      interestRoleIds: audience,
       status: "pending",
     });
     const id = String(submission._id);
@@ -220,7 +266,7 @@ export function createEventDrafting({ models, directory: rsoDirectory, client, o
     return updateMessage(`Sent **${submission.eName}** for review. A reviewer will approve or deny it.`, { embeds: [card] });
   }
 
-  return { start, suggestRsos, saveForm, chooseAudience, edit, send };
+  return { start, suggestRsos, saveForm, chooseAudience, toggleRsoPing, edit, send };
 }
 
 function clippedEntries(entries) {
@@ -236,27 +282,38 @@ function entriesOf(draft) {
 
 function restorableDraft(draft) {
   const { _id, submitterDiscordId, rsoKey, rsoName, expiresAt } = draft;
-  return { _id, submitterDiscordId, rsoKey, rsoName, entries: entriesOf(draft), interestRoleIds: audienceOf(draft), expiresAt };
+  return {
+    _id,
+    submitterDiscordId,
+    rsoKey,
+    rsoName,
+    entries: entriesOf(draft),
+    interestRoleIds: audienceOf(draft),
+    skipRsoPing: Boolean(draft.skipRsoPing),
+    expiresAt,
+  };
 }
 
 function audienceOf(draft) {
   return [...(draft.interestRoleIds ?? [])].map(String);
 }
 
-function preview(draftId, rso, value, { roleIds, picks, available }) {
+function preview(draftId, rso, value, { roleIds, picks, available, rsoPing }) {
   const card = statusCard(
     { rsoName: rso.rsoName, ...value, interestRoleIds: roleIds },
     { color: COLOR_PENDING, statusText: PREVIEW_STATUS },
   );
+  const buttons = [
+    { label: "Send for review", customId: `${SEND_ACTION}:${draftId}`, style: BUTTON_SUCCESS },
+    { label: "Edit", customId: `${EDIT_ACTION}:${draftId}`, style: BUTTON_SECONDARY },
+  ];
+  if (rsoPing) {
+    const label = `Notify ${neutralizeMentions(rso.rsoName)} members: ${rsoPing.on ? "on" : "off"}`;
+    buttons.push({ label: label.slice(0, BUTTON_LABEL_LIMIT), customId: `${RSO_PING_ACTION}:${draftId}`, style: BUTTON_SECONDARY });
+  }
   return {
     embeds: [card],
-    components: [
-      ...audiencePicker(draftId, available, picks),
-      ...buttonRow([
-        { label: "Send for review", customId: `${SEND_ACTION}:${draftId}`, style: BUTTON_SUCCESS },
-        { label: "Edit", customId: `${EDIT_ACTION}:${draftId}`, style: BUTTON_SECONDARY },
-      ]),
-    ],
+    components: [...audiencePicker(draftId, available, picks), ...buttonRow(buttons)],
   };
 }
 

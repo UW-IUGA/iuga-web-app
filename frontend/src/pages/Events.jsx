@@ -124,10 +124,14 @@ function EventsPage() {
   // A first visit with no view in the URL opens the month view when the month
   // it lands on has events, and the year view otherwise. Decided once the list
   // has loaded, so a later move to year stays put.
-  const initialModeChecked = useRef(false);
+  const [initialModeDone, setInitialModeDone] = useState(false);
+  // Until the default is settled the calendar waits behind the loading message,
+  // so the year view never paints first.
+  const choosingInitialMode =
+    !initialModeDone && !hasChosenMode && status !== "failed";
   useEffect(() => {
-    if (initialModeChecked.current || status === "loading") return;
-    initialModeChecked.current = true;
+    if (initialModeDone || status === "loading") return;
+    setInitialModeDone(true);
     if (hasChosenMode || status !== "ready") return;
     const hasEventsThisMonth = allEvents.some(
       (event) =>
@@ -136,6 +140,7 @@ function EventsPage() {
     );
     applyInitialMode(hasEventsThisMonth ? "month" : "year");
   }, [
+    initialModeDone,
     hasChosenMode,
     status,
     allEvents,
@@ -143,6 +148,7 @@ function EventsPage() {
     selectedDateParts.month,
     applyInitialMode,
   ]);
+  const showingLoading = status === "loading" || choosingInitialMode;
 
   // The single month the month view shows, positioned by the selected date,
   // with the days either side of it filled in too.
@@ -211,8 +217,11 @@ function EventsPage() {
               ref={mainRef}
               className={`events__main${hasSidebar ? " events__main--swipe" : ""}`}
             >
-              <ListStatus status={status} onRetry={retry} />
-              {view}
+              <ListStatus
+                status={showingLoading ? "loading" : status}
+                onRetry={retry}
+              />
+              {!showingLoading && view}
             </div>
           </div>
 

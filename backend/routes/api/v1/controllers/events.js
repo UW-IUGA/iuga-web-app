@@ -12,7 +12,7 @@ import { sendError } from "../helpers/sendError.js";
 import { sendSuccess } from "../helpers/sendSuccess.js";
 import { requireAuth, isOwnerOrPermitted } from "../utils/auth.js";
 
-var router = express.Router();
+const router = express.Router();
 function validId(value) {
   return (
     typeof value === "string" &&
@@ -46,6 +46,78 @@ function readRsvpAnswers(value) {
   return null;
 }
 
+// Keep historical HTTP links; newly published links are already validated as HTTPS.
+function externalRegistration(event) {
+  const link = event.eAltLink;
+  if (!link?.url) return null;
+  try {
+    const { protocol } = new URL(link.url);
+    return protocol === "https:" || protocol === "http:" ? link : null;
+  } catch {
+    return null;
+  }
+}
+
+function hasNativeRegistration(event) {
+  return event.eRsvpEnabled === true && !externalRegistration(event);
+}
+
+function eventQuestions(event) {
+  const questions = new Map();
+  for (const question of event.rsvpQuestions ?? []) {
+    if (!questions.has(question.qId)) questions.set(question.qId, question);
+  }
+  return [...questions.values()];
+}
+
+function visibleAttendance(event) {
+  return Boolean(event.eShowParticipants && hasNativeRegistration(event));
+}
+
+async function publicAttendees(Users, participants) {
+  const ids = participants
+    .filter(({ isPublic }) => isPublic === true)
+    .map(({ pUID }) => pUID);
+  if (!ids.length) return [];
+
+  const users = await Users.find(
+    { _id: { $in: ids }, uPrivate: { $ne: true } },
+    "uDisplayName uFirstName uLastName",
+  );
+  return users.flatMap((user) => {
+    const fullName = [user.uFirstName, user.uLastName].filter(Boolean).join(" ");
+    const name = [user.uDisplayName, fullName].find(
+      (value) => typeof value === "string" && value.trim() && !value.includes("@"),
+    );
+    return name ? [{ name: name.trim() }] : [];
+  });
+}
+
+function eventRegistrationsFor(Participants, event, userId) {
+  return Participants.find(
+    { _id: { $in: event.eParticipants }, eID: event._id, pUID: userId },
+    "_id",
+  );
+}
+
+async function unlinkRegistrations({ Events, Participants }, eventId, participantIds) {
+  if (!participantIds.length) return;
+  const match = { $in: participantIds };
+  const result = await Events.updateOne(
+    { _id: eventId },
+    { $pull: { eParticipants: match } },
+  );
+  if (!result.matchedCount) return;
+
+  // Once unlinked, these IDs cannot become active again. A new RSVP gets a new ID.
+  // A cleanup failure must not report a failed withdrawal after the roster changed.
+  try {
+    await Participants.deleteMany({ _id: match, eID: eventId });
+  } catch (error) {
+    console.error("Unable to delete detached event registrations:", error?.name);
+  }
+}
+
 //-------------------------------Event Endpoints----------------------------------------------
 
 // One event as the list endpoint returns it, for signed-in and signed-out visitors alike.
@@ -59,6 +131,7 @@ const toEventSummary = (event, hasRSVPd) => ({
   eDescription: event.eDescription,
   eLabels: event.eLabels,
   eThumbnailPath: event.eThumbnailPath,
+  ...(visibleAttendance(event) ? { participants: event.eParticipants.length, showParticipants: true } : {}),
   hasRSVPd,
 });
 
@@ -83,7 +156,7 @@ router.get("/", async function (req, res) {
   try {
     if (req.session.isAuthenticated) {
       const events = await req.models.Events.find({ eUnpublishedAt: null })
-        .populate("eParticipants")
+        .populate("eParticipants", "pUID")
         .exec();
       const userObjectId = new mongoose.Types.ObjectId(req.session.userId);
       const hasRSVPd = (event) =>
@@ -118,6 +191,7 @@ Expected Response Information:
             rsvpAnswers: Array of { qId, aString }, the signed-in user's answers or [],
             participants: Number of RSVPs, or null when showParticipants is false,
             showParticipants: Boolean,
+            publicAttendees: array of opted-in display names, only when attendance is visible,
             rsvpEnabled: Boolean,
             hasRSVPd: Boolean whether the signed-in user has RSVPd
         }
@@ -130,28 +204,18 @@ router.get("/id/:eId", async function (req, res) {
     }
 
     const event = await req.models.Events.findById(eId)
-      .populate("eParticipants", "pUID")
+      .populate("eParticipants", "pUID isPublic rsvpAnswers eID")
       .exec();
     if (!event || event.eUnpublishedAt) {
       return sendError(res, 404, "Event not found");
     }
 
-    let hasRSVPd = false;
-    let rsvpAnswers = [];
-    if (req.session.isAuthenticated) {
-      const userObjectId = new mongoose.Types.ObjectId(req.session.userId);
-      const participant = await req.models.Participants.findOne({
-        pUID: userObjectId,
-        eID: eId,
-      }).exec();
-      if (participant) {
-        hasRSVPd = true;
-        rsvpAnswers = participant.rsvpAnswers.map((answer) => ({
-          qId: answer.qId,
-          aString: answer.aString,
-        }));
-      }
-    }
+    const participants = event.eParticipants.filter(
+      (participant) => String(participant.eID) === String(event._id),
+    );
+    const currentUser = req.session.isAuthenticated ? String(req.session.userId) : null;
+    const ownRsvp = participants.find(({ pUID }) => currentUser === String(pUID));
+    const showParticipants = visibleAttendance(event);
 
     const eventData = {
       eId: event._id,
@@ -163,16 +227,18 @@ router.get("/id/:eId", async function (req, res) {
       eDescription: event.eDescription,
       ePics: event.ePics,
       eLabels: event.eLabels,
-      rsvpQuestions: event.rsvpQuestions,
-      rsvpAnswers,
-      participants: event.eShowParticipants ? event.eParticipants.length : null,
-      showParticipants: event.eShowParticipants,
+      rsvpQuestions: eventQuestions(event),
+      rsvpAnswers: (ownRsvp?.rsvpAnswers ?? []).map(({ qId, aString }) => ({ qId, aString })),
+      participants: showParticipants ? participants.length : null,
+      showParticipants,
+      publicAttendees: showParticipants ? await publicAttendees(req.models.Users, participants) : [],
       eThumbnailPath: event.eThumbnailPath,
-      rsvpEnabled: event.eRsvpEnabled,
-      eAltLink: event.eAltLink,
-      hasRSVPd,
+      rsvpEnabled: hasNativeRegistration(event),
+      eAltLink: externalRegistration(event),
+      hasRSVPd: Boolean(ownRsvp),
     };
 
+    res.set("Cache-Control", "private, no-store");
     return res.json(eventData);
   } catch (error) {
     console.log(error);
@@ -238,6 +304,7 @@ Expected Request Information (<r> indicates a required field to include in the c
 - Body: {
             <r> eId: the event's id,
             <r> rsvpAnswers: Array of { qId, aString } answers to the event's RSVP questions
+            isPublic: true only with explicit consent to show the attendee's name
         }
 
 Expected Response Information:
@@ -247,55 +314,91 @@ Expected Response Information:
 */
 router.post("/rsvp", requireAuth, async function (req, res) {
   try {
-    const { eId, rsvpAnswers } = req.body ?? {};
-    if (!validId(eId)) {
-      return sendError(res, 400, "Invalid event ID");
-    }
+    const { eId, rsvpAnswers, isPublic = false } = req.body ?? {};
+    if (!validId(eId)) return sendError(res, 400, "Invalid event ID");
     const rsvpError = readRsvpAnswers(rsvpAnswers);
     if (rsvpError) return sendError(res, 400, rsvpError);
+    if (typeof isPublic !== "boolean") return sendError(res, 400, "isPublic must be a boolean");
 
-    const event = await req.models.Events.findById(eId)
-      .populate("eParticipants")
-      .exec();
-    const userObjectId = new mongoose.Types.ObjectId(req.session.userId);
+    const { Events, Participants } = req.models;
+    const userId = new mongoose.Types.ObjectId(req.session.userId);
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const event = await Events.findById(eId);
+      if (!event || event.eUnpublishedAt) {
+        return sendError(res, 404, "Event not found");
+      }
+      if (!hasNativeRegistration(event)) {
+        return sendError(res, 400, "RSVP is not enabled for this event");
+      }
+      if (new Date() >= new Date(event.eStartDate)) {
+        return sendError(res, 400, "The event has already started or passed.");
+      }
 
-    if (!event || event.eUnpublishedAt) {
-      return sendError(res, 404, "Event not found");
+      if (isPublic && !visibleAttendance(event)) {
+        return sendError(res, 400, "The attendee list is closed. Try a private RSVP.");
+      }
+
+      const required = new Set(eventQuestions(event).map(({ qId }) => qId));
+      if (
+        rsvpAnswers.length !== required.size ||
+        rsvpAnswers.some(({ qId, aString }) => !aString.trim() || !required.delete(qId))
+      ) {
+        return sendError(res, 400, "Please answer each of the event’s RSVP questions.");
+      }
+
+      const previous = await eventRegistrationsFor(Participants, event, userId);
+      if (previous.length) return sendError(res, 400, "You already RSVPd!");
+
+      const newParticipant = await new Participants({
+        pUID: userId,
+        eID: event._id,
+        rsvpAnswers,
+        isPublic,
+        registeredAt: new Date(),
+      }).save();
+
+      // The event's link makes a registration active. A concurrent change to the
+      // links forces a fresh duplicate check, even on standalone MongoDB.
+      const originalLinks = [...event.eParticipants];
+      const result = await Events.updateOne(
+        {
+          _id: event._id,
+          eUnpublishedAt: null,
+          eStartDate: { $gt: new Date() },
+          eRsvpEnabled: true,
+          ...(isPublic ? { eShowParticipants: true } : {}),
+          "eAltLink.url": event.eAltLink?.url ?? null,
+          ...(originalLinks.length
+            ? { eParticipants: originalLinks }
+            : { $or: [{ eParticipants: [] }, { eParticipants: { $exists: false } }] }),
+        },
+        { $push: { eParticipants: newParticipant._id } },
+      );
+      if (result.matchedCount) return sendSuccess(res, { message: "RSVP successful!" });
+
+      // Delete only after a confirmed no-op, never when the write outcome is unknown.
+      await Participants.deleteOne({ _id: newParticipant._id });
     }
+    return sendError(res, 409, "The event changed while you registered. Please try again.");
+  } catch (error) {
+    console.log(error);
+    return sendError(res, 500);
+  }
+});
 
-    // Check if RSVP is enabled for this event
-    if (!event.eRsvpEnabled) {
-      return sendError(res, 400, "RSVP is not enabled for this event");
-    }
+// The route targets the signed-in caller's active registrations, never an ID from the browser.
+router.delete("/rsvp/:eId", requireAuth, async function (req, res) {
+  try {
+    const { eId } = req.params;
+    if (!validId(eId)) return sendError(res, 400, "Invalid event ID");
+    const { Events, Participants } = req.models;
+    const event = await Events.findById(eId);
+    if (!event) return sendError(res, 404, "Event not found");
 
-    // RSVP closes when the event starts.
-    const today = new Date();
-    const eventStartDate = new Date(event.eStartDate);
-    if (today >= eventStartDate) {
-      return sendError(res, 400, "The event has already started or passed.");
-    }
-
-    // Check if the user is already a participant
-    const userIsParticipant = event.eParticipants.some((participant) =>
-      participant.pUID.equals(userObjectId),
-    );
-    if (userIsParticipant) {
-      return sendError(res, 400, "You already RSVPd!");
-    }
-
-    const newParticipant = new req.models.Participants({
-      pUID: userObjectId,
-      eID: eId,
-      rsvpAnswers,
-    });
-
-    const savedParticipant = await newParticipant.save();
-
-    event.eParticipants.push(savedParticipant);
-
-    await event.save();
-
-    return sendSuccess(res, { message: "RSVP successful!" });
+    const userId = new mongoose.Types.ObjectId(req.session.userId);
+    const own = await eventRegistrationsFor(Participants, event, userId);
+    await unlinkRegistrations(req.models, event._id, own.map(({ _id }) => _id));
+    return sendSuccess(res);
   } catch (error) {
     console.log(error);
     return sendError(res, 500);
@@ -345,10 +448,8 @@ router.delete("/withdraw/:eId/:pId", requireAuth, async function (req, res) {
       );
     }
 
-    event.eParticipants = event.eParticipants.filter(
-      (participant) => participant.toString() !== pId,
-    );
-    await event.save();
+    const linked = event.eParticipants.find((id) => String(id) === pId);
+    if (linked) await unlinkRegistrations(req.models, event._id, [linked]);
 
     return sendSuccess(res);
   } catch (error) {

@@ -92,6 +92,16 @@ export function createRsoDirectory({
     return [IUGA, ...represented.filter((rso) => rso.rsoKey !== IUGA.rsoKey)];
   }
 
+  /*
+   * @behavior The server's own membership role for an RSO, such as "WINFO", matched ignoring case and
+   *           spacing. Staff, bot, and "… Officer" roles never match. Null when the server has none.
+   */
+  async function membershipRoleOf(guildId, rsoName) {
+    const key = keyOf(cleanName(rsoName));
+    const listed = await serverRoles(guildId);
+    return listed.find((role) => keyOf(cleanName(role.name)) === key && !roles.isSpecialRole(role, guildId)) ?? null;
+  }
+
   async function nameTaken(guildId, rsoKey, rsoName) {
     const officerKey = keyOf(officerRoleName(rsoName));
     const listed = await serverRoles(guildId, { fresh: true });
@@ -176,5 +186,5 @@ export function createRsoDirectory({
     }
   }
 
-  return { suggest, identify, rsosOf, grantOfficer };
+  return { suggest, identify, rsosOf, membershipRoleOf, grantOfficer };
 }

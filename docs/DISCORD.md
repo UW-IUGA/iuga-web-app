@@ -146,9 +146,9 @@ DISCORD_APP_ID=... DISCORD_BOT_TOKEN=... DISCORD_GUILD_ID=... node scripts/regis
 
 ### Take down a published event
 
-In the event approval channel, select **Unpublish or cancel** on the approval card. For older cards, open the message menu and choose **Apps → Manage published event**. Only moderators, IUGA officers, and Discord administrators can confirm the action.
+In the event approval channel, select **Manage published event** on the approval card. For older cards, open the message menu and choose **Apps → Manage published event**. Only moderators, IUGA officers, and Discord administrators can confirm the action.
 
-- **Unpublish quietly** hides the website listing and removes its Discord post and Scheduled Event.
+- **Remove event listing** hides the website listing and removes its Discord post and Scheduled Event.
 - **Cancel event** hides the listing, marks the existing Discord post canceled, and removes the Scheduled Event. It sends no separate notification.
 - If Discord cleanup fails, select **Retry Discord cleanup** in the private reply. You can also reopen the action on the approval card to reach the retry.
 

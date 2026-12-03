@@ -3,6 +3,7 @@ import { EVENT_COMMAND, MANAGE_EVENT_COMMAND } from "../commandDefinition.js";
 import { EVENT_FORM_ACTION } from "./form.js";
 import { AUDIENCE_ACTION } from "./audience.js";
 import { EDIT_ACTION, SEND_ACTION, createEventDrafting } from "./drafting.js";
+import { createOnboardingRoles } from "./onboardingRoles.js";
 import { APPROVE_ACTION, DENY_ACTION, DENY_REASON_ACTION, createEventReviewing } from "./reviewing.js";
 import {
   INTERACTION_AUTOCOMPLETE,
@@ -23,13 +24,14 @@ const EARLIER_ACTION_NAMES = { approve: APPROVE_ACTION, deny: DENY_ACTION, "deny
  *           mention parsing.
  * @param models — provides DiscordEventDrafts, DiscordEventSubmissions, and Events
  * @param directory — the RSO directory; rsosOf(member) gives the RSOs a member represents
- * @param client — Discord REST client
+ * @param client — Discord REST client, including getGuildOnboarding and listRoles
  * @param roles — server roles; decides who may review and which roles officers may ping
  * @param config — { approvalChannelId, announcementChannelId, guildId }
  * @param now — returns the current Date
  */
 export function createEventFlow({ models, directory, client, roles, config, now = () => new Date() }) {
-  const drafting = createEventDrafting({ models, directory, client, roles, config, now });
+  const onboardingRoles = createOnboardingRoles({ client, now: () => now().getTime() });
+  const drafting = createEventDrafting({ models, directory, client, onboardingRoles, roles, config, now });
   const reviewing = createEventReviewing({ models, client, roles, config, now });
 
   const buttonActions = {

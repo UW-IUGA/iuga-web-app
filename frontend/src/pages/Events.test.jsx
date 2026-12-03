@@ -9,6 +9,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { formatMonthYear } from "../utils/calendar/calendar";
 import EventsPage from "./Events";
+import { clearEventListCache } from "../hooks/useEventList";
 
 let production = true;
 let isAuthenticated = false;
@@ -105,6 +106,7 @@ const miniLabel = (container) => container.querySelector(".mini__label").textCon
 let fetchSpy;
 
 beforeEach(() => {
+    clearEventListCache();
     production = true;
     isAuthenticated = false;
     permissions = new Set();
@@ -125,6 +127,16 @@ describe("Events page: the event list", () => {
 
         expect(fetchSpy).toHaveBeenCalledWith("/api/v1/events/", { method: "GET" });
         expect(screen.getByRole("button", { name: /Study Jam/ })).toBeInTheDocument();
+    });
+
+    it("skips the loading state on a return visit when the list is already held", async () => {
+        await visit("/events?date=2026-10-20");
+        cleanup();
+
+        await visit("/events?date=2026-10-20");
+
+        expect(screen.queryByRole("status")).not.toBeInTheDocument();
+        expect(written().get("view")).toBe("month");
     });
 
     it("says it is loading until the list arrives, without claiming the month is empty", async () => {

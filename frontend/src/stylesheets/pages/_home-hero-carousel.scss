@@ -23,6 +23,11 @@ Expected Response Information: One rounded frame beside the intro copy, with a l
     border-radius: $radius-card;
 }
 
+// Every event's photo fills the frame, cropped at the edges, so tall and wide photos look alike.
+.heroCarousel__frame .photoFrame__photo {
+    object-fit: cover;
+}
+
 .heroCarousel__frame .photoFrame__caption {
     padding: $space-18 $space-6 $space-5;
     background: linear-gradient(to top, rgba(15, 15, 15, 0.86), rgba(15, 15, 15, 0.45) 62%, transparent);

@@ -38,8 +38,8 @@ export function audiencePicker(draftId, available, roleIds) {
         {
           type: COMPONENT_STRING_SELECT,
           custom_id: `${AUDIENCE_ACTION}:${draftId}`,
-          placeholder: `Notify interest roles (optional, up to ${AUDIENCE_PICK_LIMIT})`,
-          min_values: 0,
+          placeholder: "Choose interest roles to notify (required)",
+          min_values: 1,
           max_values: Math.min(AUDIENCE_PICK_LIMIT, offered.length),
           options: offered.map((role) => ({
             label: String(role.name).slice(0, TEXT_LIMIT),

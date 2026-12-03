@@ -26,7 +26,8 @@ const NOT_VERIFIED = "Only verified RSO officers can submit events. Use /rso-ver
 const NOT_YOUR_RSO = "You can only submit events for an RSO you're verified for. Pick one from the rso list.";
 const DRAFT_EXPIRED = "This draft expired. Run /event again.";
 const PREVIEW_STATUS = "Preview: not sent yet. Reviewers see this card once you send it.";
-const PREVIEW_PROMPT = "Here's your event. Check the date and time, pick any interest roles to notify, then send it for review.";
+const PREVIEW_PROMPT = "Check the date and time, then send your event for review.";
+const PICK_AUDIENCE = "Pick at least one interest role to notify before sending for review.";
 const ENTRY_LIMITS = { name: 200, when: 200, location: 200, description: 2000 };
 const CATEGORY_PICK_LIMIT = 10;
 const ENTRY_LABELS = [
@@ -110,10 +111,10 @@ export function createEventDrafting({ models, directory: rsoDirectory, client, o
     }
   }
 
-  async function previewFor(draftId, draft, rso, value, note = PREVIEW_PROMPT) {
+  async function previewFor(draftId, draft, rso, value, note) {
     const available = await interestRoles();
     const picks = audienceOf(draft);
-    return { note, ...preview(draftId, rso, value, { roleIds: picks, picks, available }) };
+    return { note: note || (available.length && !picks.length ? PICK_AUDIENCE : PREVIEW_PROMPT), ...preview(draftId, rso, value, { roleIds: picks, picks, available }) };
   }
 
   function draftExpiry() {
@@ -163,7 +164,7 @@ export function createEventDrafting({ models, directory: rsoDirectory, client, o
     });
     await drafts().updateOne({ _id: draft._id }, { $set: { interestRoleIds: roleIds, expiresAt: draftExpiry() } });
 
-    const note = refused.length ? refusalNote(refused) : PREVIEW_PROMPT;
+    const note = refused.length ? refusalNote(refused) : undefined;
     const { note: fullNote, ...view } = await previewFor(draftId, { ...draft, interestRoleIds: roleIds }, rso, checked.value, note);
     return updateMessage(fullNote, view);
   }
@@ -184,6 +185,10 @@ export function createEventDrafting({ models, directory: rsoDirectory, client, o
     const checked = validateSubmission(entriesOf(draft), now());
     if (!checked.ok) return updateMessage(problemNote(checked.errors), { components: fixButton(draftId) });
 
+    const available = await interestRoles();
+    const { roleIds } = allowedAudience(audienceOf(draft), available, { guildId: config.guildId, roles });
+    if (available.length && !roleIds.length) return reply(PICK_AUDIENCE);
+
     // Claim the draft before submitting, so a double-click can't send it twice.
     const claimed = await drafts().findOneAndDelete({ _id: draft._id });
     if (!claimed) return reply(DRAFT_EXPIRED);
@@ -193,7 +198,7 @@ export function createEventDrafting({ models, directory: rsoDirectory, client, o
       rsoKey: rso.rsoKey,
       rsoName: rso.rsoName,
       ...checked.value,
-      interestRoleIds: audienceOf(claimed),
+      interestRoleIds: available.length ? roleIds : audienceOf(claimed),
       status: "pending",
     });
     const id = String(submission._id);

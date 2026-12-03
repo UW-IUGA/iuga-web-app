@@ -919,7 +919,7 @@ describe("/event audience roles", () => {
 
     const select = picker(preview);
     assert.equal(select.custom_id, `event-audience:${draftId}`);
-    assert.equal(select.min_values, 0);
+    assert.equal(select.min_values, 1);
     assert.equal(select.max_values, 3);
     assert.deepEqual(
       select.options.map((option) => [option.value, option.description]),
@@ -941,6 +941,17 @@ describe("/event audience roles", () => {
   });
 
   it("shows no picker, and still previews, when Discord won't share onboarding", async () => {
+  it("requires an interest role before sending when onboarding offers roles", async () => {
+    const context = withOnboarding(setup());
+    const { draftId } = await previewEvent(context.flow);
+
+    const response = await context.flow.handle(componentInteraction(officer(), `event-send:${draftId}`));
+
+    assert.match(response.data.content, /pick at least one interest role/i);
+    assert.equal(context.models.DiscordEventSubmissions.docs.length, 0);
+    assert.equal(context.models.DiscordEventDrafts.docs.length, 1);
+  });
+
     const context = withOnboarding(setup());
     context.client.failOnboarding = true;
     const { preview } = await previewEvent(context.flow);

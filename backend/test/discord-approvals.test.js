@@ -654,7 +654,7 @@ describe("approval", () => {
     const response = await flow.handle(componentInteraction(mod(), `event-approve:${id}`));
 
     assert.equal(response.type, UPDATE_MESSAGE);
-    assert.equal(response.data.components[0].components[0].label, "Unpublish or cancel");
+    assert.equal(response.data.components[0].components[0].label, "Manage published event");
 
     assert.equal(models.Events.docs.length, 1);
     const [event] = models.Events.docs;
@@ -1141,7 +1141,7 @@ describe("taking down a published Discord event", () => {
     assert.equal(models.Events.docs[0].eUnpublishedAt, undefined);
     for (let i = 0; i < 2; i++) {
       const response = await flow.handle(componentInteraction(mod(), action));
-      assert.match(response.data.content, /unpublished quietly/i);
+      assert.match(response.data.content, /event listing removed/i);
     }
     assert.deepEqual(removed, [submission.announcementMessageId, submission.scheduledEventId]);
     assert.equal(models.Events.docs.length, 1);

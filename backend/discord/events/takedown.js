@@ -9,12 +9,12 @@ export const CONFIRM_UNPUBLISH = "event-confirm-unpublish";
 export const CONFIRM_CANCEL = "event-confirm-cancel";
 
 export function takedownButton(id) {
-  return buttonRow([{ label: "Unpublish or cancel", customId: `${START_TAKEDOWN}:${id}`, style: BUTTON_SECONDARY }]);
+  return buttonRow([{ label: "Manage published event", customId: `${START_TAKEDOWN}:${id}`, style: BUTTON_SECONDARY }]);
 }
 
 function confirmationButtons(id) {
   return buttonRow([
-    { label: "Unpublish quietly", customId: `${CONFIRM_UNPUBLISH}:${id}`, style: BUTTON_SECONDARY },
+    { label: "Remove event listing", customId: `${CONFIRM_UNPUBLISH}:${id}`, style: BUTTON_SECONDARY },
     { label: "Cancel event", customId: `${CONFIRM_CANCEL}:${id}`, style: BUTTON_DANGER },
   ]);
 }
@@ -36,7 +36,7 @@ export function createEventTakedown({ models, roles, client, announcements, now,
       });
     }
     return reply(
-      `Take “${submission.eName}” off the website? Unpublish quietly removes the Discord post. Cancel marks the post as canceled. Both remove the Scheduled Event.`,
+      `Take “${submission.eName}” off the website? Remove event listing deletes the Discord announcement. Cancel event marks the original announcement as canceled without sending a new message. Both remove the Discord Scheduled Event.`,
       { components: confirmationButtons(id) },
     );
   }
@@ -69,7 +69,7 @@ export function createEventTakedown({ models, roles, client, announcements, now,
     if (problems.length) {
       return reply(`The event is off the website. ${problems.join(" ")}`, { components: retryButton(id, action) });
     }
-    return reply(action === "cancel" ? "Event canceled." : "Event unpublished quietly.");
+    return reply(action === "cancel" ? "Event canceled." : "Event listing removed.");
   }
 
   async function updateApprovalCard(submission) {

@@ -7,6 +7,8 @@ import {
   BUTTON_PRIMARY,
   BUTTON_SECONDARY,
   BUTTON_SUCCESS,
+  COMPONENT_ACTION_ROW,
+  COMPONENT_STRING_SELECT,
   NO_MENTIONS,
   RESPONSE_AUTOCOMPLETE,
   buttonRow,
@@ -22,10 +24,11 @@ import { validateSubmission } from "./submissionRules.js";
 export const SEND_ACTION = "event-send";
 export const EDIT_ACTION = "event-edit";
 export const LINK_ACTION = "event-link";
+export const PICK_RSO_ACTION = "event-pick-rso";
 export const RSO_PING_ACTION = "event-rso-ping";
 const AUTOCOMPLETE_LIMIT = 25;
 const NOT_VERIFIED = "Only verified RSO officers can submit events. Use /rso-verify to ask the IUGA board to verify you.";
-const NOT_YOUR_RSO = "You can only submit events for an RSO you're verified for. Pick one from the rso list.";
+const NOT_YOUR_RSO = "You can only submit events for an RSO you're verified for. Choose one of your verified RSOs.";
 const DRAFT_EXPIRED = "This draft expired. Run /event again.";
 const PREVIEW_STATUS = "Preview: not sent yet. Reviewers see this card once you send it.";
 const PREVIEW_PROMPT = "Check the date and time, then send your event for review.";
@@ -69,18 +72,33 @@ export function createEventDrafting({ models, directory: rsoDirectory, client, o
       const selectedRso = eligibleRsos.find((rso) => rso.rsoKey === pickedKey);
       return selectedRso ? { rso: selectedRso } : { refusal: NOT_YOUR_RSO };
     }
-    if (eligibleRsos.length > 1) {
-      const names = eligibleRsos.map((rso) => rso.rsoName).join(", ");
-      return { refusal: `You're verified for more than one RSO (${names}). Run /event again and pick one in the rso option.` };
-    }
+    if (eligibleRsos.length > 1) return { eligibleRsos };
     return { rso: eligibleRsos[0] };
   }
 
   async function start(interaction) {
     const member = interaction.member;
     if (!member?.user) return reply("Use /event inside the IUGA server.");
-    const { rso, refusal } = await chooseRso(member, commandOptions(interaction).rso);
+    const pickedKey = interaction.data?.values?.[0] ?? commandOptions(interaction).rso;
+    const { rso, refusal, eligibleRsos } = await chooseRso(member, pickedKey);
     if (refusal) return reply(refusal);
+    if (eligibleRsos) {
+      return reply("Which RSO is this event for?", {
+        components: [{
+          type: COMPONENT_ACTION_ROW,
+          components: [{
+            type: COMPONENT_STRING_SELECT,
+            custom_id: PICK_RSO_ACTION,
+            placeholder: "Choose your RSO",
+            // shortcut: Discord limits a picker to 25 options; paginate if officers represent more.
+            options: eligibleRsos.slice(0, AUTOCOMPLETE_LIMIT).map(({ rsoKey, rsoName }) => ({
+              label: rsoName.slice(0, 100),
+              value: rsoKey,
+            })),
+          }],
+        }],
+      });
+    }
     const draft = await drafts().create({
       submitterDiscordId: member.user.id,
       rsoKey: rso.rsoKey,

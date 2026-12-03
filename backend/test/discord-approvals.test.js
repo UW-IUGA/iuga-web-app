@@ -307,7 +307,10 @@ describe("/event command", () => {
 
   it("starts the draft for the RSO an officer of several picked", async () => {
     const { flow, models } = setup();
-    await openDraft(flow, multiOfficer(), rsoOption("winfo"));
+    const interaction = componentInteraction(multiOfficer(), "event-pick-rso");
+    interaction.data.values = ["winfo"];
+    const response = await flow.handle(interaction);
+    assert.equal(response.type, MODAL);
     assert.equal(models.DiscordEventDrafts.docs[0].rsoKey, "winfo");
   });
 
@@ -316,9 +319,10 @@ describe("/event command", () => {
     const response = await context.flow.handle(commandInteraction(multiOfficer()));
 
     assert.equal(response.type, CHANNEL_MESSAGE);
-    assert.match(response.data.content, /IUGA/);
-    assert.match(response.data.content, /WINFO/);
-    assert.match(response.data.content, /rso/);
+    assert.equal(response.data.flags, EPHEMERAL);
+    const [picker] = response.data.components[0].components;
+    assert.equal(picker.custom_id, "event-pick-rso");
+    assert.deepEqual(picker.options, [{ label: "IUGA", value: "iuga" }, { label: "WINFO", value: "winfo" }]);
     assert.equal(context.models.DiscordEventDrafts.docs.length, 0);
   });
 
@@ -871,11 +875,8 @@ describe("interaction dispatch", () => {
 });
 
 describe("command definition", () => {
-  it("offers only the optional rso picker, since the form collects the event", () => {
-    assert.deepEqual(
-      EVENT_COMMAND.options.map((option) => [option.name, Boolean(option.required), Boolean(option.autocomplete)]),
-      [["rso", false, true]],
-    );
+  it("does not expose an RSO option on the slash command", () => {
+    assert.deepEqual(EVENT_COMMAND.options, []);
   });
 
   it("puts every required option before every optional one", () => {

@@ -3,16 +3,8 @@ const STRING = 3;
 
 export const EVENT_COMMAND = {
   name: "event",
-  description: "Submit an event for moderator approval (opens a form)",
-  options: [
-    {
-      type: STRING,
-      name: "rso",
-      description: "Which of your RSOs it's for. Only needed if you lead more than one",
-      autocomplete: true,
-      max_length: 80,
-    },
-  ],
+  description: "Submit an event for moderator approval",
+  options: [],
 };
 
 export const RSO_VERIFY_COMMAND = {

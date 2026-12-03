@@ -11,7 +11,8 @@ Expected Response Information:
   goes to the next event; a swipe moves either way. A progress bar per event shows the rotation.
 - The rotation holds while the hero is off screen, hovered, focused, or showing an event's
   photos, and does not run at all for visitors who prefer reduced motion.
-- "View photos" opens that event's full set in the photo viewer.
+- The gallery icon opens the shown event's photos; stepping past either end moves to
+  the neighboring event, with the count reset to that event's photos.
 */
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -29,69 +30,85 @@ const SLIDE_MS = 3500;
 const covers = pastEvents.map((event) => event.photos[0]);
 
 function HeroCarousel() {
-    const rootRef = useRef(null);
-    const onScreen = useOnScreen(rootRef);
-    // Which photo of the shown event is open in the viewer, or null while it is closed.
-    const [openPhoto, setOpenPhoto] = useState(null);
-    const closePhoto = useCallback(() => setOpenPhoto(null), []);
+  const rootRef = useRef(null);
+  const onScreen = useOnScreen(rootRef);
+  // Which photo of the shown event is open in the viewer, or null while it is closed.
+  const [openPhoto, setOpenPhoto] = useState(null);
+  const closePhoto = useCallback(() => setOpenPhoto(null), []);
 
-    const { index, goTo, running, autoplay, holdProps } = useAutoAdvance(pastEvents.length, {
-        intervalMs: SLIDE_MS,
-        playing: onScreen && openPhoto === null,
-    });
-    const event = pastEvents[index];
+  const { index, goTo, running, autoplay, holdProps } = useAutoAdvance(
+    pastEvents.length,
+    {
+      intervalMs: SLIDE_MS,
+      playing: onScreen && openPhoto === null,
+    },
+  );
+  const event = pastEvents[index];
 
-    return (
-        <section
-            ref={rootRef}
-            className="heroCarousel"
-            aria-roledescription="carousel"
-            aria-label="Recent IUGA events"
-            {...holdProps}
-        >
-            <PhotoFrame
-                className="heroCarousel__frame"
-                photos={covers}
-                index={index}
-                onIndexChange={goTo}
-                eyebrow={pastEventDetails(event)}
-                title={event.name}
-                corner={event.host && <HostBadge host={event.host} onPhoto />}
-                showCount={false}
-                announce={!running}
-                showArrows={false}
-                footer={
-                    <div className="heroCarousel__footer">
-                        <ProgressSteps
-                            className="heroCarousel__steps"
-                            count={pastEvents.length}
-                            index={index}
-                            durationMs={SLIDE_MS}
-                            running={running}
-                            animated={autoplay}
-                        />
-                        <button
-                            className="heroCarousel__viewPhotos"
-                            type="button"
-                            onClick={() => setOpenPhoto(0)}
-                        >
-                            <FontAwesomeIcon icon={faImages} aria-hidden="true" />
-                            View photos
-                            <span className="sr-only"> from {event.name}</span>
-                        </button>
-                    </div>
-                }
+  const stepGallery = (direction) => {
+    const nextPhoto = openPhoto + direction;
+    if (nextPhoto >= 0 && nextPhoto < event.photos.length) {
+      setOpenPhoto(nextPhoto);
+      return;
+    }
+
+    const nextEvent =
+      (index + direction + pastEvents.length) % pastEvents.length;
+    goTo(nextEvent);
+    setOpenPhoto(direction === 1 ? 0 : pastEvents[nextEvent].photos.length - 1);
+  };
+
+  return (
+    <section
+      ref={rootRef}
+      className="heroCarousel"
+      aria-roledescription="carousel"
+      aria-label="Recent IUGA events"
+      {...holdProps}
+    >
+      <PhotoFrame
+        className="heroCarousel__frame"
+        photos={covers}
+        index={index}
+        onIndexChange={goTo}
+        eyebrow={pastEventDetails(event)}
+        title={event.name}
+        corner={event.host && <HostBadge host={event.host} onPhoto />}
+        showCount={false}
+        announce={!running}
+        showArrows={false}
+        footer={
+          <div className="heroCarousel__footer">
+            <ProgressSteps
+              className="heroCarousel__steps"
+              count={pastEvents.length}
+              index={index}
+              durationMs={SLIDE_MS}
+              running={running}
+              animated={autoplay}
             />
-            <PhotoLightbox
-                photos={event.photos}
-                index={openPhoto}
-                title={event.name}
-                eyebrow={pastEventDetails(event)}
-                onIndexChange={setOpenPhoto}
-                onClose={closePhoto}
-            />
-        </section>
-    );
+            <button
+              className="heroCarousel__gallery"
+              type="button"
+              aria-label={`View photos from ${event.name}`}
+              aria-haspopup="dialog"
+              onClick={() => setOpenPhoto(0)}
+            >
+              <FontAwesomeIcon icon={faImages} aria-hidden="true" />
+            </button>
+          </div>
+        }
+      />
+      <PhotoLightbox
+        photos={event.photos}
+        index={openPhoto}
+        title={event.name}
+        eyebrow={pastEventDetails(event)}
+        onStep={stepGallery}
+        onClose={closePhoto}
+      />
+    </section>
+  );
 }
 
 export default HeroCarousel;

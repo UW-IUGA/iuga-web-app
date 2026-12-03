@@ -162,7 +162,7 @@ function anchorFor(letter) {
 }
 
 function itemLine(line) {
-  return `${line.quantity} × ${line.name} — ${line.size}`;
+  return `${line.quantity} × ${line.name} — ${line.size || "Size not recorded"}`;
 }
 
 // The name the Husky Card should match, large, with the preferred name beneath when the student goes by another.

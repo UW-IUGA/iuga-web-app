@@ -116,21 +116,36 @@
     }
 
     &__count {
-        display: block;
-        margin-top: $calendar-space-xs;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        margin-top: $calendar-space-sm;
+        padding: 0.25rem 0.625rem;
         color: theme(heading);
-        font-size: 0.875rem;
-        font-weight: 600;
+        background: theme(surface);
+        border-radius: $calendar-radius-pill;
+        font-size: 0.8125rem;
+        font-weight: 700;
     }
 }
 
 .eventExperience {
+    --event-accent: var(--calendar-label-academic);
+
     box-sizing: border-box;
     width: min(100%, 70rem);
     margin-inline: auto;
     padding: clamp(16px, 4vw, 48px);
     color: theme(text);
     overflow-wrap: anywhere;
+
+    &[data-event-category="career"] {
+        --event-accent: var(--calendar-label-career);
+    }
+
+    &[data-event-category="social"] {
+        --event-accent: var(--calendar-label-social);
+    }
 
     &__back {
         display: inline-flex;
@@ -171,10 +186,21 @@
     }
 
     &__category {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
         margin: 0;
-        color: theme(text-muted);
+        color: theme(heading);
         font-size: 0.875rem;
-        font-weight: 600;
+        font-weight: 700;
+
+        &::before {
+            width: 0.45rem;
+            height: 0.45rem;
+            border-radius: 50%;
+            background: var(--event-accent);
+            content: "";
+        }
     }
 
     &__host {
@@ -226,9 +252,17 @@
     }
 
     &__registration {
-        padding: $calendar-space-lg;
+        padding: clamp(0.875rem, 4vw, 1.5rem);
         background: theme(surface-shop);
         border-radius: $calendar-radius-md;
+
+        .eventRsvp__button {
+            min-height: 44px;
+        }
+
+        .eventExperience__share {
+            margin-top: $calendar-space-sm;
+        }
     }
 
     &__about {
@@ -270,12 +304,16 @@
     width: 36px;
     height: 36px;
     overflow: hidden;
-    color: theme(heading);
-    background: theme(surface-shop);
-    border: 2px solid theme(page);
+    color: #241a32;
+    background: #e3d8ff;
+    border: 2px solid theme(surface);
     border-radius: 50%;
     font-size: 0.75rem;
     font-weight: 700;
+
+    &[data-tone="1"] { background: #bde8df; }
+    &[data-tone="2"] { background: #ffdac8; }
+    &[data-tone="3"] { background: #cce3fd; }
 
     img {
         width: 100%;
@@ -285,60 +323,178 @@
 }
 
 .eventAttendance {
-    padding-bottom: $calendar-space-lg;
-    border-bottom: 1px solid $calendar-control-border;
-
-    &__overview,
-    &__stack {
-        display: flex;
-        align-items: center;
-    }
+    margin-top: $calendar-space-sm;
 
     &__overview {
-        gap: $calendar-space-md;
+        display: flex;
+        width: 100%;
+        min-height: 64px;
+        align-items: center;
+        gap: clamp(0.5rem, 2vw, 0.875rem);
+        padding: $calendar-space-sm;
+        border: 1px solid color-mix(in srgb, var(--event-accent) 35%, transparent);
+        border-radius: $calendar-radius-md;
+        background: color-mix(in srgb, var(--event-accent) 9%, theme(surface));
+        color: theme(text);
     }
 
-    &__stack .eventAvatar + .eventAvatar {
-        margin-inline-start: -8px;
-    }
-
-    p {
-        margin: $calendar-space-sm 0 0;
+    &__copy {
+        display: grid;
+        flex: 1;
+        min-width: 0;
+        gap: $calendar-space-2xs;
         color: theme(text-muted);
-        font-size: 0.875rem;
+        font-size: 0.8125rem;
+        line-height: 1.2;
+    }
+
+    &__count {
+        justify-self: start;
+        color: theme(heading);
+        font-size: 1rem;
+        font-weight: 750;
+        font-variant-numeric: tabular-nums;
+        transform-origin: left center;
+    }
+
+    &__stack {
+        display: flex;
+        flex: none;
+        align-items: center;
+        padding-inline-end: 2px;
+
+        .eventAvatar + .eventAvatar {
+            margin-inline-start: -10px;
+        }
+    }
+
+    &__people,
+    &__arrow {
+        flex: none;
+        color: theme(heading);
+    }
+
+    &__people {
+        display: grid;
+        width: 36px;
+        height: 36px;
+        place-items: center;
+        border-radius: 50%;
+        background: color-mix(in srgb, var(--event-accent) 16%, theme(surface));
+    }
+
+    &__arrow {
+        width: 0.875rem;
+        margin-inline-end: 0.25rem;
+        transition: transform 150ms ease;
+    }
+
+    &__dialog {
+        --roster-travel: 0.75rem;
+
+        box-sizing: border-box;
+        width: min(30rem, calc(100% - 2rem));
+        max-height: min(36rem, calc(100dvh - 2rem));
+        margin: auto;
+        overflow: auto;
+        overscroll-behavior: contain;
+        border: 1px solid $calendar-control-border;
+        border-top: 3px solid var(--event-accent);
+        border-radius: $calendar-radius-md;
+        background: theme(surface);
+        color: theme(text);
+        box-shadow: 0 16px 50px rgb(0 0 0 / 24%);
+
+        &[open] {
+            animation: roster-enter 220ms cubic-bezier(0.2, 0.75, 0.2, 1) both;
+        }
+
+        &::backdrop {
+            background: rgb(17 12 28 / 52%);
+        }
+    }
+
+    &__sheet {
+        padding: $calendar-space-lg;
+    }
+
+    &__header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: $calendar-space-md;
+
+        p {
+            margin-top: $calendar-space-xs;
+            color: theme(text-muted);
+            font-size: 0.875rem;
+            line-height: 1.4;
+        }
     }
 
     &__roster {
-        summary {
-            width: fit-content;
-            padding: 10px 0;
-            color: theme(heading);
-            font-weight: 600;
-            cursor: pointer;
-        }
-
-        ul {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
-            gap: $calendar-space-sm;
-            padding: 0;
-            margin: $calendar-space-sm 0 0;
-            list-style: none;
-        }
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+        gap: $calendar-space-md;
+        margin-top: $calendar-space-lg;
+        list-style: none;
 
         li {
             display: flex;
             align-items: center;
             gap: $calendar-space-sm;
+            font-size: 0.875rem;
+            font-weight: 600;
         }
     }
+}
+
+.eventsCalendar {
+    .eventAttendance__trigger {
+        position: relative;
+        padding: $calendar-space-sm;
+        border: 1px solid color-mix(in srgb, var(--event-accent) 35%, transparent);
+        border-radius: $calendar-radius-md;
+        background: color-mix(in srgb, var(--event-accent) 9%, theme(surface));
+        color: theme(text);
+        font: inherit;
+        text-align: start;
+        transition: background-color 150ms ease, transform 150ms ease;
+
+        &:hover {
+            background: color-mix(in srgb, var(--event-accent) 16%, theme(surface));
+
+            .eventAttendance__arrow {
+                transform: translate(2px, -2px);
+            }
+        }
+
+        &:active {
+            transform: scale(0.99);
+        }
+    }
+
+    .eventAttendance__close {
+        display: grid;
+        flex: none;
+        width: 44px;
+        height: 44px;
+        place-items: center;
+        padding: 0;
+        background: theme(surface-shop);
+        color: theme(heading);
+    }
+}
+
+@keyframes roster-enter {
+    from { opacity: 0; transform: translateY(var(--roster-travel)); }
+    to { opacity: 1; transform: translateY(0); }
 }
 
 .eventsCalendar .eventAction:focus-visible,
 .eventTile:focus-visible,
 .eventDiscovery__calendar:focus-visible,
-.eventExperience__back:focus-visible,
-.eventAttendance summary:focus-visible {
+.eventExperience__back:focus-visible {
     outline: 2px solid theme(heading);
     outline-offset: 2px;
 }
@@ -355,5 +511,19 @@
 
     .eventExperience__visual .eventCover {
         aspect-ratio: 2.6;
+    }
+
+    .eventAttendance__dialog {
+        --roster-travel: 2rem;
+
+        width: 100%;
+        max-width: none;
+        max-height: min(36rem, 72dvh);
+        margin: auto 0 0;
+        border-radius: 1.25rem 1.25rem 0 0;
+    }
+
+    .eventAttendance__sheet {
+        padding-bottom: max(#{$calendar-space-lg}, env(safe-area-inset-bottom));
     }
 }

@@ -69,8 +69,8 @@ The RSVP block depends on the event and visitor:
 ### Try it in the Netlify preview
 
 Open the preview URL from the PR and go to `/events`. Open **Portfolio &
-Internship Lab**, expand **View public attendees**, and RSVP with the sharing box
-unchecked. The count increases without adding your name. Cancel, then RSVP again
+Internship Lab**, tap the **24 going** row to open the public roster, and RSVP with the sharing box
+unchecked. The count increases without adding your name, and **Invite a friend** copies the event link. Cancel, then RSVP again
 with the box checked to see the fictional attendee appear. Try **Board Games &
 Hot Chocolate** for an existing RSVP, **Prototype Night** for zero attendees,
 **Build a Better Research Question** for an external link, or **Coffee & Course

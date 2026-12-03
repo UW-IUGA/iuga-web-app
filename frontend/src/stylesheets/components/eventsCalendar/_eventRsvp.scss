@@ -75,6 +75,10 @@ Expected Response Information: The same palette, type, radii and focus ring as t
         color: $calendar-text;
     }
 
+    .eventExperience__registration .eventRsvp__confirmed {
+        animation: event-rsvp-arrive 240ms ease-out both;
+    }
+
     .eventRsvp__badge {
         flex: none;
         width: 32px;
@@ -159,4 +163,9 @@ Expected Response Information: The same palette, type, radii and focus ring as t
         flex-wrap: wrap;
         gap: $calendar-space-sm;
     }
+}
+
+@keyframes event-rsvp-arrive {
+    from { opacity: 0.5; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
 }

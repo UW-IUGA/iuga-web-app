@@ -148,7 +148,7 @@ function Registered({ event }) {
           <FontAwesomeIcon icon={faCheck} />
         </span>
         <span className="eventRsvp__confirmedText">
-          <strong>You&apos;re on the list</strong>
+          <strong>You&apos;re going!</strong>
           <span>{event.location ? `See you at ${event.location}` : "See you there"}</span>
         </span>
       </div>

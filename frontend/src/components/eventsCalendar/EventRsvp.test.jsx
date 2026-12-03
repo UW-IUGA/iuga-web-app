@@ -121,7 +121,7 @@ describe("EventRsvp", () => {
   it("refreshes the RSVP when a signed-in student switches accounts", async () => {
     mockApi({ hasRSVPd: true });
     const { rerender } = render(detailTree());
-    await screen.findByText("You're on the list");
+    await screen.findByText("You're going!");
 
     user = { _id: "student-two" };
     mockApi();
@@ -178,7 +178,7 @@ describe("EventRsvp", () => {
     fireEvent.click(screen.getByRole("button", { name: "RSVP" }));
 
     expect(await screen.findByRole("status")).toHaveTextContent(
-      "You're on the list",
+      "You're going!",
     );
     expect(JSON.parse(rsvpRequests()[0][1].body)).toEqual({
       eId: "game-night",
@@ -200,7 +200,7 @@ describe("EventRsvp", () => {
       "This event is full.",
     );
     expect(screen.getByRole("button", { name: "RSVP" })).toBeEnabled();
-    expect(screen.queryByText("You're on the list")).not.toBeInTheDocument();
+    expect(screen.queryByText("You're going!")).not.toBeInTheDocument();
   });
 
   it("only shares attendance when checked, and allows canceling the RSVP", async () => {
@@ -211,7 +211,7 @@ describe("EventRsvp", () => {
     expect(consent).not.toBeChecked();
     fireEvent.click(consent);
     fireEvent.click(screen.getByRole("button", { name: "Confirm RSVP" }));
-    await screen.findByText("You're on the list");
+    await screen.findByText("You're going!");
     expect(JSON.parse(rsvpRequests()[0][1].body).isPublic).toBe(true);
 
     fireEvent.click(screen.getByRole("button", { name: "Cancel RSVP" }));
@@ -224,7 +224,7 @@ describe("EventRsvp", () => {
     renderDetail();
     await waitFor(() =>
       expect(screen.getByRole("status")).toHaveTextContent(
-        "You're on the list",
+        "You're going!",
       ),
     );
   });
@@ -339,7 +339,7 @@ describe("EventRsvp", () => {
 
     await waitFor(() => expect(rsvpRequests()).toHaveLength(1));
     expect(await screen.findByRole("status")).toHaveTextContent(
-      "You're on the list",
+      "You're going!",
     );
   });
 

@@ -29,12 +29,20 @@ describe("Student event experience", () => {
         expect(screen.getByRole("heading", { name: "Resume lab" })).toBeVisible();
         expect(screen.getByText("Open to all UW students")).toBeVisible();
         expect(screen.getByRole("button", { name: "RSVP" })).toBeVisible();
-        const disclosure = screen.getByText("View public attendees");
-        expect(disclosure.closest("details")).not.toHaveAttribute("open");
+        const disclosure = screen.getByRole("button", { name: /View public attendees/ });
+        expect(disclosure).toHaveTextContent("6 going");
+        expect(disclosure).toHaveTextContent("Riley");
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
         fireEvent.click(disclosure);
-        expect(disclosure.closest("details")).toHaveAttribute("open");
-        expect(within(disclosure.closest("details")).getByText("Riley Chen")).toBeVisible();
-        expect(screen.getByText("6 going")).toBeVisible();
+        const roster = screen.getByRole("dialog", { name: "Who's going?" });
+        expect(within(roster).getByText("Riley Chen")).toBeVisible();
+        expect(within(roster).getAllByRole("listitem")).toHaveLength(1);
+
+        fireEvent.click(within(roster).getByRole("button", { name: "Close attendee list" }));
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        fireEvent.click(disclosure);
+        expect(screen.getByRole("dialog")).toBeVisible();
     });
 
     it("offers the event permalink when clipboard access is unavailable", async () => {
@@ -53,11 +61,24 @@ describe("Student event experience", () => {
         }
     });
 
-    it("distinguishes zero RSVPs from a private attendee list", () => {
+    it("invites the first RSVP without offering an empty roster", () => {
         renderInRouter(<EventExperience event={event} details={{ participants: 0, publicAttendees: [] }} />);
         expect(screen.getByText("0 going")).toBeVisible();
-        expect(screen.getByText("No one has signed up yet.")).toBeVisible();
-        expect(screen.queryByText("View public attendees")).not.toBeInTheDocument();
+        expect(screen.getByText("Be the first to RSVP")).toBeVisible();
+        expect(screen.queryByRole("button", { name: /View public attendees/ })).not.toBeInTheDocument();
+    });
+
+    it("shows only the aggregate when all attendees RSVP privately", () => {
+        renderInRouter(<EventExperience event={event} details={{ participants: 3, publicAttendees: [] }} />);
+        expect(screen.getByText("3 going")).toBeVisible();
+        expect(screen.getByText("No public names to show")).toBeVisible();
+        expect(screen.queryByRole("button", { name: /View public attendees/ })).not.toBeInTheDocument();
+    });
+
+    it("offers the same share action as an invitation after registering", () => {
+        renderInRouter(<EventExperience event={event} details={{ hasRSVPd: true }} />);
+        expect(screen.getByRole("button", { name: "Invite a friend" })).toBeVisible();
+        expect(screen.queryByRole("button", { name: "Share event" })).not.toBeInTheDocument();
     });
 
     it("does not display a count or roster when an organizer hides participation", () => {

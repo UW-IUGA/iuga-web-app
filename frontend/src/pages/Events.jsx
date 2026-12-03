@@ -60,8 +60,17 @@ function ListStatus({ status, onRetry }) {
 }
 
 function EventsPage() {
-  const { mode, selectedDate, goToDay, goToDate, goToToday, step, setMode } =
-    useCalendarView();
+  const {
+    mode,
+    hasChosenMode,
+    selectedDate,
+    goToDay,
+    goToDate,
+    goToToday,
+    step,
+    setMode,
+    applyInitialMode,
+  } = useCalendarView();
   const { can, isAuthenticated } = useAuthContext();
   const { records, status, retry } = useEventList({
     refreshKey: isAuthenticated,
@@ -111,6 +120,28 @@ function EventsPage() {
   };
 
   const selectedDateParts = zonedParts(selectedDate);
+
+  // A first visit with no view in the URL opens the month view when the month
+  // it lands on has events, and the year view otherwise. Decided once the list
+  // has loaded, so a later move to year stays put.
+  const initialModeChecked = useRef(false);
+  useEffect(() => {
+    if (initialModeChecked.current || status === "loading") return;
+    initialModeChecked.current = true;
+    if (hasChosenMode || status !== "ready") return;
+    const hasEventsThisMonth = allEvents.some(
+      (event) =>
+        event.year === selectedDateParts.year && event.month === selectedDateParts.month,
+    );
+    applyInitialMode(hasEventsThisMonth ? "month" : "year");
+  }, [
+    hasChosenMode,
+    status,
+    allEvents,
+    selectedDateParts.year,
+    selectedDateParts.month,
+    applyInitialMode,
+  ]);
 
   // The single month the month view shows, positioned by the selected date,
   // with the days either side of it filled in too.

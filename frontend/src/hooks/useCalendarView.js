@@ -45,7 +45,8 @@ export default function useCalendarView() {
     const viewParam = params.get("view");
     const dateParam = params.get("date");
 
-    const mode = VIEW_MODES.includes(viewParam) ? viewParam : DEFAULT_VIEW;
+    const hasChosenMode = VIEW_MODES.includes(viewParam);
+    const mode = hasChosenMode ? viewParam : DEFAULT_VIEW;
     // No stored date means today, which is what a first visit should open on.
     const selectedDate = useMemo(() => parseDateParam(dateParam) ?? new Date(), [dateParam]);
     const weekDates = useMemo(() => buildWeekDates(selectedDate), [selectedDate]);
@@ -83,8 +84,26 @@ export default function useCalendarView() {
     );
     const setMode = useCallback((view) => updateCalendarUrl(selectedDate, view), [selectedDate, updateCalendarUrl]);
 
+    // The page's first-visit choice of view. It replaces the history entry, so
+    // Back does not step through the swap.
+    const applyInitialMode = useCallback(
+        (view) => {
+            setParams(
+                (current) => {
+                    const next = new URLSearchParams(current);
+                    if (view === DEFAULT_VIEW) next.delete("view");
+                    else next.set("view", view);
+                    return next;
+                },
+                { replace: true },
+            );
+        },
+        [setParams],
+    );
+
     return {
         mode,
+        hasChosenMode,
         selectedDate,
         weekDates,
         isDefaultMode: mode === DEFAULT_VIEW,
@@ -93,5 +112,6 @@ export default function useCalendarView() {
         goToToday,
         step,
         setMode,
+        applyInitialMode,
     };
 }

@@ -496,6 +496,27 @@ describe("Events page: views and navigation", () => {
         expect(container.querySelector(".mini")).toBeNull();
     });
 
+    it("opens the month view on a first visit when its month has events", async () => {
+        await visit("/events?date=2026-10-20");
+
+        expect(written().get("view")).toBe("month");
+        expect(written().get("date")).toBe("2026-10-20");
+    });
+
+    it("keeps the year view on a first visit when its month has no events", async () => {
+        await visit("/events?date=2026-12-02");
+
+        expect(written().has("view")).toBe(false);
+    });
+
+    it("keeps the year view when chosen after the month default", async () => {
+        await visit("/events?date=2026-10-20");
+
+        fireEvent.click(screen.getByRole("radio", { name: "Year" }));
+
+        expect(written().has("view")).toBe(false);
+    });
+
     it("opens a day when a month pad is clicked", async () => {
         const { container } = await visit("/events?view=month&date=2026-10-20");
 

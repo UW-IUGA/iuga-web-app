@@ -28,7 +28,7 @@ export function allowedAudience(picked, available, { guildId, roles }) {
 }
 
 // The dropdown of onboarding roles, or nothing when onboarding offers none.
-export function audiencePicker(draftId, available, roleIds) {
+export function audiencePicker(draftId, available, roleIds, required) {
   const offered = available.slice(0, OPTION_LIMIT);
   if (offered.length === 0) return [];
   return [
@@ -38,13 +38,12 @@ export function audiencePicker(draftId, available, roleIds) {
         {
           type: COMPONENT_STRING_SELECT,
           custom_id: `${AUDIENCE_ACTION}:${draftId}`,
-          placeholder: `Notify interest roles (optional, up to ${AUDIENCE_PICK_LIMIT})`,
-          min_values: 0,
+          placeholder: required ? "Choose interest roles to notify (required)" : "Notify additional interest roles",
+          min_values: required ? 1 : 0,
           max_values: Math.min(AUDIENCE_PICK_LIMIT, offered.length),
           options: offered.map((role) => ({
             label: String(role.name).slice(0, TEXT_LIMIT),
             value: role.id,
-            ...(role.group && { description: String(role.group).slice(0, TEXT_LIMIT) }),
             default: roleIds.includes(role.id),
           })),
         },

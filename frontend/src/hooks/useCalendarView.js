@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { addDays, addMonths, addWeeks, buildWeekDates, zonedMidnight, toISODate } from "../utils/calendar/calendar";
 
@@ -41,6 +41,9 @@ function parseDateParam(value) {
 
 export default function useCalendarView() {
     const [params, setParams] = useSearchParams();
+    // Once the first-visit view is settled, by the page or by the visitor's own
+    // move, it is not chosen again.
+    const [initialModeSettled, setInitialModeSettled] = useState(false);
 
     const viewParam = params.get("view");
     const dateParam = params.get("date");
@@ -56,6 +59,7 @@ export default function useCalendarView() {
             const view = nextMode ?? mode;
             const date = toISODate(nextSelectedDate);
 
+            setInitialModeSettled(true);
             // A new history entry per move, so Back steps back through the views.
             setParams((current) => {
                 const next = new URLSearchParams(current);
@@ -86,8 +90,11 @@ export default function useCalendarView() {
 
     // The page's first-visit choice of view. It replaces the history entry, so
     // Back does not step through the swap.
+    const settleInitialMode = useCallback(() => setInitialModeSettled(true), []);
+
     const applyInitialMode = useCallback(
         (view) => {
+            setInitialModeSettled(true);
             setParams(
                 (current) => {
                     const next = new URLSearchParams(current);
@@ -113,5 +120,7 @@ export default function useCalendarView() {
         step,
         setMode,
         applyInitialMode,
+        initialModeSettled,
+        settleInitialMode,
     };
 }

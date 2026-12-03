@@ -139,6 +139,17 @@ describe("Events page: the event list", () => {
         expect(written().get("view")).toBe("month");
     });
 
+    it("keeps the year view when it is chosen while the list is still loading", async () => {
+        let answer;
+        fetchSpy.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+        render(page("/events?date=2026-10-20"));
+
+        fireEvent.click(screen.getByRole("radio", { name: "Year" }));
+        await act(async () => answer(jsonResponse(EVENTS)));
+
+        expect(written().has("view")).toBe(false);
+    });
+
     it("draws the month skeleton while the list loads, then the month once it arrives", async () => {
         let answer;
         fetchSpy.mockReturnValue(new Promise((resolve) => (answer = resolve)));

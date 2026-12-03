@@ -72,6 +72,8 @@ function EventsPage() {
     step,
     setMode,
     applyInitialMode,
+    initialModeSettled,
+    settleInitialMode,
   } = useCalendarView();
   const { can, isAuthenticated } = useAuthContext();
   const { records, status, retry } = useEventList({
@@ -126,15 +128,16 @@ function EventsPage() {
   // A first visit with no view in the URL opens the month view when the month
   // it lands on has events, and the year view otherwise. Decided once the list
   // has loaded, so a later move to year stays put.
-  const [initialModeDone, setInitialModeDone] = useState(false);
   // Until the default is settled the calendar waits behind the loading message,
-  // so the year view never paints first.
+  // so the year view never paints first. Any move by the visitor settles it.
   const choosingInitialMode =
-    !initialModeDone && !hasChosenMode && status !== "failed";
+    !initialModeSettled && !hasChosenMode && status !== "failed";
   useEffect(() => {
-    if (initialModeDone || status === "loading") return;
-    setInitialModeDone(true);
-    if (hasChosenMode || status !== "ready") return;
+    if (initialModeSettled || status === "loading") return;
+    if (hasChosenMode || status !== "ready") {
+      settleInitialMode();
+      return;
+    }
     const hasEventsThisMonth = allEvents.some(
       (event) =>
         event.year === selectedDateParts.year &&
@@ -142,13 +145,14 @@ function EventsPage() {
     );
     applyInitialMode(hasEventsThisMonth ? "month" : "year");
   }, [
-    initialModeDone,
+    initialModeSettled,
     hasChosenMode,
     status,
     allEvents,
     selectedDateParts.year,
     selectedDateParts.month,
     applyInitialMode,
+    settleInitialMode,
   ]);
   const showingLoading = status === "loading" || choosingInitialMode;
 

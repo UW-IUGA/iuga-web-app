@@ -5,6 +5,7 @@ import {
 } from "../../utils/calendar/calendar";
 import { primaryCategory } from "../../utils/eventCategory";
 import ContourCover from "../ContourCover";
+import EventCalendarActions from "./EventCalendarActions";
 import EventRsvp from "./EventRsvp";
 import { useEventRsvp } from "./EventRsvpContext";
 
@@ -96,6 +97,7 @@ function EventDetail({ event: listEvent, headingLevel = 3 }) {
           )}
         </dl>
 
+        <EventCalendarActions event={event} />
         {rsvp && <EventRsvp event={event} />}
       </div>
     </article>

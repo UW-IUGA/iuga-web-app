@@ -117,6 +117,30 @@ Expected Response Information: A single-day schedule; picking an event opens its
         }
     }
 
+    .detail__calendar {
+        color: $calendar-text;
+
+        summary,
+        a {
+            padding-block: $calendar-space-xs;
+        }
+
+        summary {
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        ul {
+            padding-inline-start: $calendar-space-md;
+        }
+
+        a {
+            display: inline-block;
+            color: inherit;
+            text-decoration: underline;
+        }
+    }
+
     .detail__questions {
         margin-top: $calendar-space-2xs;
         padding-left: $calendar-space-md;

@@ -628,7 +628,7 @@ describe("search", () => {
     renderPage();
 
     expect(searchBox()).not.toHaveFocus();
-    expect(searchBox()).toHaveAttribute("placeholder", SEARCH_LABEL);
+    expect(searchBox()).toHaveAttribute("placeholder", "Name, email, or Venmo");
   });
 
   it("filters the list live by name, email, or Venmo, and shows the matches without the ready list's grouping", async () => {

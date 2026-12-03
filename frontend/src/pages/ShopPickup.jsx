@@ -691,7 +691,7 @@ export default function ShopPickupPage() {
                     ref={searchRef}
                     type="search"
                     maxLength={120}
-                    placeholder={SEARCH_LABEL}
+                    placeholder="Name, email, or Venmo"
                     value={searchText}
                     onChange={(event) => {
                       setSearchText(event.target.value);

@@ -3,8 +3,7 @@ Purpose: Show one photo from a set in a fixed-size frame, with controls to move 
          The inside of the photo viewer, usable on its own outside a pop-up.
 
 Expected Request Information:
-- photos: array of { src, alt, thumbnail }. thumbnail is a smaller copy of the same photo;
-  it fills the frame behind the photo, so it should be the copy already shown on the page.
+- photos: array of { src, alt }.
 - index: position of the photo to show.
 - onIndexChange: called with the position of the photo to show next.
 - onStep: optional override for navigation, called with -1 or 1 instead of onIndexChange.
@@ -24,7 +23,8 @@ Expected Request Information:
 
 Expected Response Information:
 - A frame whose size never depends on the photo, so nothing moves while photos load or change.
-  The photo sits over a blurred copy of itself, so any proportion fills the frame.
+  The photo sits over one soft, cloudy backdrop that is the same for every photo, so any
+  proportion fills the frame and the backdrop never lags behind a change.
 - The arrow buttons, a click on the right or left half of the photo (any click goes forward
   without arrows), and a swipe left or right on a touch screen move forward or back,
   wrapping around the set. Photos crossfade.
@@ -119,13 +119,6 @@ function PhotoFrame({
                 key={`${photoPosition}-${photo.src}`}
                 className={`photoFrame__slide${photoPosition === index ? " isActive" : ""}`}
               >
-                {/* A blurred copy of the photo fills the frame behind it. It is decoration, so assistive technology skips it. */}
-                <img
-                  className="photoFrame__backdrop"
-                  src={photo.thumbnail ?? photo.src}
-                  alt=""
-                  aria-hidden="true"
-                />
                 <img
                   className="photoFrame__photo"
                   src={photo.src}

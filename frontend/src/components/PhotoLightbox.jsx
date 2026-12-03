@@ -2,8 +2,7 @@
 Purpose: Show one photo from a set at full size in a pop-up viewer, with controls to move through the set.
 
 Expected Request Information:
-- photos: array of { src, alt, thumbnail }. thumbnail is a smaller copy of the same photo,
-  required; it fills the frame behind the photo, so it should be the copy already shown on the page.
+- photos: array of { src, alt }.
 - index: position of the photo to show, or null to keep the viewer closed.
 - title: name shown over the photo; also labels the dialog.
 - eyebrow: optional short line shown above the title.
@@ -13,7 +12,7 @@ Expected Request Information:
 
 Expected Response Information:
 - A modal dialog holding one PhotoFrame, sized from the viewport alone, with the position
-  count shown. Everything PhotoFrame does (blurred fill, arrows, swipe, a click on either
+  count shown. Everything PhotoFrame does (cloudy backdrop, arrows, swipe, a click on either
   half, crossfade, loading ahead) works here.
 - The arrow keys also move forward or back. Escape, the close button, and a click outside
   the frame close it.

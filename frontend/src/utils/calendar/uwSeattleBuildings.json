@@ -1,0 +1,743 @@
+[
+  ["ACC", "John M. Wallace Hall", "3737 Brooklyn Ave NE Seattle, WA 98105"],
+  [
+    "ADL",
+    "Aerodynamics Laboratory",
+    "3901 East Stevens Way NE Seattle, WA 98195"
+  ],
+  [
+    "AER",
+    "Aerospace and Engineering Research Building",
+    "3795 East Stevens Way NE Seattle, WA 98195"
+  ],
+  [
+    "AFC",
+    "Architect Mobile Field Construction Office",
+    "Main Campus Seattle, WA 98195"
+  ],
+  ["ALB", "Allen Library", "1900 NE Grant Ln Seattle, WA 98195"],
+  ["ALD", "Alder Hall", "1315 NE Campus Pkwy Seattle, WA 98195"],
+  ["AND", "Anderson Hall", "3715 West Stevens Way NE Seattle, WA 98195"],
+  ["ARAK", "Aramark Kitchen", "3800 Montlake Blvd NE Seattle, WA 98195"],
+  ["ARC", "Architecture Hall", "3943 West Stevens Way NE Seattle, WA 98195"],
+  [
+    "ARCF",
+    "Animal Research and Care Facility",
+    "1505 NE Pacific St Seattle, WA 98105"
+  ],
+  ["ART", "Art Building", "1915 NE Chelan Ln Seattle, WA 98195"],
+  [
+    "ATG",
+    "Atmospheric Sciences-Geophysics Building",
+    "3920 Okanogan Ln NE Seattle, WA 98195"
+  ],
+  [
+    "AVA",
+    "Faye G. Allen Center for the Visual Arts",
+    "4051 George Washington Ln NE Seattle, WA 98195"
+  ],
+  ["BAG", "Bagley Hall", "3900 Okanogan Ln NE Seattle, WA 98195"],
+  [
+    "BIOE",
+    "William H. Foege Bioengineering",
+    "3720 15th Ave NE Seattle, WA 98105"
+  ],
+  ["BLD", "Bloedel Hall", "3714 Garfield Pl NE Seattle, WA 98195"],
+  ["BNS", "Benson Hall", "3781 Okanogan Ln NE Seattle, WA 98195"],
+  [
+    "BOHC",
+    "Basketball Training Center",
+    "3863 Walla Walla Rd NE Seattle, WA 98195"
+  ],
+  [
+    "BRK",
+    "Burke Memorial-Washington State Museum",
+    "4303 Memorial Way NE Seattle, WA 98195"
+  ],
+  ["BSG", "Baseball Grandstand", "3960 Walla Walla Rd NE Seattle, WA 98195"],
+  ["CCC", "Child Care Center", "3904 Cowlitz Rd NE Seattle, WA 98195"],
+  ["CDA", "Commodore-Duchess Apartments", "4009 15th Ave NE Seattle, WA 98195"],
+  ["CDH", "Condon Hall", "1100 NE Campus Pkwy Seattle, WA 98195"],
+  ["CDRE", "Cedar East Apartments", "1128 NE 41st St Seattle, WA 98195"],
+  ["CDRW", "Cedar West Apartments", "1112 NE 41st St Seattle, WA 98195"],
+  ["CHB", "Chemistry Building", "3790 Okanogan Ln NE Seattle, WA 98195"],
+  [
+    "CHCL",
+    "Institute on Human Development and Disability Clinic",
+    "1961 NE Columbia Rd Seattle, WA 98195"
+  ],
+  [
+    "CHSB",
+    "Institute on Human Development and Disability South",
+    "3600 Ferry Pl NE Seattle, WA 98195"
+  ],
+  [
+    "CHSC",
+    "Haring Center, EEU School",
+    "1981 NE Columbia Rd Seattle, WA 98195"
+  ],
+  ["CLK", "Clark Hall", "2103 NE Skagit Ln Seattle, WA 98195"],
+  [
+    "CMA",
+    "Ceramic and Metal Arts Building",
+    "4205 Mary Gates Memorial Dr NE Seattle, WA 98195"
+  ],
+  [
+    "CMU",
+    "Communications Building",
+    "4109 East Stevens Way NE Seattle, WA 98195"
+  ],
+  ["CPG", "Central Plaza Garage", "4100 15th Ave NE Seattle, WA 98195"],
+  [
+    "CSE",
+    "Paul G. Allen Center for Computer Science & Engineering",
+    "3785 East Stevens Way NE Seattle, WA 98195"
+  ],
+  [
+    "CSE2",
+    "Bill & Melinda Gates Center for Computer Science & Engineering",
+    "3800 East Stevens Way NE Seattle, WA 98195"
+  ],
+  ["CSH", "Conibear Shellhouse", "3826 Walla Walla Rd NE Seattle, WA 98195"],
+  ["CY1", "Corp Yard Container 1", "Main Campus Seattle, WA 98195"],
+  ["CY10", "Corp Yard Container 10", "Main Campus Seattle, WA 98195"],
+  ["CY11", "Corp Yard Container 11", "Main Campus Seattle, WA 98195"],
+  ["CY12", "Corp Yard Container 12", "Main Campus Seattle, WA 98195"],
+  ["CY13", "Corp Yard Container 13", "Main Campus Seattle, WA 98195"],
+  ["CY14", "Corp Yard Container 14", "Main Campus Seattle, WA 98195"],
+  ["CY15", "Corp Yard Container 15", "Main Campus Seattle, WA 98195"],
+  ["CY16", "Corp Yard Container 16", "Main Campus Seattle, WA 98195"],
+  ["CY17", "Corp Yard Container 17", "Main Campus Seattle, WA 98195"],
+  ["CY18", "Corp Yard Container 18", "Main Campus Seattle, WA 98195"],
+  ["CY19", "Corp Yard Container 19", "Main Campus Seattle, WA 98195"],
+  ["CY2", "Corp Yard Container 2", "Main Campus Seattle, WA 98195"],
+  ["CY20", "Corp Yard Container 20", "Main Campus Seattle, WA 98195"],
+  ["CY21", "Corp Yard Container 21", "Main Campus Seattle, WA 98195"],
+  ["CY22", "Corp Yard Container 22", "Main Campus Seattle, WA 98195"],
+  ["CY23", "Corp Yard Container 23", "Main Campus Seattle, WA 98195"],
+  ["CY24", "Corp Yard Container 24", "Main Campus Seattle, WA 98195"],
+  ["CY25", "Corp Yard Container 25", "Main Campus Seattle, WA 98195"],
+  ["CY26", "Corp Yard Container 26", "Main Campus Seattle, WA 98195"],
+  ["CY27", "Corp Yard Container 27", "Main Campus Seattle, WA 98195"],
+  ["CY28", "Corp Yard Container 28", "Main Campus Seattle, WA 98195"],
+  ["CY29", "Corp Yard Container 29", "Main Campus Seattle, WA 98195"],
+  ["CY3", "Corp Yard Container 3", "Main Campus Seattle, WA 98195"],
+  ["CY30", "Corp Yard Container 30", "Main Campus Seattle, WA 98195"],
+  ["CY31", "Corp Yard Container 31", "Main Campus Seattle, WA 98195"],
+  ["CY32", "Corp Yard Container 32", "Main Campus Seattle, WA 98195"],
+  ["CY4", "Corp Yard Container 4", "Main Campus Seattle, WA 98195"],
+  ["CY5", "Corp Yard Container 5", "Main Campus Seattle, WA 98195"],
+  ["CY6", "Corp Yard Container 6", "Main Campus Seattle, WA 98195"],
+  ["CY7", "Corp Yard Container 7", "Main Campus Seattle, WA 98195"],
+  ["CY8", "Corp Yard Container 8", "Main Campus Seattle, WA 98195"],
+  ["CY9", "Corp Yard Container 9", "Main Campus Seattle, WA 98195"],
+  [
+    "CYCO",
+    "Corp Yard Container Office",
+    "3974 Jefferson Rd NE Seattle, WA 98195"
+  ],
+  ["DEM", "Dempsey Hall", "4273 East Stevens Way NE Seattle, WA 98195"],
+  ["DEN", "Denny Hall", "4216 Memorial Way NE Seattle, WA 98195"],
+  ["DRC", "Douglas Research Conservatory", "3601 NE 41st St Seattle, WA 98195"],
+  ["DSC", "3941 University Way NE", "3941 University Way NE Seattle, WA 98195"],
+  [
+    "ECC",
+    "Samuel E. Kelly Ethnic Cultural Center",
+    "3931 Brooklyn Ave NE Seattle, WA 98195"
+  ],
+  [
+    "ECE",
+    "Electrical and Computer Engineering Building",
+    "3787 East Stevens Way NE Seattle, WA 98195"
+  ],
+  ["EDP", "Hec Edmundson Pavilion", "3870 Montlake Blvd NE Seattle, WA 98195"],
+  ["EGA", "Engineering Annex", "3902 East Stevens Way NE Seattle, WA 98195"],
+  ["EGL", "Eagleson Hall", "1417 NE 42nd St Seattle, WA 98195"],
+  ["EIC", "3939 University Way NE", "3939 University Way NE Seattle, WA 98195"],
+  ["ELB", "Engineering Library", "3914 East Stevens Way NE Seattle, WA 98195"],
+  ["ELM", "Elm Hall", "1218 NE Campus Pkwy Seattle, WA 98195"],
+  ["ERS", "East Receiving Station", "3992 Jefferson Rd NE Seattle, WA 98195"],
+  [
+    "ESB",
+    "Environmental Safety Storage Building",
+    "4204 Franklin Pl NE Seattle, WA 98195"
+  ],
+  [
+    "ESO",
+    "Environmental Safety Office Building",
+    "4109 Franklin Pl NE Seattle, WA 98195"
+  ],
+  [
+    "EXED",
+    "Bank of America Executive Education Center",
+    "4275 East Stevens Way NE Seattle, WA 98195"
+  ],
+  [
+    "FAC",
+    "University of Washington Club (Faculty Center)",
+    "4020 East Stevens Way NE Seattle, WA 98195"
+  ],
+  ["FLK", "Fluke Hall", "4045 Mason Rd NE Seattle, WA 98195"],
+  ["FNDR", "Founders Hall", "4215 East Stevens Way NE Seattle, WA 98195"],
+  ["FSB", "Fleet Services Building", "4659 25th Ave NE Seattle, WA 98195"],
+  ["FSH", "Fishery Sciences", "1122 NE Boat St Seattle, WA 98195"],
+  [
+    "FTR",
+    "Fisheries Teaching and Research Building",
+    "1140 NE Boat St Seattle, WA 98195"
+  ],
+  ["GAB", "Graves Annex Building", "3885 Walla Walla Rd NE Seattle, WA 98195"],
+  ["GDR", "Golf Driving Range Building", "2800 NE Clark Rd Seattle, WA 98195"],
+  [
+    "GH1",
+    "Gatehouse 1 - Central Parking Garage",
+    "4100 15th Ave NE Seattle, WA 98195"
+  ],
+  [
+    "GH2",
+    "Gatehouse 2 - Memorial Way",
+    "4309 Memorial Way NE Seattle, WA 98195"
+  ],
+  [
+    "GH3",
+    "Gatehouse 3 - Pend Oreille",
+    "4329 Pend Oreille Rd NE Seattle, WA 98195"
+  ],
+  [
+    "GH4",
+    "Gatehouse 4 - Triangle Parking",
+    "1919 NE Pacific Pl Seattle, WA 98195"
+  ],
+  [
+    "GH5",
+    "Gatehouse 5 - NE 40th/West Stevens",
+    "3990 West Stevens Way NE Seattle, WA 98195"
+  ],
+  ["GH6", "Gatehouse 6 - 15th NE", "1540 NE Columbia Rd Seattle, WA 98195"],
+  [
+    "GH7",
+    "Gatehouse 7 - Columbia Road",
+    "1982 NE Columbia Rd Seattle, WA 98195"
+  ],
+  ["GLD", "Gould Hall", "3950 University Way NE Seattle, WA 98195"],
+  [
+    "GNOM",
+    "William H. Foege Genome Sciences",
+    "3720 15th Ave NE Seattle, WA 98105"
+  ],
+  ["GRB", "Gerberding Hall", "1704 NE Grant Ln Seattle, WA 98195"],
+  ["GTH", "Guthrie Hall", "3921 West Stevens Way NE Seattle, WA 98195"],
+  ["GUA", "Guggenheim Annex", "3950 Benton Ln NE Seattle, WA 98195"],
+  ["GUG", "Guggenheim Hall", "3940 Benton Ln NE Seattle, WA 98195"],
+  ["GWN", "Gowen Hall", "4060 Spokane Ln NE Seattle, WA 98195"],
+  [
+    "HAG",
+    "Henry Art Gallery",
+    "4051 George Washington Ln NE Seattle, WA 98195"
+  ],
+  ["HCK", "Hitchcock Hall", "1555 NE Pacific St Seattle, WA 98195"],
+  [
+    "HHL",
+    "Harris Hydraulics Laboratory",
+    "1510 NE San Juan Rd Seattle, WA 98195"
+  ],
+  [
+    "HLL",
+    "David C. Hall Building",
+    "4060 East Stevens Way NE Seattle, WA 98195"
+  ],
+  ["HND", "Henderson Hall", "1013 NE Lincoln wy Seattle, WA 98105"],
+  ["HNS", "Hansee Hall", "2011 NE 45th St Seattle, WA 98195"],
+  [
+    "HPT",
+    "Glenn Hughes Penthouse Theatre",
+    "1803 NE 45th St Seattle, WA 98195"
+  ],
+  [
+    "HRC",
+    "Hans Rosling Center for Population Health",
+    "3980 15th Ave NE Seattle, WA 98195"
+  ],
+  [
+    "HSA",
+    "Magnuson Health Sciences Center A",
+    "1705 NE Pacific St Seattle, WA 98195"
+  ],
+  [
+    "HSAA",
+    "Magnuson Health Sciences Center AA",
+    "1705 NE Pacific St Seattle, WA 98195"
+  ],
+  [
+    "HSB",
+    "Magnuson Health Sciences Center B",
+    "1705 NE Pacific St Seattle, WA 98195"
+  ],
+  [
+    "HSBB",
+    "Magnuson Health Sciences Center BB",
+    "1705 NE Pacific St Seattle, WA 98195"
+  ],
+  [
+    "HSC",
+    "Magnuson Health Sciences Center C",
+    "1705 NE Pacific St Seattle, WA 98195"
+  ],
+  [
+    "HSD",
+    "Magnuson Health Sciences Center D",
+    "1705 NE Pacific St Seattle, WA 98195"
+  ],
+  [
+    "HSE",
+    "Magnuson Health Sciences Center E",
+    "1705 NE Pacific St Seattle, WA 98195"
+  ],
+  [
+    "HSEB",
+    "Health Sciences Education Building",
+    "1607 NE Pacific St Seattle, WA 98195"
+  ],
+  [
+    "HSF",
+    "Magnuson Health Sciences Center F",
+    "1705 NE Pacific St Seattle, WA 98195"
+  ],
+  [
+    "HSG",
+    "Magnuson Health Sciences Center G",
+    "1705 NE Pacific St Seattle, WA 98195"
+  ],
+  [
+    "HSH",
+    "Magnuson Health Sciences Center H",
+    "1705 NE Pacific St Seattle, WA 98195"
+  ],
+  [
+    "HSI",
+    "Magnuson Health Sciences Center I",
+    "1705 NE Pacific St Seattle, WA 98195"
+  ],
+  [
+    "HSJ",
+    "Magnuson Health Sciences Center J",
+    "1705 NE Pacific St Seattle, WA 98195"
+  ],
+  [
+    "HSK",
+    "Fialkow Biomedical Sciences Research Pavilion (K wing)",
+    "1705 NE Pacific St Seattle, WA 98195"
+  ],
+  [
+    "HSRR",
+    "Magnuson Health Sciences Center RR",
+    "1705 NE Pacific St Seattle, WA 98195"
+  ],
+  [
+    "HST",
+    "Magnuson Health Sciences Center T",
+    "1705 NE Pacific St Seattle, WA 98195"
+  ],
+  [
+    "HUB",
+    "Student Union Building",
+    "4001 East Stevens Way NE Seattle, WA 98195"
+  ],
+  ["HUT", "Hutchinson Hall", "4276 East Stevens Way NE Seattle, WA 98195"],
+  [
+    "IC2",
+    "Instructional Center Annex",
+    "3930 Brooklyn Ave NE Seattle, WA 98195"
+  ],
+  ["ICH", "Cunningham Hall", "4101 George Washington Ln NE Seattle, WA 98195"],
+  [
+    "ICT",
+    "Ethnic Cultural Center Theatre",
+    "3940 Brooklyn Ave NE Seattle, WA 98195"
+  ],
+  [
+    "IEB",
+    "Interdisciplinary Engineering Building",
+    "4000 East Stevens Way NE Seattle, WA 98195"
+  ],
+  [
+    "IMA",
+    "Intramural Activities Building",
+    "3924 Montlake Blvd NE Seattle, WA 98195"
+  ],
+  [
+    "INT",
+    "Intellectual House",
+    "4249 Little Canoe Channel NE Seattle, WA 98195"
+  ],
+  ["IPF", "Dempsey Indoor Center", "3819 Walla Walla Rd NE Seattle, WA 98195"],
+  ["ISA", "Isaacson Hall", "3501 NE 41st St Seattle, WA 98195"],
+  ["JHN", "Johnson Hall", "1707 NE Grant Ln Seattle, WA 98195"],
+  ["KIN", "Kincaid Hall", "3751 West Stevens Way NE Seattle, WA 98195"],
+  ["KIR", "Kirsten Wind Tunnel", "3915 East Stevens Way NE Seattle, WA 98195"],
+  ["KNE", "Kane Hall", "4069 Spokane Ln NE Seattle, WA 98195"],
+  ["LAN", "Lander Hall", "1201 NE Campus Pkwy Seattle, WA 98195"],
+  ["LAW", "William H. Gates Hall", "4293 Memorial Way NE Seattle, WA 98195"],
+  ["LEW", "Lewis Hall", "4182 East Stevens Way NE Seattle, WA 98195"],
+  ["LOW", "Loew Hall", "3920 East Stevens Way NE Seattle, WA 98195"],
+  [
+    "LSB",
+    "Life Sciences Building",
+    "3747 West Stevens Way NE Seattle, WA 98195"
+  ],
+  [
+    "LSG",
+    "Life Sciences Greenhouse",
+    "3747 West Stevens Way NE Seattle, WA 98195"
+  ],
+  ["MAH", "Maple Hall", "1135 NE Campus Pkwy Seattle, WA 98195"],
+  ["MAR", "Marine Studies Building", "3707 Brooklyn Ave NE Seattle, WA 98195"],
+  ["MCC", "McCarty Hall", "4330 Little Canoe Channel NE Seattle, WA 98195"],
+  ["MCM", "McMahon Hall", "4200 Little Canoe Channel NE Seattle, WA 98195"],
+  [
+    "MDR",
+    "Thaddeus and Lois Spratlen Hall",
+    "4320 Little Canoe Channel NE Seattle, WA 98195"
+  ],
+  [
+    "MEB",
+    "Mechanical Engineering Building",
+    "3900 East Stevens Way NE Seattle, WA 98195"
+  ],
+  ["MGH", "Mary Gates Hall", "1851 NE Grant Ln Seattle, WA 98195"],
+  ["MLR", "Miller Hall", "2012 NE Skagit Ln Seattle, WA 98195"],
+  ["MNY", "Meany Hall", "4040 George Washington Ln NE Seattle, WA 98195"],
+  [
+    "MOL",
+    "Molecular Engineering & Sciences Building",
+    "3946 West Stevens Way NE Seattle, WA 98195"
+  ],
+  ["MOR", "More Hall", "3760 East Stevens Way NE Seattle, WA 98195"],
+  [
+    "MPG",
+    "McMahon Parking Garage",
+    "4200 Little Canoe Channel NE Seattle, WA 98195"
+  ],
+  ["MRCA", "Mercer Court Building A", "3925 Adams Ln NE Seattle, WA 98195"],
+  ["MRCB", "Mercer Court Building B", "3927 Adams Ln NE Seattle, WA 98195"],
+  ["MRCC", "Mercer Court Building C", "3927 Adams Ln NE Seattle, WA 98195"],
+  ["MRCD", "Mercer Court Building D", "3927 Adams Ln NE Seattle, WA 98195"],
+  ["MRCE", "Mercer Court Building E", "3927 Adams Ln NE Seattle, WA 98195"],
+  ["MRCG", "Mercer Court Garage W39", "3927 Adams Ln NE Seattle, WA 98195"],
+  ["MSB", "Marine Sciences Building", "3607 San Juan Rd NE Seattle, WA 98195"],
+  ["MUE", "Mueller Hall", "2100 NE Mason Rd Seattle, WA 98195"],
+  ["MUS", "Music Building", "2034 NE Skagit Ln Seattle, WA 98195"],
+  [
+    "NAN",
+    "Nanoengineering & Sciences Building",
+    "1701 NE Grant Ln Seattle, WA 98195"
+  ],
+  ["NC1", "Nordheim Court 1", "5000 25th Ave NE Seattle, WA 98195"],
+  ["NC2", "Nordheim Court 2", "5000 25th Ave NE Seattle, WA 98195"],
+  ["NC3", "Nordheim Court 3", "5000 25th Ave NE Seattle, WA 98195"],
+  ["NC4", "Nordheim Court 4", "5000 25th Ave NE Seattle, WA 98195"],
+  ["NC5", "Nordheim Court 5", "5000 25th Ave NE Seattle, WA 98195"],
+  ["NC6", "Nordheim Court 6", "5000 25th Ave NE Seattle, WA 98195"],
+  ["NC7", "Nordheim Court 7", "5000 25th Ave NE Seattle, WA 98195"],
+  ["NC8", "Nordheim Court 8", "5000 25th Ave NE Seattle, WA 98195"],
+  ["NCG", "Nordheim Court Garage", "5000 25th Ave NE Seattle, WA 98195"],
+  [
+    "NHS",
+    "Northwest Horticultural Society Hall",
+    "3501 NE 41st St Seattle, WA 98195"
+  ],
+  ["NLB", "Northlake Building", "814 NE Northlake Pl Seattle, WA 98195"],
+  ["NMH", "Merrill Hall", "3501 NE 41st St Seattle, WA 98195"],
+  [
+    "NPC",
+    "North Physics Laboratory Cyclotron Building",
+    "4311 Mason Pl NE Seattle, WA 98195"
+  ],
+  [
+    "NPS",
+    "North Physics Laboratory Cyclotron Shop",
+    "4251 Mason Pl NE Seattle, WA 98195"
+  ],
+  [
+    "NPV",
+    "North Physics Laboratory Van de Graaff Accelerator",
+    "4311 Mason Pl NE Seattle, WA 98195"
+  ],
+  [
+    "NTC",
+    "Nordstrom Tennis Center",
+    "3833 Walla Walla Rd NE Seattle, WA 98195"
+  ],
+  ["OAK", "Oak Hall", "4295 Little Canoe Channel NE Seattle, WA 98195"],
+  [
+    "OBS",
+    "Theodor Jacobsen Observatory",
+    "4324 Memorial Way NE Seattle, WA 98195"
+  ],
+  ["OCE", "Oceanography Building", "1606 NE San Juan Rd Seattle, WA 98195"],
+  ["OCN", "Ocean Sciences Building", "1492 NE Boat St Seattle, WA 98195"],
+  [
+    "ODB",
+    "Oceanography Dock Building",
+    "1605 NE San Juan Rd Seattle, WA 98195"
+  ],
+  [
+    "OR2",
+    "Ocean Research Building 2",
+    "3718 Brooklyn Ave NE Seattle, WA 98195"
+  ],
+  ["OSS", "Oceanography Storage Shed", "1651 NE San Juan Rd Seattle, WA 98195"],
+  [
+    "OTB",
+    "Oceanography Teaching Building",
+    "3613 San Juan Rd NE Seattle, WA 98195"
+  ],
+  ["OTS", "1429 NE Boat St", "1429 NE Boat St Seattle, WA 98195"],
+  ["OTS2", "1425 NE Boat St", "1425 NE Boat St Seattle, WA 98195"],
+  ["OUG", "Odegaard Library", "4060 George Washington Ln NE Seattle, WA 98195"],
+  ["PAA", "Physics-Astronomy Auditorium", "3900 15th Ave NE Seattle, WA 98195"],
+  ["PAB", "Physics-Astronomy Building", "3900 15th Ave NE Seattle, WA 98195"],
+  ["PAR", "Parrington Hall", "4105 Memorial Way NE Seattle, WA 98195"],
+  ["PAT", "Physics-Astronomy Tower", "3900 15th Ave NE Seattle, WA 98195"],
+  ["PBB", "Portage Bay Building", "1715 NE Columbia Rd Seattle, WA 98195"],
+  ["PCAR", "PACCAR Hall", "4295 East Stevens Way NE Seattle, WA 98195"],
+  ["PDL", "Padelford Hall", "4110 East Stevens Way NE Seattle, WA 98195"],
+  [
+    "PHT",
+    "Floyd and Delores Jones Playhouse",
+    "4045 University Way NE Seattle, WA 98195"
+  ],
+  ["PO2", "Plant Operations Annex 2", "3978 Jefferson Rd NE Seattle, WA 98195"],
+  ["PO3", "Plant Operations Annex 3", "3982 Jefferson Rd NE Seattle, WA 98195"],
+  ["PO4", "Plant Operations Annex 4", "3984 Jefferson Rd NE Seattle, WA 98195"],
+  ["PO5", "Plant Operations Annex 5", "3986 Jefferson Rd NE Seattle, WA 98195"],
+  ["PO6", "Plant Operations Annex 6", "3978 Jefferson Rd NE Seattle, WA 98195"],
+  [
+    "POB",
+    "Plant Operations Building",
+    "3920 Jefferson Rd NE Seattle, WA 98195"
+  ],
+  ["POP", "Poplar Hall", "1302 NE Campus Pkwy Seattle, WA 98195"],
+  ["PPG", "Padelford Parking Garage", "4112 Mason Rd NE Seattle, WA 98195"],
+  ["PSB", "Plant Services Building", "4515 25th Ave NE Seattle, WA 98195"],
+  [
+    "PSV",
+    "Publications Services Building",
+    "3900 7th Ave NE Seattle, WA 98195"
+  ],
+  ["PWR", "Power Plant", "3900 Jefferson Rd NE Seattle, WA 98195"],
+  ["RAI", "Raitt Hall", "1901 NE Chelan Ln Seattle, WA 98195"],
+  ["RAX", "Roberts Annex", "3761 Mason Rd NE Seattle, WA 98195"],
+  ["ROB", "Roberts Hall", "2110 NE Mason Rd Seattle, WA 98195"],
+  [
+    "RTB",
+    "Benjamin Hall Interdisciplinary Research Building",
+    "616 NE Northlake Pl Seattle, WA 98105"
+  ],
+  ["SAV", "Savery Hall", "4100 Spokane Ln NE Seattle, WA 98195"],
+  [
+    "SBPC",
+    "Softball Performance Center",
+    "3831 Walla Walla Rd NE Seattle, WA 98195"
+  ],
+  ["SBS", "Husky Softball Stadium", "3807 Walla Walla Rd NE Seattle, WA 98195"],
+  ["SCA", "Stevens Court A", "3801 Brooklyn Ave NE Seattle, WA 98195"],
+  ["SCB", "Stevens Court B", "3801 Brooklyn Ave NE Seattle, WA 98195"],
+  ["SCC", "Stevens Court C", "3801 Brooklyn Ave NE Seattle, WA 98195"],
+  ["SCD", "Stevens Court D", "3801 Brooklyn Ave NE Seattle, WA 98195"],
+  ["SCF", "Stevens Court F", "3801 Brooklyn Ave NE Seattle, WA 98195"],
+  [
+    "SCG",
+    "Stevens Court Parking Garage W-32 & W-33",
+    "1112 NE Pacific St Seattle, WA 98195"
+  ],
+  ["SCH", "Stevens Court H", "3801 Brooklyn Ave NE Seattle, WA 98195"],
+  ["SCJ", "Stevens Court J", "1112 NE Pacific St Seattle, WA 98195"],
+  ["SCK", "Stevens Court K", "1112 NE Pacific St Seattle, WA 98195"],
+  ["SCL", "Stevens Court L", "1112 NE Pacific St Seattle, WA 98195"],
+  ["SCM", "Stevens Court M", "1112 NE Pacific St Seattle, WA 98195"],
+  ["SGS", "3947 University Way NE", "3947 University Way NE Seattle, WA 98195"],
+  ["SHA", "Shellhouse Annex", "3822 Walla Walla Rd NE Seattle, WA 98195"],
+  ["SIG", "Sieg Building", "3960 Benton Ln NE Seattle, WA 98195"],
+  ["SMI", "Smith Hall", "1911 NE Skagit Ln Seattle, WA 98195"],
+  ["SMZ", "Schmitz Hall", "1410 NE Campus Pkwy Seattle, WA 98195"],
+  ["SOCC", "South Campus Center", "1601 NE Columbia Rd Seattle, WA 98195"],
+  [
+    "SPG",
+    "South Campus Parking Garage",
+    "1651 NE Columbia Rd Seattle, WA 98195"
+  ],
+  ["SSB", "Brooklyn Trail Building", "3903 Brooklyn Ave NE Seattle, WA 98195"],
+  ["STD", "Stadium", "3800 Montlake Blvd NE Seattle, WA 98195"],
+  ["SUZ", "Suzzallo Library", "1840 NE Grant Ln Seattle, WA 98195"],
+  [
+    "SWS",
+    "Social Work/Speech and Hearing Sciences Building",
+    "4101 15th Ave NE Seattle, WA 98195"
+  ],
+  ["TEH", "Terry Hall", "1035 NE Campus Pkwy Seattle, WA 98195"],
+  ["TGB", "Graves Hall", "3910 Montlake Blvd NE Seattle, WA 98195"],
+  ["THO", "Thomson Hall", "2023 NE Skagit Ln Seattle, WA 98195"],
+  [
+    "TL65",
+    "Children's Center at Laurel Village Modular 1 (W35 Parking Lot)",
+    "3735 Brooklyn Ave NE Modular 1 Seattle, WA 98195"
+  ],
+  [
+    "TL67",
+    "Children's Center at Laurel Village Modular 3 (W35 Parking Lot)",
+    "3735 Brooklyn Ave NE Modular 3 Seattle, WA 98195"
+  ],
+  [
+    "TL68",
+    "Children's Center at Laurel Village Modular 4 (W35 Parking Lot)",
+    "3735 Brooklyn Ave NE Modular 4 Seattle, WA 98195"
+  ],
+  [
+    "TL69",
+    "Children's Center at Laurel Village Modular 5 (W35 Parking Lot)",
+    "3735 Brooklyn Ave NE Modular 5 Seattle, WA 98195"
+  ],
+  [
+    "TL70",
+    "Children's Center at Laurel Village Modular 6 (W35 Parking Lot)",
+    "3735 Brooklyn Ave NE Modular 6 Seattle, WA 98195"
+  ],
+  ["TPG", "Triangle Parking Garage", "1919 NE Pacific Pl Seattle, WA 98195"],
+  [
+    "TSB",
+    "Transportation Services Building",
+    "1320 NE Campus Pkwy Seattle, WA 98195"
+  ],
+  [
+    "UHF",
+    "Urban Horticulture Field House",
+    "3681 NE 41st St Seattle, WA 98195"
+  ],
+  [
+    "UMCC",
+    "UW Medical Center - Montlake, Wing CC",
+    "1959 NE Pacific St Seattle, WA 98195"
+  ],
+  [
+    "UMCU",
+    "UW Medical Center - Montlake, Wing SA Central Utility Plant",
+    "1959 NE Pacific St Seattle, WA 98105"
+  ],
+  [
+    "UMCW",
+    "UW Medical Center - Montlake, Chilled Water Plant",
+    "1959 NE Pacific St Seattle, WA 98195"
+  ],
+  [
+    "UMEA",
+    "UW Medical Center - Montlake, Wing EA",
+    "1959 NE Pacific St Seattle, WA 98195"
+  ],
+  [
+    "UMEB",
+    "UW Medical Center - Montlake, Wing EB",
+    "1959 NE Pacific St Seattle, WA 98195"
+  ],
+  [
+    "UMEC",
+    "UW Medical Center - Montlake, Wing EC",
+    "1959 NE Pacific St Seattle, WA 98195"
+  ],
+  [
+    "UMEE",
+    "UW Medical Center - Montlake, Wing EE",
+    "1959 NE Pacific St Seattle, WA 98195"
+  ],
+  [
+    "UMNE",
+    "UW Medical Center - Montlake, Wing NE",
+    "1959 NE Pacific St Seattle, WA 98195"
+  ],
+  [
+    "UMNN",
+    "UW Medical Center - Montlake, Wing NN",
+    "1959 NE Pacific St Seattle, WA 98195"
+  ],
+  [
+    "UMNW",
+    "UW Medical Center - Montlake, Wing NW",
+    "1959 NE Pacific St Seattle, WA 98195"
+  ],
+  [
+    "UMPH",
+    "UW Medical Center - Montlake, Pump House",
+    "1651 NE San Juan Rd Seattle, WA 98195"
+  ],
+  [
+    "UMSA",
+    "UW Medical Center - Montlake, Wing SA - Montlake Tower",
+    "1959 NE Pacific St Seattle, WA 98105"
+  ],
+  [
+    "UMSE",
+    "UW Medical Center - Montlake, Wing SE",
+    "1959 NE Pacific St Seattle, WA 98195"
+  ],
+  [
+    "UMSP",
+    "UW Medical Center - Montlake, Surgery and Treatment Pavilion",
+    "1959 NE Pacific St Seattle, WA 98195"
+  ],
+  [
+    "UMSS",
+    "UW Medical Center - Montlake, Wing SS",
+    "1959 NE Pacific St Seattle, WA 98195"
+  ],
+  [
+    "UMSW",
+    "UW Medical Center - Montlake, Wing SW",
+    "1959 NE Pacific St Seattle, WA 98195"
+  ],
+  [
+    "URC",
+    "Southwest Maintenance Building",
+    "3902 Cowlitz Rd NE Seattle, WA 98195"
+  ],
+  ["UWPD", "UW Police Department", "3939 15th Ave NE Seattle, WA 98105"],
+  [
+    "W29",
+    "Stevens Court Parking Garage W-29",
+    "3801 Brooklyn Ave NE Seattle, WA 98195"
+  ],
+  [
+    "WAC",
+    "Waterfront Activities Center",
+    "3701 Walla Walla Rd NE Seattle, WA 98195"
+  ],
+  ["WCL", "Wilson Ceramic Laboratory", "2121 NE Mason Rd Seattle, WA 98195"],
+  [
+    "WCP",
+    "Portage Bay Parking Facility (West Campus Parking Garage)",
+    "3740 Brooklyn Ave NE Seattle, WA 98195"
+  ],
+  [
+    "WCUP",
+    "West Campus Utility Plant",
+    "3900 University Way NE Seattle, WA 98105"
+  ],
+  [
+    "WFS",
+    "Winkenwerder Forest Sciences Laboratory",
+    "3712 Garfield Pl NE Seattle, WA 98195"
+  ],
+  ["WIL", "Wilcox Hall", "3749 Mason Rd NE Seattle, WA 98195"],
+  ["WLA", "Wilson Annex", "2117 NE Mason Rd Seattle, WA 98195"],
+  [
+    "WLW",
+    "Marvin Oliver Hall",
+    "4294 Little Canoe Channel NE Seattle, WA 98195"
+  ],
+  ["WNX", "Winkenwerder Annex", "3710 Garfield Pl NE Seattle, WA 98195"],
+  ["WRS", "West Receiving Station", "3903 15th Ave NE Seattle, WA 98195"],
+  ["WSG", "3710 Brooklyn Ave NE", "3710 Brooklyn Ave NE Seattle, WA 98195"],
+  ["WSP", "3716 Brooklyn Ave NE", "3716 Brooklyn Ave NE Seattle, WA 98195"],
+  ["X05", "HELISTOP PAD", "2701 NE Clark Rd Seattle, WA 98195"],
+  ["X08", "FISHERIES PONDS", "1713 NE San Juan Rd Seattle, WA 98195"],
+  ["X123", "More Hall Gas Storage", "Main Campus Seattle, WA 98195"]
+]

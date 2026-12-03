@@ -132,6 +132,9 @@ export function createDiscordClient({ botToken, fetchImpl = fetch }) {
     listRoles(guildId) {
       return call("GET", `/guilds/${guildId}/roles`);
     },
+    getGuildOnboarding(guildId) {
+      return call("GET", `/guilds/${guildId}/onboarding`);
+    },
     createRole(guildId, role) {
       return call("POST", `/guilds/${guildId}/roles`, role);
     },

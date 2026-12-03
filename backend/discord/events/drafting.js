@@ -44,11 +44,12 @@ const ENTRY_LABELS = [
  * @param models — provides DiscordEventDrafts and DiscordEventSubmissions
  * @param directory — the RSO directory; rsosOf(member) gives the RSOs a member represents
  * @param client — Discord REST client with postMessage
+ * @param onboardingRoles — the roles members choose in onboarding; list(guildId) gives the roles officers may offer
  * @param roles — server roles; decides which roles officers may ping
  * @param config — { approvalChannelId, guildId }
  * @param now — returns the current Date
  */
-export function createEventDrafting({ models, directory: rsoDirectory, client, roles, config, now }) {
+export function createEventDrafting({ models, directory: rsoDirectory, client, onboardingRoles, roles, config, now }) {
   const submissions = () => models.DiscordEventSubmissions;
   const drafts = () => models.DiscordEventDrafts;
 
@@ -100,6 +101,21 @@ export function createEventDrafting({ models, directory: rsoDirectory, client, r
     return { type: RESPONSE_AUTOCOMPLETE, data: { choices } };
   }
 
+  async function interestRoles() {
+    try {
+      return await onboardingRoles.list(config.guildId);
+    } catch (error) {
+      console.error(`Onboarding roles failed: ${error.message}`);
+      return [];
+    }
+  }
+
+  async function previewFor(draftId, draft, rso, value, note = PREVIEW_PROMPT) {
+    const available = await interestRoles();
+    const picks = audienceOf(draft);
+    return { note, ...preview(draftId, rso, value, { roleIds: picks, picks, available }) };
+  }
+
   function draftExpiry() {
     return new Date(now().getTime() + DRAFT_LIFETIME_MS);
   }
@@ -130,7 +146,8 @@ export function createEventDrafting({ models, directory: rsoDirectory, client, r
 
     const checked = validateSubmission(saved, now());
     if (!checked.ok) return reply(problemNote(checked.errors), { components: fixButton(draftId) });
-    return reply(PREVIEW_PROMPT, preview(draftId, rso, checked.value, audienceOf(draft)));
+    const { note, ...view } = await previewFor(draftId, draft, rso, checked.value);
+    return reply(note, view);
   }
 
   async function chooseAudience(interaction, draftId) {
@@ -140,16 +157,15 @@ export function createEventDrafting({ models, directory: rsoDirectory, client, r
     const checked = validateSubmission(entriesOf(draft), now());
     if (!checked.ok) return updateMessage(problemNote(checked.errors), { components: fixButton(draftId) });
 
-    const { roleIds, refused } = allowedAudience(interaction.data?.values ?? [], interaction.data?.resolved?.roles, {
+    const { roleIds, refused } = allowedAudience(interaction.data?.values ?? [], await interestRoles(), {
       guildId: config.guildId,
       roles,
     });
     await drafts().updateOne({ _id: draft._id }, { $set: { interestRoleIds: roleIds, expiresAt: draftExpiry() } });
 
-    const note = refused.length
-      ? `${neutralizeMentions(refused.join(", "))} can't be notified. Only interest roles that anyone can mention are allowed.`
-      : PREVIEW_PROMPT;
-    return updateMessage(note, preview(draftId, rso, checked.value, roleIds));
+    const note = refused.length ? refusalNote(refused) : PREVIEW_PROMPT;
+    const { note: fullNote, ...view } = await previewFor(draftId, { ...draft, interestRoleIds: roleIds }, rso, checked.value, note);
+    return updateMessage(fullNote, view);
   }
 
   async function edit(interaction, draftId) {
@@ -227,7 +243,7 @@ function audienceOf(draft) {
   return [...(draft.interestRoleIds ?? [])].map(String);
 }
 
-function preview(draftId, rso, value, roleIds) {
+function preview(draftId, rso, value, { roleIds, picks, available }) {
   const card = statusCard(
     { rsoName: rso.rsoName, ...value, interestRoleIds: roleIds },
     { color: COLOR_PENDING, statusText: PREVIEW_STATUS },
@@ -235,13 +251,26 @@ function preview(draftId, rso, value, roleIds) {
   return {
     embeds: [card],
     components: [
-      ...audiencePicker(draftId, roleIds),
+      ...audiencePicker(draftId, available, picks),
       ...buttonRow([
         { label: "Send for review", customId: `${SEND_ACTION}:${draftId}`, style: BUTTON_SUCCESS },
         { label: "Edit", customId: `${EDIT_ACTION}:${draftId}`, style: BUTTON_SECONDARY },
       ]),
     ],
   };
+}
+
+function refusalNote(refused) {
+  return refused
+    .map(({ name, reason }) => {
+      const label = neutralizeMentions(name);
+      if (reason === "special") return `${label} is a staff, officer, or bot role, so it's never notified.`;
+      if (reason === "mention-off") {
+        return `${label} can't be notified yet. An admin needs to turn on "Allow anyone to @mention" for it.`;
+      }
+      return `${label} isn't one of the onboarding roles.`;
+    })
+    .join("\n");
 }
 
 function problemNote(errors) {

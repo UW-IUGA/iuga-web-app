@@ -151,6 +151,15 @@ describe("Discord client roles", () => {
     assert.deepEqual(requests[0].body, { name: "HCI Club", permissions: "0", mentionable: false, hoist: false });
   });
 
+  it("reads the guild's onboarding setup", async () => {
+    const onboarding = { prompts: [{ title: "Interests", options: [{ role_ids: ["r1"] }] }] };
+    const { requests, client } = recordingClient([{ status: 200, body: onboarding }]);
+
+    assert.deepEqual(await client.getGuildOnboarding("g1"), onboarding);
+    assert.equal(requests[0].method, "GET");
+    assert.match(requests[0].url, /\/guilds\/g1\/onboarding$/);
+  });
+
   it("lists, assigns, and deletes roles on the guild routes", async () => {
     const { requests, client } = recordingClient([{ status: 200, body: [{ id: "r1", name: "Mods" }] }]);
 

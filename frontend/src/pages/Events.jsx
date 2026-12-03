@@ -131,7 +131,8 @@ function EventsPage() {
     if (hasChosenMode || status !== "ready") return;
     const hasEventsThisMonth = allEvents.some(
       (event) =>
-        event.year === selectedDateParts.year && event.month === selectedDateParts.month,
+        event.year === selectedDateParts.year &&
+        event.month === selectedDateParts.month,
     );
     applyInitialMode(hasEventsThisMonth ? "month" : "year");
   }, [
@@ -161,9 +162,7 @@ function EventsPage() {
       <WeekView anchor={selectedDate} events={events} onSelectDay={goToDay} />
     );
   } else if (mode === "day") {
-    view = (
-      <DayView anchor={selectedDate} events={events} />
-    );
+    view = <DayView anchor={selectedDate} events={events} />;
   } else {
     view = (
       <MonthCard

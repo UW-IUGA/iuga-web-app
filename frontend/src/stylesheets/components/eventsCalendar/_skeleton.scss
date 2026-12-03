@@ -1,0 +1,62 @@
+/*
+Purpose: Style the month card's loading skeleton: its day numbers and event chips as softly pulsing placeholders.
+Expected Request Information: Classes emitted by MonthSkeleton, inside an .eventsCalendar root.
+Expected Response Information: The month card's layout, with placeholder fills that pulse and stop under reduced motion.
+*/
+@use "../../abstracts" as *;
+@use "../../abstracts/eventsCalendar" as *;
+
+@keyframes month-skeleton-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes month-skeleton-pulse {
+    from {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.6;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+.eventsCalendar {
+    .month-skeleton {
+        animation: month-skeleton-in 150ms ease-out both;
+    }
+
+    .sk {
+        background-color: theme(surface-light-gray);
+        border-radius: 4px;
+        animation: month-skeleton-pulse 2s ease-in-out infinite;
+    }
+
+    .sk-open {
+        display: block;
+    }
+
+    .sk-day {
+        display: inline-block;
+        width: 1.1em;
+        height: 1em;
+        vertical-align: middle;
+    }
+
+    .pad__event.sk {
+        color: transparent;
+        border: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .sk {
+            animation: none;
+        }
+    }
+}

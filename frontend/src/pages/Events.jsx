@@ -17,11 +17,13 @@ import { EventRsvpProvider } from "../components/eventsCalendar/EventRsvpContext
 import Legend from "../components/eventsCalendar/Legend";
 import MiniMonth from "../components/eventsCalendar/MiniMonth";
 import MonthCard from "../components/eventsCalendar/MonthCard";
+import MonthSkeleton from "../components/eventsCalendar/MonthSkeleton";
 import PastEvents from "../components/eventsCalendar/PastEvents";
 import WeekView from "../components/eventsCalendar/WeekView";
 import YearView from "../components/eventsCalendar/YearView";
 import { useAuthContext } from "../context/AuthContext";
 import useCalendarView from "../hooks/useCalendarView";
+import useDelayedSkeleton from "../hooks/useDelayedSkeleton";
 import useEventList from "../hooks/useEventList";
 import useSwipeStep from "../hooks/useSwipeStep";
 import useTagFilter from "../hooks/useTagFilter";
@@ -41,7 +43,7 @@ const SIDEBAR_MODES = ["month", "week", "day"];
 function ListStatus({ status, onRetry }) {
   if (status === "loading") {
     return (
-      <p className="events__status" role="status">
+      <p className="sr-only" role="status">
         Loading events…
       </p>
     );
@@ -160,6 +162,13 @@ function EventsPage() {
     [selectedDateParts.year, selectedDateParts.month, events],
   );
 
+  const monthTitle = `${MONTH_NAMES[selectedDateParts.month]} ${selectedDateParts.year}`;
+  // While the first-visit view is undecided, the month skeleton stands in: it
+  // is the default for most visits. It waits out a short delay so a quick load
+  // never flashes it, and stays for a minimum time once shown.
+  const skeletonShown = useDelayedSkeleton(showingLoading);
+  const showSkeleton = skeletonShown && (mode === "month" || mode === "year");
+
   let view;
   if (mode === "year") {
     view = <YearView events={events} onPickDay={goToDay} />;
@@ -171,11 +180,7 @@ function EventsPage() {
     view = <DayView anchor={selectedDate} events={events} />;
   } else {
     view = (
-      <MonthCard
-        title={`${MONTH_NAMES[selectedDateParts.month]} ${selectedDateParts.year}`}
-        rows={rows}
-        onPickDay={goToDay}
-      />
+      <MonthCard title={monthTitle} rows={rows} onPickDay={goToDay} />
     );
   }
 
@@ -221,7 +226,11 @@ function EventsPage() {
                 status={showingLoading ? "loading" : status}
                 onRetry={retry}
               />
-              {!showingLoading && view}
+              {showSkeleton ? (
+                <MonthSkeleton title={monthTitle} rows={rows} />
+              ) : (
+                !showingLoading && view
+              )}
             </div>
           </div>
 

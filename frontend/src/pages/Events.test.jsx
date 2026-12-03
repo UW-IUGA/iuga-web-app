@@ -5,7 +5,7 @@ Expected Request Information: The event list request, answered by the test.
 Expected Response Information: The calendar a visitor sees, and its loading and failure states.
 */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { formatMonthYear } from "../utils/calendar/calendar";
 import EventsPage from "./Events";
@@ -137,6 +137,18 @@ describe("Events page: the event list", () => {
 
         expect(screen.queryByRole("status")).not.toBeInTheDocument();
         expect(written().get("view")).toBe("month");
+    });
+
+    it("draws the month skeleton while the list loads, then the month once it arrives", async () => {
+        let answer;
+        fetchSpy.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+        const { container } = render(page("/events?view=month&date=2026-10-20"));
+
+        await waitFor(() => expect(container.querySelectorAll(".sk").length).toBeGreaterThan(0));
+
+        await act(async () => answer(jsonResponse(EVENTS)));
+
+        await waitFor(() => expect(container.querySelectorAll(".sk")).toHaveLength(0));
     });
 
     it("says it is loading until the list arrives, without claiming the month is empty", async () => {

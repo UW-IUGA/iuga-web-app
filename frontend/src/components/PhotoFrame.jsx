@@ -7,6 +7,7 @@ Expected Request Information:
   it fills the frame behind the photo, so it should be the copy already shown on the page.
 - index: position of the photo to show.
 - onIndexChange: called with the position of the photo to show next.
+- onStep: optional override for navigation, called with -1 or 1 instead of onIndexChange.
 - eyebrow, title: the short line and the name drawn over the bottom of the photo.
 - corner: optional, drawn in the top-right corner; it changes with the photo, like the title.
 - footer: optional, drawn at the bottom of the caption; it stays put as photos change.
@@ -74,6 +75,7 @@ function PhotoFrame({
   photos,
   index,
   onIndexChange,
+  onStep,
   eyebrow,
   title,
   corner,
@@ -88,8 +90,10 @@ function PhotoFrame({
   const isInFrame = useShownPhotos(photos, index);
   useLoadPhotosEitherSide(photos, index);
 
-  const step = (direction) =>
-    onIndexChange((index + direction + photos.length) % photos.length);
+  const step =
+    onStep ??
+    ((direction) =>
+      onIndexChange((index + direction + photos.length) % photos.length));
 
   // A swipe may start anywhere on the frame, including over the caption.
   const frameRef = useRef(null);

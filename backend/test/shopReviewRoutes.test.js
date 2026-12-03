@@ -64,6 +64,7 @@ function fakeReviewStore(results = {}) {
       })],
       truncated: false,
       counts: { ready: 18, pickedUp: 22 },
+      fulfillment: { items: [{ sku: "info-hoodie", name: "Hoodie", size: "M", sold: 20, left: 5 }], unconfirmedOrders: 3 },
     },
     ...results,
   };
@@ -250,6 +251,9 @@ describe("shop purchase review routes", () => {
       assert.equal(result.body.truncated, false);
       assert.equal(result.body.limit, 1000);
       assert.deepEqual(result.body.counts, { ready: 18, pickedUp: 22 });
+      assert.deepEqual(result.body.fulfillment, {
+        items: [{ sku: "info-hoodie", name: "Hoodie", size: "M", sold: 20, left: 5 }], unconfirmedOrders: 3,
+      });
       assert.deepEqual(result.body.orders[0], {
         id: PURCHASE_ID,
         revision: 3,

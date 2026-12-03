@@ -323,10 +323,12 @@ function emailTemplates(order, onFollowUp) {
       `Your IUGA order ${reference}`,
       reminderPaymentLines(order),
     ),
-    followUp: {
-      confirmLabel: "Yes, mark as contacted",
-      onConfirm: () => onFollowUp("contacted"),
-    },
+    ...(onFollowUp && {
+      followUp: {
+        confirmLabel: "Yes, mark as contacted",
+        onConfirm: () => onFollowUp("contacted"),
+      },
+    }),
   });
   return templates;
 }
@@ -1300,23 +1302,28 @@ function OrderDrawer({
             </p>
           )}
 
-          {item && (
-            <div className="shopAdmin__drawerActions">
-              {canMarkPaid(order) && (
-                <button
-                  type="button"
-                  className="shopAdmin__button shopAdmin__button--primary"
-                  disabled={saving}
-                  onClick={(event) => onMarkPaid(event.currentTarget)}
-                >
-                  {saving ? "Saving…" : "Mark paid"}
-                </button>
-              )}
-              <ContactMenu
-                order={order}
-                contact={contact}
-                saving={saving}
-                onFollowUp={onFollowUp}
+          <div className="shopAdmin__drawerActions">
+            {item && canMarkPaid(order) && (
+              <button
+                type="button"
+                className="shopAdmin__button shopAdmin__button--primary"
+                disabled={saving}
+                onClick={(event) => onMarkPaid(event.currentTarget)}
+              >
+                {saving ? "Saving…" : "Mark paid"}
+              </button>
+            )}
+            <ContactMenu
+              order={order}
+              contact={contact}
+              saving={saving}
+              onFollowUp={item ? onFollowUp : null}
+            />
+            {actions.length > 0 && (
+              <ActionsMenu
+                label="More actions"
+                actions={actions}
+                disabled={saving}
               />
               {actions.length > 0 && (
                 <ActionsMenu

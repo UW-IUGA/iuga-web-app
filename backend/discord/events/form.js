@@ -10,6 +10,21 @@ import {
 } from "../platform/interactions.js";
 
 export const EVENT_FORM_ACTION = "event-form";
+export const LINK_FORM_ACTION = "event-link-form";
+
+export function eventLinkForm(draftId, rsvpUrl) {
+  return {
+    type: RESPONSE_MODAL,
+    data: {
+      custom_id: `${LINK_FORM_ACTION}:${draftId}`,
+      title: "RSVP or event link",
+      components: [textField(
+        { id: "rsvpUrl", label: "Event link", description: "Leave blank to remove the link.", placeholder: "https://example.com/event", maxLength: 300, required: false },
+        { entries: { rsvpUrl }, problems: {} },
+      )],
+    },
+  };
+}
 
 const TEXT_FIELD_IDS = ["name", "when", "location", "description"];
 const HINT_LIMIT = 100;
@@ -20,8 +35,8 @@ function hint(normal, problem) {
   return text.length <= HINT_LIMIT ? text : `${text.slice(0, HINT_LIMIT - 1)}…`;
 }
 
-function textField({ id, label, description, placeholder, maxLength, style = TEXT_INPUT_SHORT }, { entries, problems }) {
-  const component = { type: COMPONENT_TEXT_INPUT, custom_id: id, style, placeholder, max_length: maxLength, required: true };
+function textField({ id, label, description, placeholder, maxLength, style = TEXT_INPUT_SHORT, required = true }, { entries, problems }) {
+  const component = { type: COMPONENT_TEXT_INPUT, custom_id: id, style, placeholder, max_length: maxLength, required };
   if (entries[id]) component.value = String(entries[id]).slice(0, maxLength);
   return { type: COMPONENT_LABEL, label, description: hint(description, problems[id]), component };
 }

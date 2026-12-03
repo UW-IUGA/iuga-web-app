@@ -1,5 +1,5 @@
 import { DRAFT_LIFETIME_MS } from "./drafts.js";
-import { eventForm, readEventForm } from "./form.js";
+import { eventForm, eventLinkForm, readEventForm } from "./form.js";
 import { allowedAudience, audiencePicker } from "./audience.js";
 import { statusCard } from "./card.js";
 import { approvalCardButtons } from "./reviewing.js";
@@ -21,6 +21,7 @@ import { validateSubmission } from "./submissionRules.js";
 
 export const SEND_ACTION = "event-send";
 export const EDIT_ACTION = "event-edit";
+export const LINK_ACTION = "event-link";
 export const RSO_PING_ACTION = "event-rso-ping";
 const AUTOCOMPLETE_LIMIT = 25;
 const NOT_VERIFIED = "Only verified RSO officers can submit events. Use /rso-verify to ask the IUGA board to verify you.";
@@ -141,7 +142,7 @@ export function createEventDrafting({ models, directory: rsoDirectory, client, o
     const prompt = available.length && !audience.length ? PICK_AUDIENCE : PREVIEW_PROMPT;
     return {
       note: `${note ?? prompt}${warning}`,
-      ...preview(draftId, rso, value, {
+      ...preview(draftId, rso, { ...value, rsvpUrl: draft.rsvpUrl }, {
         roleIds: audience,
         picks: audienceOf(draft),
         available,
@@ -223,6 +224,26 @@ export function createEventDrafting({ models, directory: rsoDirectory, client, o
     return eventForm(draftId, { entries, problems: checked.ok ? {} : checked.errors });
   }
 
+  async function editLink(interaction, draftId) {
+    const { draft, refusal } = await ownDraft(interaction.member, draftId);
+    return refusal ?? eventLinkForm(draftId, draft.rsvpUrl);
+  }
+
+  async function saveLink(interaction, draftId) {
+    const { draft, rso, refusal } = await ownDraft(interaction.member, draftId);
+    if (refusal) return refusal;
+    const checked = validateSubmission(entriesOf(draft), now());
+    if (!checked.ok) return updateMessage(problemNote(checked.errors), { components: fixButton(draftId) });
+
+    const rsvpUrl = String(interaction.data?.components?.[0]?.component?.value ?? "").trim();
+    if (rsvpUrl && (rsvpUrl.length > 300 || !/^https:\/\//i.test(rsvpUrl) || !URL.canParse(rsvpUrl))) {
+      return reply("Enter a full HTTPS link, or leave it blank to remove the link.");
+    }
+    await drafts().updateOne({ _id: draft._id }, { $set: { rsvpUrl, expiresAt: draftExpiry() } });
+    const { note, ...view } = await previewFor(draftId, { ...draft, rsvpUrl }, rso, checked.value);
+    return updateMessage(note, view);
+  }
+
   async function send(interaction, draftId) {
     const member = interaction.member;
     const { draft, rso, refusal } = await ownDraft(member, draftId);
@@ -245,6 +266,7 @@ export function createEventDrafting({ models, directory: rsoDirectory, client, o
       rsoKey: rso.rsoKey,
       rsoName: rso.rsoName,
       ...checked.value,
+      rsvpUrl: claimed.rsvpUrl || undefined,
       interestRoleIds: audience,
       status: "pending",
     });
@@ -272,7 +294,7 @@ export function createEventDrafting({ models, directory: rsoDirectory, client, o
     return updateMessage(`Sent **${submission.eName}** for review. A reviewer will approve or deny it.`, { embeds: [card] });
   }
 
-  return { start, suggestRsos, saveForm, chooseAudience, toggleRsoPing, edit, send };
+  return { start, suggestRsos, saveForm, chooseAudience, toggleRsoPing, edit, editLink, saveLink, send };
 }
 
 function clippedEntries(entries) {
@@ -294,6 +316,7 @@ function restorableDraft(draft) {
     rsoKey,
     rsoName,
     entries: entriesOf(draft),
+    rsvpUrl: draft.rsvpUrl,
     interestRoleIds: audienceOf(draft),
     skipRsoPing: Boolean(draft.skipRsoPing),
     expiresAt,
@@ -312,6 +335,7 @@ function preview(draftId, rso, value, { roleIds, picks, available, rsoPing }) {
   const buttons = [
     { label: "Send for review", customId: `${SEND_ACTION}:${draftId}`, style: BUTTON_SUCCESS },
     { label: "Edit", customId: `${EDIT_ACTION}:${draftId}`, style: BUTTON_SECONDARY },
+    { label: value.rsvpUrl ? "Edit event link" : "Add event link", customId: `${LINK_ACTION}:${draftId}`, style: BUTTON_SECONDARY },
   ];
   if (rsoPing) {
     const label = `Notify ${neutralizeMentions(rso.rsoName)} members: ${rsoPing.on ? "on" : "off"}`;

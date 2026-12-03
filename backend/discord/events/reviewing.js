@@ -160,6 +160,6 @@ function publishedEventFields(submission) {
     eLabels: categoriesOf(submission),
   };
   if (submission.eEndDate) fields.eEndDate = submission.eEndDate;
-  if (submission.rsvpUrl) fields.eAltLink = { title: "RSVP", url: submission.rsvpUrl };
+  if (submission.rsvpUrl) fields.eAltLink = { title: "Event link", url: submission.rsvpUrl };
   return fields;
 }

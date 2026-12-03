@@ -11,12 +11,13 @@ import EventDetail from "./EventDetail";
 import { EventRsvpProvider } from "./EventRsvpContext";
 
 let isAuthenticated = true;
+let user = { _id: "student-one" };
 const signIn = vi.fn();
 
 vi.mock("../../runtime", () => ({ isProduction: true, apiBaseUrl: "" }));
 
 vi.mock("../../context/AuthContext", () => ({
-  useAuthContext: () => ({ isAuthenticated, signIn }),
+  useAuthContext: () => ({ isAuthenticated, signIn, user }),
 }));
 
 const LISTED = {
@@ -50,17 +51,23 @@ const mockApi = (
   overrides = {},
   rsvpReply = { status: "success", message: "RSVP recorded" },
 ) => {
-  global.fetch = vi.fn((url) => {
+  let registered = overrides.hasRSVPd ?? false;
+  global.fetch = vi.fn((url, options) => {
     if (url === "/api/v1/events/rsvp") {
+      if (rsvpReply.status === "success") registered = true;
       return Promise.resolve(jsonResponse(rsvpReply));
+    }
+    if (url === "/api/v1/events/rsvp/game-night" && options?.method === "DELETE") {
+      registered = false;
+      return Promise.resolve(jsonResponse({ status: "success" }));
     }
     return Promise.resolve(
       jsonResponse({
         ...LISTED,
         rsvpEnabled: true,
         rsvpQuestions: [],
-        hasRSVPd: false,
         ...overrides,
+        hasRSVPd: registered,
       }),
     );
   });
@@ -78,6 +85,7 @@ const rsvpRequests = () =>
 
 beforeEach(() => {
   isAuthenticated = true;
+  user = { _id: "student-one" };
   signIn.mockReset();
 });
 
@@ -108,6 +116,19 @@ describe("EventRsvp", () => {
     expect(
       await screen.findByRole("button", { name: "RSVP" }),
     ).toBeInTheDocument();
+  });
+
+  it("refreshes the RSVP when a signed-in student switches accounts", async () => {
+    mockApi({ hasRSVPd: true });
+    const { rerender } = render(detailTree());
+    await screen.findByText("You're on the list");
+
+    user = { _id: "student-two" };
+    mockApi();
+    rerender(detailTree());
+
+    expect(await screen.findByRole("button", { name: "RSVP" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Cancel RSVP" })).not.toBeInTheDocument();
   });
 
   it("loads an event's details once when it is shown again", async () => {
@@ -162,6 +183,7 @@ describe("EventRsvp", () => {
     expect(JSON.parse(rsvpRequests()[0][1].body)).toEqual({
       eId: "game-night",
       rsvpAnswers: [{ qId: "diet", aString: "Vegetarian" }],
+      isPublic: false,
     });
     expect(
       screen.queryByRole("button", { name: "RSVP" }),
@@ -179,6 +201,22 @@ describe("EventRsvp", () => {
     );
     expect(screen.getByRole("button", { name: "RSVP" })).toBeEnabled();
     expect(screen.queryByText("You're on the list")).not.toBeInTheDocument();
+  });
+
+  it("only shares attendance when checked, and allows canceling the RSVP", async () => {
+    mockApi({ showParticipants: true, participants: 8 });
+    renderDetail();
+    fireEvent.click(await screen.findByRole("button", { name: "RSVP" }));
+    const consent = screen.getByRole("checkbox", { name: /public attendee list/i });
+    expect(consent).not.toBeChecked();
+    fireEvent.click(consent);
+    fireEvent.click(screen.getByRole("button", { name: "Confirm RSVP" }));
+    await screen.findByText("You're on the list");
+    expect(JSON.parse(rsvpRequests()[0][1].body).isPublic).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel RSVP" }));
+    expect(await screen.findByRole("button", { name: "RSVP" })).toBeEnabled();
+    expect(global.fetch).toHaveBeenCalledWith("/api/v1/events/rsvp/game-night", { method: "DELETE" });
   });
 
   it("shows the confirmed state when the server says the student already RSVPd", async () => {
@@ -267,7 +305,7 @@ describe("EventRsvp", () => {
         });
         await screen.findByText("Attending");
         expect(Boolean(screen.queryByRole("button", { name: "RSVP" }))).toBe(
-          offset > 0,
+          false,
         );
         expect(
           Boolean(
@@ -331,23 +369,21 @@ describe("EventRsvp", () => {
     ).toHaveAttribute("href", "https://lu.ma/iuga-workshop");
   });
 
-  it("offers the RSVP and the event's own sign-up link together", async () => {
+  it("uses only the organizer’s registration link when both modes are configured", async () => {
     mockApi({ rsvpQuestions: [], eAltLink: SIGN_UP_LINK });
     renderDetail();
 
-    expect(
-      await screen.findByRole("button", { name: "RSVP" }),
-    ).toBeInTheDocument();
-    const link = screen.getByRole("link", { name: /More info/ });
+    const link = await screen.findByRole("link", { name: /More info/ });
+    expect(screen.queryByRole("button", { name: "RSVP" })).not.toBeInTheDocument();
     expect(link).toHaveAttribute("href", "https://example.org");
   });
 
-  it("says RSVP is not available when the event has neither RSVP nor a sign-up link", async () => {
+  it("says no registration is required when neither option is configured", async () => {
     mockApi({ rsvpEnabled: false });
     renderDetail();
 
     expect(
-      await screen.findByText("RSVP isn't available for this event."),
+      await screen.findByText("No registration required."),
     ).toBeInTheDocument();
   });
 });

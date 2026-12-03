@@ -27,7 +27,8 @@ const NOT_VERIFIED = "Only verified RSO officers can submit events. Use /rso-ver
 const NOT_YOUR_RSO = "You can only submit events for an RSO you're verified for. Pick one from the rso list.";
 const DRAFT_EXPIRED = "This draft expired. Run /event again.";
 const PREVIEW_STATUS = "Preview: not sent yet. Reviewers see this card once you send it.";
-const PREVIEW_PROMPT = "Here's your event. Check the date and time, pick any interest roles to notify, then send it for review.";
+const PREVIEW_PROMPT = "Check the date and time, then send your event for review.";
+const PICK_AUDIENCE = "Pick at least one interest role to notify before sending for review.";
 const BUTTON_LABEL_LIMIT = 80;
 const ENTRY_LIMITS = { name: 200, when: 200, location: 200, description: 2000 };
 const CATEGORY_PICK_LIMIT = 10;
@@ -129,17 +130,19 @@ export function createEventDrafting({ models, directory: rsoDirectory, client, o
     return pingsRso ? [rsoRole.id, ...picks.filter((id) => id !== rsoRole.id)] : picks;
   }
 
-  async function previewFor(draftId, draft, rso, value, note = PREVIEW_PROMPT) {
+  async function previewFor(draftId, draft, rso, value, note) {
     const [available, rsoRole] = await Promise.all([interestRoles(), rsoRoleOf(rso)]);
     const rsoPingable = Boolean(rsoRole) && roles.canBePinged(rsoRole, config.guildId);
     const warning =
       rsoRole && !rsoPingable
         ? `\n${neutralizeMentions(rsoRole.name)} members can't be notified yet. An admin needs to turn on "Allow anyone to @mention" for that role.`
         : "";
+    const audience = audienceFor(draft, rsoRole);
+    const prompt = available.length && !audience.length ? PICK_AUDIENCE : PREVIEW_PROMPT;
     return {
-      note: `${note}${warning}`,
+      note: `${note ?? prompt}${warning}`,
       ...preview(draftId, rso, value, {
-        roleIds: audienceFor(draft, rsoRole),
+        roleIds: audience,
         picks: audienceOf(draft),
         available,
         rsoPing: rsoPingable ? { on: !draft.skipRsoPing } : null,
@@ -194,7 +197,7 @@ export function createEventDrafting({ models, directory: rsoDirectory, client, o
     });
     await drafts().updateOne({ _id: draft._id }, { $set: { interestRoleIds: roleIds, expiresAt: draftExpiry() } });
 
-    const note = refused.length ? refusalNote(refused) : PREVIEW_PROMPT;
+    const note = refused.length ? refusalNote(refused) : undefined;
     const { note: fullNote, ...view } = await previewFor(draftId, { ...draft, interestRoleIds: roleIds }, rso, checked.value, note);
     return updateMessage(fullNote, view);
   }
@@ -228,7 +231,10 @@ export function createEventDrafting({ models, directory: rsoDirectory, client, o
     const checked = validateSubmission(entriesOf(draft), now());
     if (!checked.ok) return updateMessage(problemNote(checked.errors), { components: fixButton(draftId) });
 
-    const audience = audienceFor(draft, await rsoRoleOf(rso));
+    const [available, rsoRole] = await Promise.all([interestRoles(), rsoRoleOf(rso)]);
+    const { roleIds } = allowedAudience(audienceOf(draft), available, { guildId: config.guildId, roles });
+    const audience = audienceFor(available.length ? { ...draft, interestRoleIds: roleIds } : draft, rsoRole);
+    if (available.length && !audience.length) return reply(PICK_AUDIENCE);
 
     // Claim the draft before submitting, so a double-click can't send it twice.
     const claimed = await drafts().findOneAndDelete({ _id: draft._id });
@@ -313,7 +319,7 @@ function preview(draftId, rso, value, { roleIds, picks, available, rsoPing }) {
   }
   return {
     embeds: [card],
-    components: [...audiencePicker(draftId, available, picks), ...buttonRow(buttons)],
+    components: [...audiencePicker(draftId, available, picks, !rsoPing?.on), ...buttonRow(buttons)],
   };
 }
 

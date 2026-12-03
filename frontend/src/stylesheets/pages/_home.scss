@@ -91,9 +91,9 @@
 .homeOpening {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-    align-items: start;
+    align-items: center;
     gap: $space-12;
-    // Same top offset as the shared page header, so every page title sits in one spot.
+    // Match the shared page header's top offset.
     padding-top: $space-14;
 
     h1 {

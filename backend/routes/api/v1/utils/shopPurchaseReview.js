@@ -370,7 +370,7 @@ export async function getPurchase(models, purchaseId) {
  */
 export async function listReadyForPickup(models, { limit }) {
   const ready = { status: "paid", pickedUpAt: null };
-  const [rows, readyCount, pickedUpCount] = await Promise.all([
+  const [rows, [totals]] = await Promise.all([
     models.ShopPurchases.aggregate([
       { $match: ready },
       { $sort: { confirmedAt: 1, _id: 1 } },
@@ -378,8 +378,14 @@ export async function listReadyForPickup(models, { limit }) {
       ...buyerLookup(models),
       { $project: { status: 1, venmoUsername: 1, lines: 1, reviewRevision: 1, buyerProfile: 1 } },
     ]),
-    models.ShopPurchases.countDocuments(ready),
-    models.ShopPurchases.countDocuments({ pickedUpAt: { $ne: null } }),
+    models.ShopPurchases.aggregate([
+      {
+        $facet: {
+          ready: [{ $match: ready }, { $count: "count" }],
+          pickedUp: [{ $match: { pickedUpAt: { $ne: null } } }, { $count: "count" }],
+        },
+      },
+    ]),
   ]);
   const page = rows.slice(0, limit);
   return {
@@ -389,7 +395,7 @@ export async function listReadyForPickup(models, { limit }) {
       buyer: buyerProfile ? buyerView(buyerProfile) : null,
     })),
     truncated: rows.length > limit,
-    counts: { ready: readyCount, pickedUp: pickedUpCount },
+    counts: { ready: totals.ready[0]?.count ?? 0, pickedUp: totals.pickedUp[0]?.count ?? 0 },
   };
 }
 

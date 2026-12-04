@@ -9,28 +9,35 @@ import { normalizeEvent } from "../../utils/calendar/calendar";
 import EventDetail from "./EventDetail";
 
 const listed = (fields) =>
-    normalizeEvent({
-        eId: "662450848a5036a39183aa2e",
-        eName: "Industry Panel",
-        eStartDate: "2026-11-25T02:00:00.000Z",
-        eLabels: ["Career"],
-        ...fields,
-    });
+  normalizeEvent({
+    eId: "662450848a5036a39183aa2e",
+    eName: "Industry Panel",
+    eStartDate: "2026-11-25T02:00:00.000Z",
+    eLabels: ["Career"],
+    ...fields,
+  });
 
 describe("EventDetail cover", () => {
-    test("an event with a photo shows the photo and no contour banner", () => {
-        const { container } = render(<EventDetail event={listed({ eThumbnailPath: "/assets/events/panel.webp" })} />);
+  test("an event with a photo shows the photo and no contour banner", () => {
+    const { container } = render(
+      <EventDetail
+        event={listed({ eThumbnailPath: "/assets/events/panel.webp" })}
+      />,
+    );
 
-        expect(container.querySelector(".detail__photo")).toHaveAttribute("src", "/assets/events/panel.webp");
-        expect(container.querySelector(".contourCover")).not.toBeInTheDocument();
-    });
+    expect(container.querySelector(".detail__photo")).toHaveAttribute(
+      "src",
+      "/assets/events/panel.webp",
+    );
+    expect(container.querySelector(".contourCover")).not.toBeInTheDocument();
+  });
 
-    test("an event without a photo shows a decorative contour banner in its category colour", () => {
-        const { container } = render(<EventDetail event={listed()} />);
-        const banner = container.querySelector(".contourCover");
+  test("an event without a photo shows a decorative contour banner in its category colour", () => {
+    const { container } = render(<EventDetail event={listed()} />);
+    const banner = container.querySelector(".contourCover");
 
-        expect(container.querySelector(".detail__photo")).not.toBeInTheDocument();
-        expect(banner).toHaveAttribute("aria-hidden", "true");
-        expect(banner).toHaveClass("contourCover--career");
-    });
+    expect(container.querySelector(".detail__photo")).not.toBeInTheDocument();
+    expect(banner).toHaveAttribute("aria-hidden", "true");
+    expect(banner).toHaveClass("contourCover--career");
+  });
 });

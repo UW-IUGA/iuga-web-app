@@ -1,10 +1,8 @@
 import { useCallback, useState } from "react";
 import { createPortal } from "react-dom";
-import { pastEvents } from "../../assets/data/PastEventsData";
+import { pastEventDetails, pastEvents } from "../../assets/data/PastEventsData";
 import PastEventCard from "../PastEventCard";
 import PhotoLightbox from "../PhotoLightbox";
-
-const pastEventEyebrow = (event) => [event.when, event.time, event.location].filter(Boolean).join(" · ");
 
 // Recaps of past IUGA events under the calendar, each opening its photos in the viewer.
 function PastEvents() {
@@ -36,7 +34,7 @@ function PastEvents() {
                         photos={openPhoto?.event.photos}
                         index={openPhoto?.index ?? null}
                         title={openPhoto?.event.name}
-                        eyebrow={openPhoto ? pastEventEyebrow(openPhoto.event) : undefined}
+                        eyebrow={openPhoto ? pastEventDetails(openPhoto.event) : undefined}
                         onIndexChange={(index) => setOpenPhoto((current) => ({ ...current, index }))}
                         onClose={closePhoto}
                     />

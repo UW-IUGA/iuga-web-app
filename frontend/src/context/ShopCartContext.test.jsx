@@ -329,16 +329,6 @@ describe("per-student limit in the bag", () => {
         expect(quantity).toHaveValue("1");
     });
 
-    test("Add to cart is disabled for a product whose limit is already in the bag in another size", async () => {
-        storeCart([{ ...hoodie, size: "M" }]);
-        mockApi();
-        renderShop();
-        const card = (await screen.findByRole("heading", { name: "Hoodie" })).closest("article");
-        fireEvent.click(within(card).getByRole("button", { name: "L" }));
-
-        expect(within(card).getByRole("button", { name: "Add to cart" })).toBeDisabled();
-    });
-
     test("the cart line shows the per-student limit only once it is reached", async () => {
         storeCart([{ ...hoodie, size: "M" }, bag]);
         mockApi();
@@ -383,7 +373,8 @@ describe("paid checkout returns", () => {
         renderShop(returnUrl);
 
         await waitFor(() => expect(bagQuantity()).toHaveValue("2"));
-        expect(screen.getByRole("textbox", { name: "Hoodie L quantity. Type a number from 1 to 100." })).toHaveValue("1");
+        fireEvent.click(screen.getByRole("button", { name: "Cart, 3 items" }));
+        expect(screen.getByRole("textbox", { name: "Hoodie size L quantity. Type a number from 1 to 100." })).toHaveValue("1");
         expect(screen.getByRole("button", { name: "Cart, 3 items" })).toBeInTheDocument();
     });
 

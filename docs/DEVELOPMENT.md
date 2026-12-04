@@ -123,7 +123,9 @@ To add a script, see [Writing Project Scripts](SCRIPTS.md).
 
 To open every admin page locally without assigning yourself a role, add `DEV_GRANT_ALL_PERMISSIONS=true` to `backend/env/.env.dev`. Every signed-in account then holds every permission. The setting is ignored when `DEPLOY_ENV` is `production` or `staging`.
 
-Add `SEED_ROLES=1` to seed five fictional roles (one inactive) and six assignments (one deactivated, one expired) for the seeded `seed-*` students. Like the shop seed, `npm start` leaves existing seeded roles alone. `npm run seed:roles` resets them. If a manual `seed:shop` reset recreates the students, the next `npm start` reseeds the roles.
+Add `SEED_ROLES=1` to seed nine fictional roles (one per kind of access, one with no permissions, and one inactive) and fourteen assignments for the seeded `seed-*` students: members with one role and with several, one deactivated, one expired, one whose term ends tomorrow, and a member with no roles. Like the shop seed, `npm start` leaves existing seeded roles alone. `npm run seed:roles` resets them. If a manual `seed:shop` reset recreates the students, the next `npm start` reseeds the roles.
+
+To test permissions as yourself, set `DEV_GRANT_ALL_PERMISSIONS=false` and `SEED_ROLES_EMAIL=<your UW email>`, sign in once, and restart. Your account gets the seeded President role, so you can open Roles, give yourself another seeded role (Merch Lead for shop pages only, Roles Manager for Roles only, General Member for nothing), and remove President to see the site as that officer. Restarting gives President back.
 
 ### Shop orders for the Orders dashboard
 

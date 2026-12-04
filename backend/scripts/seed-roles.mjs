@@ -1,11 +1,14 @@
 /*
 Purpose: Seed a LOCAL development database with fictional officer roles and role assignments, so the
          Member Roles admin page has data to show.
-Usage:   DB_URI=<local uri> node backend/scripts/seed-roles.mjs [--if-empty]
+Usage:   DB_URI=<local uri> [SEED_ROLES_EMAIL=<your UW email>] node backend/scripts/seed-roles.mjs [--if-empty]
          --if-empty skips the run when seeded roles already exist, preserving edits made to them,
          unless their assigned students were removed (e.g. by a manual shop seed reset).
          Without it, the script always resets the seeded roles and their assignments.
          npm start runs it with --if-empty when SEED_ROLES=1 is set in backend/env/.env.dev.
+         SEED_ROLES_EMAIL gives that local account the seeded President role (every run, even a skipped
+         one), so with DEV_GRANT_ALL_PERMISSIONS off you can still open Roles and give yourself other
+         seeded roles to test what each permission unlocks. The account must have signed in once.
 Marks:   Seed roles have a roleKey starting with "seed-". Seed users have uNetId "seed-*" and an
          @example.com email, the same students the shop seed writes.
 Safety:  Refuses any DB_URI whose host is not loopback.
@@ -53,6 +56,30 @@ const ROLES = [
     permissions: ["events.requests.manage", "events.participants.manage"],
   },
   {
+    roleKey: "seed-roles-manager",
+    roleName: "Roles Manager",
+    roleDescription: "Seeded role that only assigns roles.",
+    permissions: ["users.roles.manage"],
+  },
+  {
+    roleKey: "seed-feedback",
+    roleName: "Student Voice Lead",
+    roleDescription: "Seeded role that reads student feedback.",
+    permissions: ["feedback.manage"],
+  },
+  {
+    roleKey: "seed-events-lead",
+    roleName: "Leadership Approver",
+    roleDescription: "Seeded role that approves event requests.",
+    permissions: ["events.leadership.approve"],
+  },
+  {
+    roleKey: "seed-member",
+    roleName: "General Member",
+    roleDescription: "Seeded active role with no permissions.",
+    permissions: [],
+  },
+  {
     roleKey: "seed-retired",
     roleName: "Retired Role",
     roleDescription: "Seeded inactive role; grants nothing.",
@@ -67,9 +94,15 @@ const STUDENTS = [
   { key: "praman", first: "Priya", last: "Raman" },
   { key: "smensah", first: "Samuel", last: "Mensah" },
   { key: "hkim", first: "Hannah", last: "Kim" },
+  { key: "jlopez", first: "Julia", last: "Lopez" },
+  { key: "aokoro", first: "Adaeze", last: "Okoro" },
+  { key: "wchen", first: "Wei", last: "Chen" },
+  { key: "dpatel", first: "Dev", last: "Patel" },
+  { key: "rsato", first: "Rin", last: "Sato" },
 ];
 
-// Covers an active assignment, a deactivated one, and an expired one.
+// Covers single and multiple roles, a deactivated assignment, an expired one, a term ending tomorrow, a role
+// with no permissions, an inactive role, and a member (rsato) with no roles at all.
 const ASSIGNMENTS = [
   { student: "etran", role: "seed-president" },
   { student: "mreyes", role: "seed-shop-lead" },
@@ -77,7 +110,35 @@ const ASSIGNMENTS = [
   { student: "smensah", role: "seed-events-chair" },
   { student: "hkim", role: "seed-shop-lead", isActive: false },
   { student: "hkim", role: "seed-events-chair", expiresInDays: -3 },
+  { student: "jlopez", role: "seed-roles-manager" },
+  { student: "jlopez", role: "seed-shop-lead" },
+  { student: "jlopez", role: "seed-feedback" },
+  { student: "aokoro", role: "seed-member" },
+  { student: "aokoro", role: "seed-retired" },
+  { student: "wchen", role: "seed-shop-lead", expiresInDays: 1 },
+  { student: "dpatel", role: "seed-events-lead", expiresInDays: 120 },
+  { student: "dpatel", role: "seed-treasurer" },
 ];
+
+/*
+ * @behavior Gives the local account with this email an active seeded President assignment, unless it has one.
+ *           Says so, and changes nothing, when no account has that email yet.
+ */
+async function assignDeveloper({ Users, Roles, RoleAssignments, email }) {
+  if (!email) return;
+  const user = await Users.findOne({ uEmail: email.trim() }).select("_id").lean();
+  if (!user) {
+    console.log(`[seed] no local account has the email ${email} yet; sign in once, then restart or run npm run seed:roles.`);
+    return;
+  }
+  const president = await Roles.findOne({ roleKey: "seed-president" }).select("_id").lean();
+  if (!president) return;
+  const active = await RoleAssignments.exists({ userId: user._id, roleId: president._id, isActive: true });
+  if (!active) {
+    await RoleAssignments.create({ userId: user._id, roleId: president._id });
+  }
+  console.log(`[seed] ${email} holds the seeded President role.`);
+}
 
 function requireLoopbackUri() {
   const uri = process.env.DB_URI;
@@ -106,6 +167,7 @@ async function main() {
     const liveUsers = await Users.countDocuments({ _id: { $in: assignedUserIds } });
     if (ifEmpty && existing.length > 0 && liveUsers === assignedUserIds.length) {
       console.log(`[seed] seeded roles already exist in ${mongoose.connection.name}; skipping. Run npm run seed:roles to reset them.`);
+      await assignDeveloper({ Users, Roles, RoleAssignments, email: process.env.SEED_ROLES_EMAIL });
       return;
     }
 
@@ -144,6 +206,7 @@ async function main() {
       }))
     );
     console.log(`[seed] ${roles.length} roles and ${ASSIGNMENTS.length} role assignments written to ${mongoose.connection.name}.`);
+    await assignDeveloper({ Users, Roles, RoleAssignments, email: process.env.SEED_ROLES_EMAIL });
   } finally {
     await mongoose.disconnect();
   }

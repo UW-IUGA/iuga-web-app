@@ -131,7 +131,7 @@ describe("PhotoLightbox frame", () => {
         expect(within(frame).getByRole("button", { name: "Next photo" })).toBeInTheDocument();
     });
 
-    test("the blurred fill behind the photo uses the small copy the page has already downloaded", () => {
+    test("draws only each photo's own file, so nothing else has to load as the photo changes", () => {
         const withSmallCopies = [
             { src: "one.jpg", thumbnail: "one-small.jpg", alt: "First photo" },
             { src: "two.jpg", thumbnail: "two-small.jpg", alt: "Second photo" },
@@ -142,7 +142,7 @@ describe("PhotoLightbox frame", () => {
 
         const shownFiles = Array.from(document.querySelectorAll("dialog img"), (image) => image.getAttribute("src"));
 
-        expect(shownFiles).toContain("one-small.jpg");
+        expect(shownFiles).toEqual(["one.jpg"]);
     });
 });
 

@@ -91,9 +91,9 @@
 .homeOpening {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-    align-items: start;
+    align-items: center;
     gap: $space-12;
-    // Same top offset as the shared page header, so every page title sits in one spot.
+    // Match the shared page header's top offset.
     padding-top: $space-14;
 
     h1 {
@@ -117,93 +117,6 @@
         h1 {
             font-size: clamp(34px, 9vw, 48px);
         }
-    }
-}
-
-.homeHeroPhotos {
-    display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-    grid-template-rows: repeat(2, minmax(0, 1fr));
-    gap: $space-3;
-    height: 460px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-
-    li {
-        min-width: 0;
-        min-height: 0;
-    }
-
-    li:first-child {
-        grid-row: 1 / -1;
-    }
-
-    figure {
-        position: relative;
-        height: 100%;
-        margin: 0;
-        overflow: hidden;
-        border-radius: $radius-card;
-        background: theme(tint);
-    }
-
-    img {
-        height: 100%;
-    }
-
-    // White text on a dark fade, the same treatment as the Get Involved photo cards.
-    figcaption {
-        position: absolute;
-        inset: auto 0 0;
-        padding: $space-14 $space-5 $space-5;
-        background: linear-gradient(to top, rgba(15, 15, 15, 0.82), rgba(15, 15, 15, 0.4) 64%, transparent);
-        color: $color-white;
-        font-size: $font-size-subheading;
-        font-weight: $font-weight-bold;
-        line-height: 1.12;
-        text-wrap: balance;
-    }
-
-    @include media("<tablet") {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        grid-template-rows: 220px 150px;
-        height: auto;
-
-        li:first-child {
-            grid-row: auto;
-            grid-column: 1 / -1;
-        }
-    }
-}
-
-// The hero is seen once per visit, so its photos enter as one wave: the lead
-// photo rises furthest, the other two follow with shorter moves and shrinking gaps.
-// The copy is not animated, so it is readable and clickable from the first frame.
-@media (prefers-reduced-motion: no-preference) {
-    .homeHeroPhotos li {
-        animation: homeHeroRise 640ms $ease-out both;
-
-        &:nth-child(1) {
-            --rise: 20px;
-        }
-
-        &:nth-child(2) {
-            --rise: 14px;
-            animation-delay: 110ms;
-        }
-
-        &:nth-child(3) {
-            --rise: 10px;
-            animation-delay: 180ms;
-        }
-    }
-}
-
-@keyframes homeHeroRise {
-    from {
-        opacity: 0;
-        transform: translateY(var(--rise)) scale(0.98);
     }
 }
 
@@ -279,15 +192,11 @@
 }
 
 @include media(">=1500px") {
-    .homeHeroPhotos {
-        height: 520px;
-    }
-
     .homeOpening h1 {
         font-size: clamp(52px, 3vw, 64px);
     }
     .homeSummary {
-        font-size: 18px;
+        font-size: 20px;
     }
 }
 

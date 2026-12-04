@@ -1,0 +1,135 @@
+/*
+Purpose: Size and place the homepage hero's event carousel.
+Expected Request Information: Classes emitted by HeroCarousel around a PhotoFrame.
+Expected Response Information: One rounded frame beside the intro copy, with a larger title,
+  the host credit, progress bars, and an icon that opens the event gallery.
+*/
+@use "../abstracts" as *;
+
+.heroCarousel {
+    height: 460px;
+    min-width: 0;
+
+    @include media(">=1500px") {
+        height: 520px;
+    }
+
+    @include media("<tablet") {
+        height: min(78vw, 420px);
+    }
+}
+
+.heroCarousel__frame {
+    border-radius: $radius-card;
+}
+
+// Every event's photo fills the frame, cropped at the edges, so tall and wide photos look alike.
+.heroCarousel__frame .photoFrame__photo {
+    object-fit: cover;
+}
+
+.heroCarousel__frame .photoFrame__caption {
+    padding: $space-18 $space-6 $space-5;
+    background: linear-gradient(to top, rgba(15, 15, 15, 0.86), rgba(15, 15, 15, 0.45) 62%, transparent);
+}
+
+.heroCarousel__frame .photoFrame__text {
+    // Leave room for the gallery button beside the lowered caption.
+    padding-inline-end: $space-14;
+}
+
+.heroCarousel__frame .photoFrame__title {
+    font-size: clamp(24px, 2.2vw, 30px);
+    text-wrap: balance;
+}
+
+.heroCarousel__footer {
+    margin-top: $space-3;
+}
+
+.heroCarousel__steps {
+    width: 160px;
+}
+
+.heroCarousel__gallery {
+    position: absolute;
+    right: $space-5;
+    bottom: $space-5;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid rgba($color-white, 0.3);
+    border-radius: $radius-pill;
+    background: rgba(15, 15, 15, 0.75);
+    color: $color-white;
+    font: inherit;
+    cursor: pointer;
+
+    @media (hover: hover) and (pointer: fine) {
+        &:hover {
+            border-color: $color-white;
+        }
+    }
+
+    &:focus-visible {
+        outline: 2px solid $color-white;
+        outline-offset: 3px;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .heroCarousel__gallery {
+        transition: transform 160ms $ease-out;
+
+        &:active {
+            transform: scale(0.96);
+        }
+    }
+
+    .heroCarousel .photoLightbox[open] .photoLightbox__frame {
+        animation: heroGalleryReveal 200ms $ease-out both;
+    }
+}
+
+@keyframes heroGalleryReveal {
+    from {
+        opacity: 0;
+        transform: scale(0.98);
+    }
+}
+
+// Seen once per visit: the frame rises into place while the copy beside it
+// stays still, so the copy is readable and clickable from the first frame.
+@media (prefers-reduced-motion: no-preference) {
+    .heroCarousel {
+        animation: heroCarouselRise 640ms $ease-out both;
+    }
+}
+
+@keyframes heroCarouselRise {
+    from {
+        opacity: 0;
+        transform: translateY(16px) scale(0.98);
+    }
+}
+
+@include media("<tablet") {
+    .heroCarousel__frame .photoFrame__caption {
+        padding: $space-14 $space-4 $space-4;
+    }
+
+    .heroCarousel__frame .photoFrame__title {
+        font-size: 22px;
+    }
+
+    .heroCarousel__steps {
+        width: 96px;
+    }
+
+    .heroCarousel__gallery {
+        right: $space-4;
+        bottom: $space-4;
+    }
+}

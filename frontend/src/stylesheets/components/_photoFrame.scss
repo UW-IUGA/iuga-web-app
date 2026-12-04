@@ -1,5 +1,5 @@
 /*
-Purpose: Style one fixed photo frame. A blurred copy of the photo fills it, and the photo,
+Purpose: Style one fixed photo frame. A soft cloudy backdrop fills it, and the photo,
   caption, counter, and controls are drawn over it.
 Expected Request Information: Classes emitted by PhotoFrame. The caller sets the frame's size.
 Expected Response Information: A rounded frame that fills its box and never resizes with its photo.
@@ -7,6 +7,11 @@ Expected Response Information: A rounded frame that fills its box and never resi
 @use "../abstracts" as *;
 
 $photo-frame-fade: 400ms;
+$photo-frame-cloud:
+    radial-gradient(ellipse 70% 60% at 18% 22%, rgba(120, 130, 150, 0.32), transparent 70%),
+    radial-gradient(ellipse 60% 55% at 82% 30%, rgba(90, 100, 125, 0.26), transparent 70%),
+    radial-gradient(ellipse 75% 60% at 55% 88%, rgba(105, 112, 135, 0.3), transparent 70%),
+    #151619;
 
 .photoFrame {
     position: relative;
@@ -15,7 +20,9 @@ $photo-frame-fade: 400ms;
     height: 100%;
     overflow: hidden;
     border-radius: $radius-card-media;
-    background: #0f0f0f;
+    // One backdrop for every photo, drawn by the frame itself, so it needs no download and
+    // stays put while photos change.
+    background: $photo-frame-cloud;
     color: $color-white;
     // A sideways swipe moves through the photos, so the browser keeps only scrolling and zooming.
     touch-action: pan-y pinch-zoom;
@@ -33,6 +40,8 @@ $photo-frame-fade: 400ms;
 .photoFrame__slide {
     position: absolute;
     inset: 0;
+    // Opaque, so a photo that does not fill the frame still hides the one beneath it as it fades in.
+    background: $photo-frame-cloud;
     opacity: 0;
     transition: opacity 0s $photo-frame-fade;
 
@@ -44,19 +53,7 @@ $photo-frame-fade: 400ms;
 }
 
 // Scoped under .photoFrame so page-wide image rules (such as the homepage's) cannot resize them.
-// The blurred fill: the same photo, scaled up so its blurred edges fall outside the frame.
-.photoFrame .photoFrame__backdrop {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transform: scale(1.1);
-    filter: blur(36px) brightness(0.55) saturate(1.1);
-    pointer-events: none;
-}
-
-// The whole photo, centred over the blurred fill, with no crop and no bars drawn by the frame.
+// The whole photo, centred over the backdrop, with no crop and no bars drawn by the frame.
 .photoFrame .photoFrame__photo {
     position: absolute;
     inset: 0;

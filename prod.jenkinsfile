@@ -32,7 +32,7 @@ def cfg = [
     realPort:  8888,
     uploadsDir: '/var/lib/iuga-web-app/uploads/prod',
     network:   true,   // prod joins the shared docker network
-    shopManualCheckout: false,   // Merch sales are closed.
+    shopManualCheckout: false,   // A normal production build never opens checkout.
     discordPublicKey: true,      // prod forwards the Discord public key so the interactions endpoint mounts
 ]
 
@@ -49,6 +49,11 @@ pipeline {
     agent any
     options {
         disableConcurrentBuilds()
+    }
+    parameters {
+        booleanParam(name: 'OPEN_FINALS_CHECKOUT', defaultValue: false, description: 'Enable new checkout for the finals fundraiser only.')
+        string(name: 'SHOP_FINALS_OPENS_AT', defaultValue: '', description: 'Finals sale start in ISO 8601 with a timezone.')
+        string(name: 'SHOP_FINALS_CLOSES_AT', defaultValue: '', description: 'Finals sale end in ISO 8601 with a timezone.')
     }
     stages {
         stage('Checkout') {
@@ -105,7 +110,9 @@ pipeline {
                     string(credentialsId: 'DISCORD_RSO_APPROVAL_CHANNEL_ID', variable: 'DISCORD_RSO_APPROVAL_CHANNEL_ID'),
                     string(credentialsId: 'DISCORD_ANNOUNCEMENT_CHANNEL_ID', variable: 'DISCORD_ANNOUNCEMENT_CHANNEL_ID'),
                 ]) {
-                    script { deploy.healthGatedDeploy(cfg) }
+                    script {
+                        deploy.healthGatedDeploy(cfg + [shopManualCheckout: params.OPEN_FINALS_CHECKOUT == true])
+                    }
                 }
                 // Record this build as the known-good image, available for future rollbacks.
                 withCredentials([usernamePassword(credentialsId: 'dockerhub', usernameVariable: 'USERNAME', passwordVariable: 'PASSWORD')]) {

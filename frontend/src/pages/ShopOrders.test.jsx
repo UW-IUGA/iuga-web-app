@@ -1788,7 +1788,11 @@ describe("marking orders paid", () => {
     );
 
     await expectAnnounced("Marked paid: Example Student, $72.00");
-    expect(await within(drawer).findByText("Paid")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        within(drawer).getByRole("list", { name: "Order progress" }),
+      ).toHaveTextContent("Paid, done"),
+    );
     expect(writes(fetchSpy)).toEqual([
       {
         url: `${LIST}/${ORDER_ID}/payment`,
@@ -3227,6 +3231,39 @@ describe("amount received", () => {
       ).toBeInTheDocument();
     }
     expect(writes(fetchSpy)).toEqual([]);
+  });
+});
+
+describe("order progress", () => {
+  it.each([
+    [{}, ["Ordered, done", "Paid, next", "Picked up, not yet"]],
+    [
+      { amountReceivedCents: 5000 },
+      ["Ordered, done", "Paid$50.00 of $72.00, next", "Picked up, not yet"],
+    ],
+    [{ status: "not_paid" }, ["Ordered, done", "Dropped, order closed"]],
+    [
+      { status: "refunded" },
+      ["Ordered, done", "Paid, done", "Refunded, order closed"],
+    ],
+  ])("shows where the order stands (%o)", async (fields, steps) => {
+    mockApi({
+      [PENDING]: listed([order()]),
+      [`GET ${LIST}/${ORDER_ID}`]: saved(detailed(fields)),
+    });
+    renderPage();
+    const drawer = await openDrawer();
+    const progress = await within(drawer).findByRole("list", {
+      name: "Order progress",
+    });
+
+    await waitFor(() =>
+      expect(
+        within(progress)
+          .getAllByRole("listitem")
+          .map((step) => step.textContent.replace(/Feb \d+|Mar \d+/, "")),
+      ).toEqual(steps),
+    );
   });
 });
 

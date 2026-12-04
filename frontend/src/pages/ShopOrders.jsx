@@ -1198,6 +1198,75 @@ function PaymentSummary({ order, editing, onStartEdit, onCancelEdit, onSave }) {
 }
 
 /*
+ * @behavior Where the order is on its way from checkout to the student's hands: Ordered, Paid, Picked up.
+ *           Dropped and Refunded end the line early, in red, after the last step the order reached.
+ */
+function OrderProgress({ order }) {
+  const pickedUpAt = order.pickup?.pickedUpAt;
+  const paidReached =
+    order.status === "paid" || order.status === "refunded" || pickedUpAt;
+  const steps = [
+    {
+      label: "Ordered",
+      detail: order.confirmedAt ? formatDate(order.confirmedAt) : "",
+      state: "done",
+    },
+  ];
+  if (order.status === "not_paid") {
+    steps.push({ label: "Dropped", detail: "", state: "ended" });
+  } else {
+    const partial =
+      order.status === "pending" && (order.amountReceivedCents ?? 0) > 0;
+    steps.push({
+      label: "Paid",
+      detail: partial
+        ? `${formatCents(order.amountReceivedCents)} of ${formatCents(order.totalCents)}`
+        : "",
+      state: paidReached ? "done" : "current",
+    });
+    if (order.status === "refunded") {
+      if (pickedUpAt)
+        steps.push({
+          label: "Picked up",
+          detail: formatDate(pickedUpAt),
+          state: "done",
+        });
+      steps.push({ label: "Refunded", detail: "", state: "ended" });
+    } else {
+      steps.push({
+        label: "Picked up",
+        detail: pickedUpAt ? formatDate(pickedUpAt) : "",
+        state: pickedUpAt ? "done" : paidReached ? "current" : "todo",
+      });
+    }
+  }
+  const stateText = {
+    done: "done",
+    current: "next",
+    todo: "not yet",
+    ended: "order closed",
+  };
+  return (
+    <ol className="shopAdmin__steps" aria-label="Order progress">
+      {steps.map((step) => (
+        <li
+          key={step.label}
+          className={`shopAdmin__step shopAdmin__step--${step.state}`}
+        >
+          <span className="shopAdmin__stepDot" aria-hidden="true" />
+          <span className="shopAdmin__stepLabel">{step.label}</span>
+          {step.detail && (
+            <span className="shopAdmin__stepDetail">{step.detail}</span>
+          )}
+          <span className="sr-only">, {stateText[step.state]}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+
+/*
  * @behavior A slide-over drawer for one order, in the order the officer's questions come: how much and in
  *           what state, the main action, how to reach the student, the balance, what they bought, reference
  *           details, then what already happened. Without an item (the order left the current filter) it is
@@ -1257,6 +1326,7 @@ function OrderDrawer({
             </div>
             <p className="shopAdmin__muted">from @{order.venmoUsername}</p>
           </div>
+          <OrderProgress order={order} />
           {order.followUp.status && (
             <p className="shopAdmin__followUpLine">
               {FOLLOW_UP_LABELS[order.followUp.status]} ·{" "}

@@ -31,6 +31,12 @@ describe("createSpaRouter", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
+  it("serves the app shell for a shared event link", async () => {
+    const response = await fetch(`${baseUrl}/events/${HOLD_ID}`);
+    assert.equal(response.status, 200);
+    assert.match(await response.text(), /app shell/);
+  });
+
   it("serves the app shell when a checkout page is loaded directly by its hold id", async () => {
     const response = await fetch(`${baseUrl}/shop/checkout/${HOLD_ID}`);
 

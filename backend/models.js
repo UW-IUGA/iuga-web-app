@@ -40,7 +40,12 @@ async function connectToDatabase(){
   const publicEventsSchema = eventsSchema.clone();
   publicEventsSchema.add({ eUnpublishedAt: Date });
   models.Events = mongoose.model("Events", publicEventsSchema);
-  models.Participants = mongoose.model("Participants", participantsSchema);
+  const eventParticipantsSchema = participantsSchema.clone();
+  eventParticipantsSchema.add({
+    isPublic: { type: Boolean, default: false },
+    registeredAt: Date,
+  });
+  models.Participants = mongoose.model("Participants", eventParticipantsSchema);
   models.Users = mongoose.model("Users", usersSchema);
   models.Feedback = mongoose.model("Feedback", feedbackSchema);
   models.Roles = mongoose.model("Roles", rolesSchema);

@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useInRouterContext, Link } from "react-router-dom";
 import { colorForLabels, formatEventDateTime } from "../../utils/calendar/calendar";
 import { primaryCategory } from "../../utils/eventCategory";
 import ContourCover from "../ContourCover";
@@ -8,6 +9,7 @@ import { useEventRsvp } from "./EventRsvpContext";
 // Displays an event's details, including optional location, organizer, attendance,
 // photo, and RSVP, in day overlays and popovers.
 function EventDetail({ event: listEvent, headingLevel = 3 }) {
+    const inRouter = useInRouterContext();
     const Heading = `h${headingLevel}`;
     // Null outside EventRsvpProvider, where there is no RSVP to show and no details to load.
     const rsvp = useEventRsvp();
@@ -79,6 +81,9 @@ function EventDetail({ event: listEvent, headingLevel = 3 }) {
                 </dl>
 
                 {rsvp && <EventRsvp event={event} />}
+                {inRouter && event.id && (
+                    <Link to={`/events/${encodeURIComponent(event.id)}`}>Open event page</Link>
+                )}
             </div>
         </article>
     );

@@ -1,5 +1,6 @@
 import HomePage from "./pages/Home";
 import EventsPage from "./pages/Events";
+import EventPage from "./pages/EventPage";
 import ResourcesPage from "./pages/Resources";
 import ElectionPage from "./pages/Elections";
 import ElectionsFAQPage from "./pages/ElectionsFAQ";
@@ -66,6 +67,7 @@ function App() {
             <Routes>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/events" element={<EventsPage />} />
+                <Route path="/events/:eventId" element={<EventPage />} />
                 <Route path="/resources" element={<ResourcesPage resources={resources} />} />
                 <Route
                     path="/student-voice"

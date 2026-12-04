@@ -38,32 +38,6 @@ Expected Response Information: The same palette, type, radii and focus ring as t
         }
     }
 
-    // Beside an RSVP control, the sign-up link is the quieter option, so the RSVP keeps the one strong fill.
-    .eventRsvp__link {
-        min-height: 40px;
-        padding: $calendar-space-sm $calendar-space-lg;
-
-        display: inline-flex;
-        align-items: center;
-        gap: $calendar-space-sm;
-
-        font-size: 14px;
-        font-weight: 600;
-        text-decoration: none;
-        color: $calendar-text;
-        background-color: transparent;
-        border: 1px solid $calendar-control-border;
-        border-radius: $calendar-radius-pill;
-
-        &:hover {
-            background-color: $calendar-hover;
-        }
-
-        svg {
-            font-size: 12px;
-        }
-    }
-
     .eventRsvp__cancel {
         min-height: 40px;
         padding: $calendar-space-sm $calendar-space-md;
@@ -99,8 +73,10 @@ Expected Response Information: The same palette, type, radii and focus ring as t
         border: 1px solid var(--calendar-label-career-line);
         border-radius: $calendar-radius-md;
         color: $calendar-text;
-        // Settles in where the button was, so the change reads as the RSVP landing.
-        animation: event-rsvp-confirmed 320ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .eventExperience__registration .eventRsvp__confirmed {
+        animation: event-rsvp-arrive 240ms ease-out both;
     }
 
     .eventRsvp__badge {
@@ -130,18 +106,6 @@ Expected Response Information: The same palette, type, radii and focus ring as t
         span {
             font-size: 13px;
             color: $calendar-copy-muted;
-        }
-    }
-
-    @keyframes event-rsvp-confirmed {
-        from {
-            opacity: 0;
-            transform: translateY(4px) scale(0.96);
-        }
-
-        to {
-            opacity: 1;
-            transform: none;
         }
     }
 
@@ -182,9 +146,26 @@ Expected Response Information: The same palette, type, radii and focus ring as t
         }
     }
 
+    .eventRsvp__consent {
+        display: flex;
+        align-items: flex-start;
+        gap: $calendar-space-sm;
+        font-size: 0.875rem;
+
+        input {
+            flex: none;
+            margin-block-start: $calendar-space-xs;
+        }
+    }
+
     .eventRsvp__actions {
         display: flex;
         flex-wrap: wrap;
         gap: $calendar-space-sm;
     }
+}
+
+@keyframes event-rsvp-arrive {
+    from { opacity: 0.5; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
 }

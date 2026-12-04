@@ -22,6 +22,78 @@ function query(value) {
   };
 }
 
+function attendanceModels(event, seed = []) {
+  const records = new Map(seed.map((participant) => [String(participant._id), { eID: event._id, ...participant }]));
+  const contains = (ids, id) => ids.some((value) => String(value) === String(id));
+
+  class Participants {
+    constructor(fields) {
+      Object.assign(this, fields, { _id: new mongoose.Types.ObjectId() });
+    }
+
+    async save() {
+      records.set(String(this._id), this);
+      return this;
+    }
+
+    static async find({ _id, pUID }) {
+      return [...records.values()].filter(
+        (participant) => contains(_id.$in, participant._id) && String(participant.pUID) === String(pUID),
+      );
+    }
+
+    static async deleteOne({ _id }) {
+      records.delete(String(_id));
+    }
+
+    static async deleteMany({ _id }) {
+      for (const id of _id.$in) records.delete(String(id));
+    }
+  }
+
+  return {
+    Events: {
+      findById() {
+        const snapshot = { ...event, eParticipants: [...event.eParticipants] };
+        return {
+          ...query({
+            ...snapshot,
+            eParticipants: snapshot.eParticipants.map((id) => records.get(String(id))).filter(Boolean),
+          }),
+          then(resolve, reject) {
+            return Promise.resolve(snapshot).then(resolve, reject);
+          },
+        };
+      },
+      async updateOne(filter, change) {
+        const expected = filter.eParticipants ?? filter.$or?.[0].eParticipants;
+        if (expected && JSON.stringify(event.eParticipants) !== JSON.stringify(expected)) {
+          return { matchedCount: 0 };
+        }
+        if (change.$push) {
+          event.eParticipants.push(change.$push.eParticipants);
+        }
+        if (change.$pull) {
+          event.eParticipants = event.eParticipants.filter(
+            (id) => !contains(change.$pull.eParticipants.$in, id),
+          );
+        }
+        return { matchedCount: 1 };
+      },
+    },
+    Participants,
+    Users: {
+      async find({ _id }) {
+        return [
+          { _id: userId, uDisplayName: "Alex Green", uEmail: "alex@example.test" },
+          { _id: "507f1f77bcf86cd799439099", uDisplayName: "Sam Rivera", uEmail: "sam@example.test" },
+          { _id: "507f1f77bcf86cd799439098", uDisplayName: "old@example.test" },
+        ].filter(({ _id: id }) => contains(_id.$in, id));
+      },
+    },
+  };
+}
+
 function makeEvent(overrides = {}) {
   return {
     _id: eventId,
@@ -79,6 +151,8 @@ describe("event Mongoose boundaries", () => {
         eDescription: "A baseline event",
         eLabels: ["community"],
         eThumbnailPath: "https://example.test/baseline.jpg",
+        participants: 1,
+        showParticipants: true,
         hasRSVPd: true,
       },
     ]);
@@ -104,6 +178,8 @@ describe("event Mongoose boundaries", () => {
         eDescription: "A baseline event",
         eLabels: ["community"],
         eThumbnailPath: "https://example.test/baseline.jpg",
+        participants: 0,
+        showParticipants: true,
         hasRSVPd: false,
       },
     ]);
@@ -182,7 +258,7 @@ describe("event Mongoose boundaries", () => {
         find(filter) {
           return query([hidden, visible].filter((event) => filter.eUnpublishedAt !== null || !event.eUnpublishedAt));
         },
-        findById: () => query(hidden),
+        findById: () => Object.assign(hidden, query(hidden)),
       },
     };
     const listing = await api.request("GET", "/api/v1/events", undefined, { models });
@@ -199,63 +275,134 @@ describe("event Mongoose boundaries", () => {
     assert.equal(result.status, 400);
   });
 
+  const rsvpPath = "/api/v1/events/rsvp";
+  const detailsPath = `/api/v1/events/id/${eventId}`;
+  const cancelPath = `${rsvpPath}/${eventId}`;
+
   for (const offset of [-1, 0, 1]) {
     it(`enforces the RSVP cutoff when the event starts in ${offset} ms`, async (t) => {
       const now = new Date("2026-10-13T09:00:00Z");
       t.mock.timers.enable({ apis: ["Date"], now });
       const event = makeEvent({ eStartDate: new Date(now.getTime() + offset) });
-      let saved = false;
-      event.save = async () => {};
-      class Participant {
-        constructor(fields) { Object.assign(this, fields); }
-        async save() {
-          saved = true;
-          return { _id: participantId };
-        }
-      }
-      const result = await api.request("POST", "/api/v1/events/rsvp",
+      const result = await api.request("POST", rsvpPath,
         { eId: eventId, rsvpAnswers: [] },
-        { models: { Events: { findById: () => query(event) }, Participants: Participant } });
+        { models: attendanceModels(event) });
       assert.equal(result.status, offset > 0 ? 200 : 400);
-      assert.equal(saved, offset > 0);
+      assert.equal(event.eParticipants.length, offset > 0 ? 1 : 0);
     });
   }
 
-  it("converts the authenticated user id before saving an RSVP", async () => {
+  it("keeps an RSVP private by default, while still counting it", async () => {
+    const models = attendanceModels(makeEvent());
+    const register = await api.request("POST", rsvpPath, { eId: eventId, rsvpAnswers: [] }, { models });
+    assert.equal(register.status, 200);
+    const result = await api.request("GET", detailsPath, undefined, { models });
+    assert.equal(result.body.hasRSVPd, true);
+    assert.equal(result.body.participants, 1);
+    assert.deepEqual(result.body.publicAttendees, []);
+  });
+
+  it("lists only explicitly public names, never emails, and respects event visibility", async () => {
+    const staleId = new mongoose.Types.ObjectId();
+    const legacyId = new mongoose.Types.ObjectId();
+    const emailOnlyId = new mongoose.Types.ObjectId();
+    const event = makeEvent({ eParticipants: [legacyId, emailOnlyId] });
+    const models = attendanceModels(event, [
+      { _id: legacyId, pUID: "507f1f77bcf86cd799439099", rsvpAnswers: [] },
+      { _id: emailOnlyId, pUID: "507f1f77bcf86cd799439098", isPublic: true },
+      { _id: staleId, pUID: "507f1f77bcf86cd799439099", isPublic: true },
+    ]);
+    const payload = { eId: eventId, rsvpAnswers: [], isPublic: true };
+    assert.equal((await api.request("POST", rsvpPath, payload, { models })).status, 200);
+    const config = { models, session: { isAuthenticated: false } };
+    const visible = await api.request("GET", detailsPath, undefined, config);
+    assert.equal(visible.body.participants, 3);
+    assert.deepEqual(visible.body.publicAttendees, [{ name: "Alex Green" }]);
+    event.eShowParticipants = false;
+    const hidden = await api.request("GET", detailsPath, undefined, config);
+    assert.equal(hidden.body.participants, null);
+    assert.deepEqual(hidden.body.publicAttendees, []);
+  });
+
+  it("does not turn a hidden registration into a public name when visibility changes", async () => {
+    const event = makeEvent({ eShowParticipants: false });
+    const models = attendanceModels(event);
+    const payload = { eId: eventId, rsvpAnswers: [], isPublic: true };
+
+    assert.equal((await api.request("POST", rsvpPath, payload, { models })).status, 400);
+    assert.equal((await api.request("POST", rsvpPath, { ...payload, isPublic: false }, { models })).status, 200);
+    event.eShowParticipants = true;
+    const result = await api.request("GET", detailsPath, undefined, { models });
+    assert.equal(result.body.participants, 1);
+    assert.deepEqual(result.body.publicAttendees, []);
+  });
+
+  it("withdraws only the signed-in attendee, updates the count and allows rejoining", async () => {
+    const otherId = new mongoose.Types.ObjectId();
+    const event = makeEvent({ eParticipants: [otherId] });
+    const models = attendanceModels(event, [
+      { _id: otherId, pUID: "507f1f77bcf86cd799439099", rsvpAnswers: [] },
+    ]);
+    const payload = { eId: eventId, rsvpAnswers: [], isPublic: true };
+    assert.equal((await api.request("POST", rsvpPath, payload, { models })).status, 200);
+    assert.equal((await api.request("DELETE", cancelPath, { participantId: otherId }, { models })).status, 200);
+    const result = await api.request("GET", detailsPath, undefined, { models });
+    assert.equal(result.body.hasRSVPd, false);
+    assert.equal(result.body.participants, 1);
+    assert.deepEqual(result.body.publicAttendees, []);
+    assert.deepEqual(event.eParticipants, [otherId]);
+    assert.equal((await api.request("POST", rsvpPath, payload, { models })).status, 200);
+  });
+
+  it("rejects unsigned mutations and non-boolean visibility", async () => {
+    const payload = { eId: eventId, rsvpAnswers: [], isPublic: true };
+    const signedOut = { session: { isAuthenticated: false } };
+    assert.equal((await api.request("POST", rsvpPath, payload, signedOut)).status, 401);
+    assert.equal((await api.request("DELETE", cancelPath, undefined, signedOut)).status, 401);
+    assert.equal((await api.request("POST", rsvpPath, { ...payload, isPublic: "true" })).status, 400);
+  });
+
+  it("requires configured answers and returns them only to their author", async () => {
+    const event = makeEvent({ rsvpQuestions: [{ qId: "diet", qString: "Dietary needs?" }] });
+    const models = attendanceModels(event);
+    const request = { eId: eventId, rsvpAnswers: [] };
+    assert.equal((await api.request("POST", rsvpPath, request, { models })).status, 400);
+    const rsvpAnswers = [{ qId: "diet", aString: "None" }];
+    assert.equal((await api.request("POST", rsvpPath, { ...request, rsvpAnswers }, { models })).status, 200);
+    const ownDetail = await api.request("GET", detailsPath, undefined, { models });
+    assert.deepEqual(ownDetail.body.rsvpAnswers, rsvpAnswers);
+    const publicDetail = await api.request("GET", detailsPath, undefined, {
+      models,
+      session: { isAuthenticated: false },
+    });
+    assert.deepEqual(publicDetail.body.rsvpAnswers, []);
+  });
+
+  it("never creates two active RSVPs when submissions race", async () => {
     const event = makeEvent();
-    let savedParticipant;
-    let eventSaved = false;
+    const models = attendanceModels(event);
+    const payload = { eId: eventId, rsvpAnswers: [] };
+    const responses = await Promise.all([
+      api.request("POST", rsvpPath, payload, { models }),
+      api.request("POST", rsvpPath, payload, { models }),
+    ]);
+    assert.deepEqual(responses.map(({ status }) => status).sort(), [200, 400]);
+    assert.equal(event.eParticipants.length, 1);
+  });
 
-    event.save = async () => {
-      eventSaved = true;
-    };
-
-    class Participant {
-      constructor(fields) {
-        savedParticipant = fields;
-      }
-
-      async save() {
-        return { _id: participantId, ...savedParticipant };
-      }
+  it("keeps external and no-registration events out of native registration", async () => {
+    for (const fields of [
+      { eAltLink: { url: "https://example.test/signup" } },
+      { eRsvpEnabled: false },
+    ]) {
+      const event = makeEvent(fields);
+      const models = attendanceModels(event);
+      const payload = { eId: eventId, rsvpAnswers: [] };
+      assert.equal((await api.request("POST", rsvpPath, payload, { models })).status, 400);
+      const result = await api.request("GET", detailsPath, undefined, { models });
+      assert.equal(result.body.participants, null);
+      assert.deepEqual(result.body.publicAttendees, []);
+      if (fields.eAltLink) assert.deepEqual(result.body.eAltLink, fields.eAltLink);
     }
-
-    const result = await api.request(
-      "POST",
-      "/api/v1/events/rsvp",
-      { eId: eventId, rsvpAnswers: [] },
-      {
-        models: {
-          Events: { findById: () => query(event) },
-          Participants: Participant,
-        },
-      },
-    );
-
-    assert.equal(result.status, 200);
-    assert.equal(savedParticipant.pUID.toString(), userId);
-    assert.equal(savedParticipant.eID, eventId);
-    assert.equal(event.eParticipants[0]._id, participantId);
-    assert.equal(eventSaved, true);
   });
 });

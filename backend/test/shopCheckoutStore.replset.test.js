@@ -90,6 +90,22 @@ run("shop checkout store on a replica set", () => {
     });
   }
 
+  it("does not cancel or release an active hold from an earlier drop when a student starts a new one", async () => {
+    const legacy = testDrop();
+    const current = testDrop();
+    const userId = new mongoose.Types.ObjectId();
+    const nowMs = Date.now();
+    const olderHold = await createHold(models, { ...legacy, userId, nowMs, lines: [line("legacy-bag")] });
+
+    await createHold(models, { ...current, userId, nowMs, lines: [line("current-bag")] });
+
+    await assertRejected(getHold(models, { ...current, holdId: olderHold._id, userId, nowMs }), 404, /not found/);
+    const older = await getHold(models, { ...legacy, holdId: olderHold._id, userId, nowMs });
+    assert.equal(older.status, "active");
+    assert.equal(await counter(legacy.catalogId, "legacy-bag"), 1);
+    assert.equal(await counter(current.catalogId, "current-bag"), 1);
+  });
+
   it("holds every line and records stock and student units", async () => {
     const { catalogId, catalogVersion } = testDrop();
     const userId = new mongoose.Types.ObjectId();
@@ -171,7 +187,7 @@ run("shop checkout store on a replica set", () => {
     assert.equal(await counter(catalogId, "info-hoodie"), 24);
 
     // A hold made before the edit still returns its units to the same drop.
-    await cancelHold(models, { holdId: held._id, userId: firstBuyer, nowMs });
+    await cancelHold(models, { catalogId, holdId: held._id, userId: firstBuyer, nowMs });
     assert.equal(await counter(catalogId, "info-hoodie"), 23);
   });
 
@@ -231,7 +247,7 @@ run("shop checkout store on a replica set", () => {
     const nowMs = Date.now();
 
     const hold = await createHold(models, { userId, catalogId, catalogVersion, lines: [line("info-crewneck", 5)], nowMs });
-    await confirmHold(models, { holdId: hold._id, userId, venmoUsername: "jane.doe", phoneNumber: "2065550123", nowMs });
+    await confirmHold(models, { catalogId, holdId: hold._id, userId, venmoUsername: "jane.doe", phoneNumber: "2065550123", nowMs });
     await assertRejected(
       createHold(models, { userId, catalogId, catalogVersion, lines: [line("info-crewneck", 1, "L")], nowMs }),
       409,
@@ -308,6 +324,7 @@ run("shop checkout store on a replica set", () => {
         }),
       ));
       const stored = await Promise.all(completed.map((hold) => getHold(models, {
+        catalogId,
         holdId: hold._id, userId, nowMs,
       })));
       const active = stored.filter((hold) => hold.status === "active");
@@ -320,8 +337,8 @@ run("shop checkout store on a replica set", () => {
       const replacement = await createHold(models, {
         userId, catalogId, catalogVersion, lines: [line(`replacement-${attempt}`)], nowMs,
       });
-      assert.equal((await getHold(models, { holdId: active[0]._id, userId, nowMs })).status, "cancelled");
-      assert.equal((await getHold(models, { holdId: replacement._id, userId, nowMs })).status, "active");
+      assert.equal((await getHold(models, { catalogId, holdId: active[0]._id, userId, nowMs })).status, "cancelled");
+      assert.equal((await getHold(models, { catalogId, holdId: replacement._id, userId, nowMs })).status, "active");
       for (const hold of stored) {
         assert.equal(await counter(catalogId, hold.lines[0].sku), 0);
         assert.equal(await studentUnits(userId, hold.lines[0].sku), 0);
@@ -342,7 +359,7 @@ run("shop checkout store on a replica set", () => {
       nowMs: Date.now(),
     });
 
-    const cancelled = await cancelHold(models, { holdId: hold._id, userId, nowMs: Date.now() });
+    const cancelled = await cancelHold(models, { catalogId, holdId: hold._id, userId, nowMs: Date.now() });
     assert.equal(cancelled.status, "cancelled");
     assert.equal(await counter(catalogId, "info-hoodie"), 0);
     assert.equal(await studentUnits(userId, "info-hoodie"), 0);
@@ -361,6 +378,7 @@ run("shop checkout store on a replica set", () => {
     });
 
     const updated = await removeLineFromHold(models, {
+      catalogId,
       holdId: hold._id,
       userId,
       sku: "info-hoodie",
@@ -383,6 +401,7 @@ run("shop checkout store on a replica set", () => {
     const hold = await createHold(models, { userId, catalogId, catalogVersion, lines: [line("info-hoodie")], nowMs });
 
     const updated = await removeLineFromHold(models, {
+      catalogId,
       holdId: hold._id,
       userId,
       sku: "info-hoodie",
@@ -394,7 +413,7 @@ run("shop checkout store on a replica set", () => {
     assert.equal(await counter(catalogId, "info-hoodie"), 0);
     assert.equal(await studentUnits(userId, "info-hoodie"), 0);
 
-    const stored = await getHold(models, { holdId: hold._id, userId, nowMs });
+    const stored = await getHold(models, { catalogId, holdId: hold._id, userId, nowMs });
     assert.equal(stored.status, "cancelled");
     assert.deepEqual(stored.lines, []);
   });
@@ -413,6 +432,7 @@ run("shop checkout store on a replica set", () => {
     });
 
     const purchase = await confirmHold(models, {
+      catalogId,
       holdId: hold._id,
       userId,
       venmoUsername: "jane.doe",
@@ -451,6 +471,7 @@ run("shop checkout store on a replica set", () => {
 
     await assertRejected(
       confirmHold(models, {
+        catalogId,
         holdId: hold._id,
         userId,
         venmoUsername: "someone.else",
@@ -468,6 +489,7 @@ run("shop checkout store on a replica set", () => {
 
     // The saved username matches regardless of letter case.
     const purchase = await confirmHold(models, {
+      catalogId,
       holdId: hold._id,
       userId,
       venmoUsername: "jane.doe",
@@ -485,6 +507,7 @@ run("shop checkout store on a replica set", () => {
 
     await assertRejected(
       confirmHold(models, {
+        catalogId,
         holdId: hold._id,
         userId,
         venmoUsername: "jane.doe",
@@ -525,8 +548,8 @@ run("shop checkout store on a replica set", () => {
     const nowMs = Date.now();
     const hold = await createHold(models, { userId: owner, catalogId, catalogVersion, lines: [line("info-hoodie")], nowMs });
 
-    await assertRejected(getHold(models, { holdId: hold._id, userId: other, nowMs }), 404, /not found/);
-    await assertRejected(cancelHold(models, { holdId: hold._id, userId: other, nowMs }), 404, /not found/);
+    await assertRejected(getHold(models, { catalogId, holdId: hold._id, userId: other, nowMs }), 404, /not found/);
+    await assertRejected(cancelHold(models, { catalogId, holdId: hold._id, userId: other, nowMs }), 404, /not found/);
 
     assert.equal(await counter(catalogId, "info-hoodie"), 1, "other student's cancel must not release");
   });

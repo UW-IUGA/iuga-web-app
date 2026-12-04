@@ -459,6 +459,7 @@ describe("PATCH /api/v1/shop/holds/:holdId/lines", () => {
       assert.deepEqual(store.calls[0].args, {
         holdId: HOLD_ID,
         userId: USER_ID,
+        catalogId: shopCatalog.catalogId,
         sku: "info-hoodie",
         size: "M",
         nowMs: OPEN_MS,

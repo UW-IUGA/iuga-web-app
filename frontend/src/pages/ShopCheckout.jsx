@@ -3,7 +3,8 @@ Purpose: Venmo checkout page for one held cart. Shows the IUGA Venmo handle, eac
          and a countdown. The student enters a Venmo username, then confirms or cancels.
 Authentication/Authorization Requirements: Logged in. The hold must belong to the signed-in student.
 Expected Request Information: URL parameter holdId. Calls GET, PATCH, and DELETE /api/v1/shop/holds/:holdId
-  and POST /api/v1/shop/holds/:holdId/confirm.
+  and POST /api/v1/shop/holds/:holdId/confirm, which also carries the tracked link the student arrived by
+  and their optional answer to how they heard about the sale.
 Expected Response Information: Hold details, the pending purchase, or a clear notice for expired,
   missing, closed, or failed holds.
 */
@@ -13,6 +14,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuthContext } from "../context/AuthContext";
 import { useShopCart } from "../context/ShopCartContext";
 import { formatCents } from "../utils/shopFormat";
+import { HEARD_FROM_CHOICES, readReferral } from "../utils/shopReferral";
 import venmoQrCode from "../assets/shop/venmo-qr.webp";
 import EmailContactDialog from "../components/EmailContactDialog";
 
@@ -122,6 +124,7 @@ export default function ShopCheckoutPage() {
     // The username saved by an earlier purchase. Checkout must use the same one.
     const [savedVenmoUsername, setSavedVenmoUsername] = useState(null);
     const [phoneNumber, setPhoneNumber] = useState("");
+    const [heardFrom, setHeardFrom] = useState("");
     // A field shows its reason once the student has left it, so the first render is not all red.
     const [touched, setTouched] = useState({ username: false, phone: false });
     const [notice, setNotice] = useState(null);
@@ -210,7 +213,12 @@ export default function ShopCheckoutPage() {
             const response = await fetch(`/api/v1/shop/holds/${encodeURIComponent(holdId)}/confirm`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ venmoUsername: normalizeUsername(venmoUsername), phoneNumber: normalizePhone(phoneNumber) }),
+                body: JSON.stringify({
+                    venmoUsername: normalizeUsername(venmoUsername),
+                    phoneNumber: normalizePhone(phoneNumber),
+                    ...(readReferral() && { referral: readReferral() }),
+                    ...(heardFrom && { heardFrom }),
+                }),
             });
             const body = await readJson(response);
             if (response.ok && body?.purchase) {
@@ -495,6 +503,20 @@ export default function ShopCheckoutPage() {
                             {phoneError}
                         </p>
                     )}
+                    <label htmlFor="shopCheckoutHeardFrom">
+                        How did you hear about this sale? <span className="shopCheckout__optional">(optional)</span>
+                    </label>
+                    <select
+                        id="shopCheckoutHeardFrom"
+                        value={heardFrom}
+                        onChange={(event) => setHeardFrom(event.target.value)}
+                        disabled={isBusy}
+                    >
+                        <option value="">Choose one</option>
+                        {HEARD_FROM_CHOICES.map((choice) => (
+                            <option key={choice.value} value={choice.value}>{choice.label}</option>
+                        ))}
+                    </select>
                     <div className="shopCheckout__actions">
                         <button
                             type="submit"

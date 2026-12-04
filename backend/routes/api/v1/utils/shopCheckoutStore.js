@@ -301,7 +301,7 @@ export async function findSavedVenmoUsername(models, userId, session = null) {
  * @throws ShopHoldError 404 when the hold is not found, 409 when it is not active, has expired,
  *         or the Venmo username differs from the saved one
  */
-export async function confirmHold(models, { holdId, userId, venmoUsername, phoneNumber, nowMs }) {
+export async function confirmHold(models, { holdId, userId, venmoUsername, phoneNumber, referral = null, heardFrom = null, nowMs }) {
   const outcome = await withTransaction(models, async (session) => {
     const checked = await activeHoldOrError(models, session, { holdId, userId, nowMs });
     if (checked.error) {
@@ -328,6 +328,8 @@ export async function confirmHold(models, { holdId, userId, venmoUsername, phone
         totalCents: holdTotalCents(hold.lines),
         status: "pending",
         confirmedAt: new Date(nowMs),
+        referral,
+        heardFrom,
       }],
       { session },
     );

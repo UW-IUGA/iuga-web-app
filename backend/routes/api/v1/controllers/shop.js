@@ -36,6 +36,7 @@ import { requireAuth } from "../utils/auth.js";
 import * as defaultCheckoutStore from "../utils/shopCheckoutStore.js";
 import { ShopHoldError } from "../utils/shopCheckoutStore.js";
 import { createShopReviewRouter } from "./shopReview.js";
+import { normalizeHeardFrom, normalizeReferral } from "../utils/shopOrderSource.js";
 import { checkoutStatusAt, holdTotalCents, normalizePhoneNumber, normalizeVenmoUsername } from "../utils/shopHolds.js";
 
 const OBJECT_ID_PATTERN = /^[a-f0-9]{24}$/i;
@@ -494,7 +495,9 @@ export function createShopRouter({
   Authentication/Authorization Requirements: Logged in; the hold must belong to the signed-in student.
   Expected Request Information:
   - URL parameter holdId
-  - req.body: { venmoUsername: string, phoneNumber: string }
+  - req.body: { venmoUsername: string, phoneNumber: string, referral?: string, heardFrom?: string }
+    (referral is the tracked-link code the shop page was opened with; heardFrom is the buyer's answer to
+    "How did you hear about this sale?". Both are optional, and a malformed value is saved as null.)
   Expected Response Information:
   - 200 { status: "success", purchase: { id, status, venmoUsername, totalCents, confirmedAt } }
   - 400 Missing or invalid Venmo username or phone number
@@ -530,6 +533,8 @@ export function createShopRouter({
         userId: req.session.userId,
         venmoUsername,
         phoneNumber,
+        referral: normalizeReferral(req.body?.referral),
+        heardFrom: normalizeHeardFrom(req.body?.heardFrom),
         nowMs: now(),
       });
       return sendSuccess(res, { purchase: publicPurchase(purchase) });

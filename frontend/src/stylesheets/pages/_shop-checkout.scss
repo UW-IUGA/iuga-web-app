@@ -273,7 +273,8 @@
         font-weight: $font-weight-medium;
     }
 
-    input {
+    input,
+    select {
         padding: $space-3 14px;
         border: 1px solid theme-alpha(brand, 0.4);
         border-radius: $radius-card;
@@ -283,6 +284,15 @@
         &[aria-invalid="true"] {
             border-color: theme(error);
         }
+    }
+
+    select {
+        background: theme(surface);
+    }
+
+    &__optional {
+        color: theme(text-muted);
+        font-weight: $font-weight-regular;
     }
 
     &__error {

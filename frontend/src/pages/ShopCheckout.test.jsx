@@ -227,6 +227,40 @@ describe("ShopCheckoutPage", () => {
         expect(storedCart()).toEqual([]);
     });
 
+    it("sends the tracked link the student arrived by and their answer to how they heard about the sale", async () => {
+        window.sessionStorage.setItem("iuga.shop.referral", "hoodie-drop-a1b2");
+        const confirm = vi.fn(async () => response({
+            status: "success",
+            purchase: {
+                id: "purchase-1",
+                status: "pending",
+                venmoUsername: "jane.doe",
+                totalCents: 3200,
+                confirmedAt: new Date().toISOString(),
+            },
+        }));
+        mockApi({
+            [`GET /api/v1/shop/holds/${holdId}`]: response({ status: "success", hold: hold() }),
+            [`POST /api/v1/shop/holds/${holdId}/confirm`]: confirm,
+        });
+        renderCheckout();
+        await screen.findByRole("button", { name: "Confirm purchase" });
+
+        fireEvent.change(screen.getByLabelText("Venmo username"), { target: { value: "jane.doe" } });
+        fireEvent.change(screen.getByLabelText("Phone number"), { target: { value: "2065550123" } });
+        fireEvent.change(screen.getByLabelText(/How did you hear about this sale/), { target: { value: "instagram" } });
+        fireEvent.click(screen.getByRole("button", { name: "Confirm purchase" }));
+
+        await screen.findByRole("heading", { name: "Your purchase is submitted" });
+        expect(JSON.parse(confirm.mock.calls[0][0].body)).toEqual({
+            venmoUsername: "jane.doe",
+            phoneNumber: "2065550123",
+            referral: "hoodie-drop-a1b2",
+            heardFrom: "instagram",
+        });
+        window.sessionStorage.clear();
+    });
+
     it("shows the server's message after a late confirmation, then shows the expired hold", async () => {
         let status = "active";
         mockApi({

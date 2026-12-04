@@ -1,7 +1,7 @@
 /*
  * Purpose: The site chrome around each route: public pages keep the site navbar and footer, and the
  *          officer admin pages replace them with their own admin bar. Admin pages live under /admin
- *          and stay in their own light palette when the site is dark.
+ *          and follow the site's light or dark theme.
  * Authentication/Authorization Requirements: Auth and site chrome are stubbed; requests are intercepted.
  * Expected Request Information: A starting route.
  * Expected Response Information: Which chrome is rendered.
@@ -132,12 +132,11 @@ it("lets public pages follow the site's dark theme", () => {
   ).toBe(document.documentElement);
 });
 
-it("keeps the admin pages light when the site is dark", () => {
+it("lets the admin pages follow the site's dark theme", () => {
   document.documentElement.dataset.theme = "dark";
   renderAt("/admin/shop/orders");
 
   expect(
-    screen.getByRole("heading", { name: "Orders" }).closest("[data-theme]")
-      .dataset.theme,
-  ).toBe("light");
+    screen.getByRole("heading", { name: "Orders" }).closest("[data-theme]"),
+  ).toBe(document.documentElement);
 });

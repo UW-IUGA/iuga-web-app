@@ -1,25 +1,162 @@
+@use "sass:map";
 @use "variables" as *;
 
-// Officer tools intentionally use their own neutral palette and system typography.
-$admin-page: #f6f8fa;
-$admin-surface: $color-white;
-$admin-hover: #f6f8fa;
-$admin-border: #e3e8ee;
-$admin-border-strong: #c9d1da;
-$admin-text: #1a1f36;
-$admin-muted: #5b6577;
-$admin-accent: #0a66d6;
-$admin-accent-hover: #0852ad;
-$admin-accent-soft: #e8f1fd;
-$admin-accent-tint: #f5f9ff;
-$admin-danger: #b42318;
-$admin-due: #9a3412;
-$admin-due-soft: #fff7ed;
-$admin-due-border: #fdba74;
-$admin-radius: 6px;
-$admin-shadow: 0 1px 2px rgba(26, 31, 54, 0.06);
-$admin-shadow-raised: 0 12px 32px rgba(26, 31, 54, 0.18);
+// Officer tools are a working tool, not a page of the public site: neutral graphite surfaces, near-black
+// primary buttons, and colour reserved for status (green paid, amber needs action, red removes). IUGA purple
+// marks only the keyboard focus ring. Each colour is a custom property
+// (base/theme sets them per theme), so a partial uses `$admin-accent` and gets the colour for whichever
+// theme is on screen.
+
+$admin-light: (
+    page: #fafafa,
+    surface: $color-white,
+    hover: #f4f4f5,
+    border: #e4e4e7,
+    border-strong: #d4d4d8,
+    heading: #18181b,
+    text: #18181b,
+    muted: #71717a,
+    // The primary action colour: filled buttons, links, the selected tab.
+    accent: #18181b,
+    accent-hover: #3f3f46,
+    accent-soft: #f4f4f5,
+    accent-tint: #fafafa,
+    on-accent: $color-white,
+    // The "IUGA Admin" name, and IUGA purple for the focus ring.
+    brand: #18181b,
+    focus: $color-primary,
+    accent-ring: rgba($color-primary, 0.25),
+    danger: #b42318,
+    danger-hover: #93190f,
+    on-danger: $color-white,
+    danger-soft: #fef2f2,
+    danger-border: #fecaca,
+    danger-text: #7f1d1d,
+    due: #9a3412,
+    due-soft: #fff7ed,
+    due-border: #fdba74,
+    received: #15803d,
+    success-soft: #f0fdf4,
+    success-border: #bbf7d0,
+    success-text: #14532d,
+    inverse: #18181b,
+    on-inverse: $color-white,
+    scrim: rgba(#09090b, 0.4),
+    shadow: 0 1px 2px rgba(#09090b, 0.05),
+    shadow-raised: 0 12px 32px rgba(#09090b, 0.16),
+    badge-pending-bg: #fef3c7,
+    badge-pending-dot: #d97706,
+    badge-paid-bg: #dcfce7,
+    badge-paid-dot: #16a34a,
+    badge-not_paid-bg: #f4f4f5,
+    badge-not_paid-dot: #71717a,
+    badge-refunded-bg: #f4f4f5,
+    badge-refunded-dot: #a1a1aa,
+);
+
+$admin-dark: (
+    page: #09090b,
+    surface: #18181b,
+    hover: #27272a,
+    border: #27272a,
+    border-strong: #3f3f46,
+    heading: #fafafa,
+    text: #fafafa,
+    muted: #a1a1aa,
+    accent: #fafafa,
+    accent-hover: #e4e4e7,
+    accent-soft: #27272a,
+    accent-tint: #1f1f23,
+    on-accent: #18181b,
+    brand: #fafafa,
+    focus: #c4b1f6,
+    accent-ring: rgba(#c4b1f6, 0.35),
+    danger: #f87171,
+    danger-hover: #fca5a5,
+    on-danger: #18181b,
+    danger-soft: #3b1d1d,
+    danger-border: #7f1d1d,
+    danger-text: #fca5a5,
+    due: #fdba74,
+    due-soft: #2f2117,
+    due-border: #7c4a1e,
+    received: #4ade80,
+    success-soft: #16261b,
+    success-border: #1f5130,
+    success-text: #bbf7d0,
+    inverse: #fafafa,
+    on-inverse: #18181b,
+    scrim: rgba($color-black, 0.6),
+    shadow: 0 1px 2px rgba($color-black, 0.4),
+    shadow-raised: 0 12px 32px rgba($color-black, 0.6),
+    badge-pending-bg: #3a2e12,
+    badge-pending-dot: #fbbf24,
+    badge-paid-bg: #16261b,
+    badge-paid-dot: #4ade80,
+    badge-not_paid-bg: #27272a,
+    badge-not_paid-dot: #a1a1aa,
+    badge-refunded-bg: #27272a,
+    badge-refunded-dot: #71717a,
+);
+
+@if map.keys($admin-light) != map.keys($admin-dark) {
+    @error "abstracts/admin: the light and dark admin palettes must define the same roles, in the same order.";
+}
+
+@mixin admin-properties($palette) {
+    @each $role, $value in $palette {
+        --admin-#{$role}: #{$value};
+    }
+}
+
+@function -admin($role) {
+    @if not map.has-key($admin-light, $role) {
+        @error "abstracts/admin: no admin colour `#{$role}`.";
+    }
+    @return var(--admin-#{$role});
+}
+
+$admin-page: -admin(page);
+$admin-surface: -admin(surface);
+$admin-hover: -admin(hover);
+$admin-border: -admin(border);
+$admin-border-strong: -admin(border-strong);
+$admin-heading: -admin(heading);
+$admin-text: -admin(text);
+$admin-muted: -admin(muted);
+$admin-accent: -admin(accent);
+$admin-accent-hover: -admin(accent-hover);
+$admin-accent-soft: -admin(accent-soft);
+$admin-accent-tint: -admin(accent-tint);
+$admin-accent-ring: -admin(accent-ring);
+$admin-on-accent: -admin(on-accent);
+$admin-brand: -admin(brand);
+$admin-focus: -admin(focus);
+$admin-danger: -admin(danger);
+$admin-danger-hover: -admin(danger-hover);
+$admin-on-danger: -admin(on-danger);
+$admin-danger-soft: -admin(danger-soft);
+$admin-danger-border: -admin(danger-border);
+$admin-danger-text: -admin(danger-text);
+$admin-due: -admin(due);
+$admin-due-soft: -admin(due-soft);
+$admin-due-border: -admin(due-border);
+$admin-received: -admin(received);
+$admin-success-soft: -admin(success-soft);
+$admin-success-border: -admin(success-border);
+$admin-success-text: -admin(success-text);
+$admin-inverse: -admin(inverse);
+$admin-on-inverse: -admin(on-inverse);
+$admin-scrim: -admin(scrim);
+$admin-shadow: -admin(shadow);
+$admin-shadow-raised: -admin(shadow-raised);
+
+$admin-radius: 8px;
+$admin-radius-small: 6px;
+// The device's own interface font (SF Pro, Segoe UI, Roboto), with Inter first where it is installed.
+// Nothing to download, and tabular figures line up amounts.
 $admin-font:
+    "Inter",
     system-ui,
     -apple-system,
     "Segoe UI",
@@ -27,34 +164,55 @@ $admin-font:
     "Helvetica Neue",
     arial,
     sans-serif;
-$admin-received: #15803d;
 
-// Shared frame aligns the admin bar with each page's main column.
+// One type scale for every admin page. Counter mode (pickup) steps up a size for reading at arm's length.
+$admin-font-size-title: 1.75rem;
+$admin-font-size-heading: 1.125rem;
+$admin-font-size-body: 0.875rem;
+$admin-font-size-small: 0.8125rem;
+$admin-font-size-counter: 1rem;
+$admin-font-size-counter-name: 1.375rem;
+
+// Control heights. Buttons, inputs, and segmented controls share them so a row of controls lines up.
+// Default for the back office; small inside dense table rows; touch for counter mode's main action.
+$admin-control: 36px;
+$admin-control-small: 28px;
+$admin-control-touch: 48px;
+$admin-button-font-size: $admin-font-size-body;
+$admin-button-font-weight: 600;
+
+// Shared frame aligns the admin bar with each page's main column. The bar matches the public site's navbar
+// height (layout/_navigation-base and _navigation-mobile), so moving between the site and admin feels level.
+$admin-bar-height: 70px;
+$admin-bar-height-compact: 66px;
 $admin-content-width: 1280px;
 $admin-gutter: $space-6;
 $admin-gutter-phone: $space-4;
 
-// Payment status badge tint and dot colors; follow-up is not a payment state.
+$admin-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+$admin-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+// Payment status badge tint and dot colours; follow-up is not a payment state.
 $admin-badges: (
     pending: (
-        #fef3c7,
-        #d97706,
+        -admin(badge-pending-bg),
+        -admin(badge-pending-dot),
     ),
     paid: (
-        #dcfce7,
-        #16a34a,
+        -admin(badge-paid-bg),
+        -admin(badge-paid-dot),
     ),
     not_paid: (
-        #f1f5f9,
-        #64748b,
+        -admin(badge-not_paid-bg),
+        -admin(badge-not_paid-dot),
     ),
     refunded: (
-        #f1f5f9,
-        #94a3b8,
+        -admin(badge-refunded-bg),
+        -admin(badge-refunded-dot),
     ),
 );
 
 @mixin admin-focus {
-    outline: 2px solid $admin-accent;
+    outline: 2px solid $admin-focus;
     outline-offset: 2px;
 }

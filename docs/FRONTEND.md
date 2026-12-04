@@ -114,7 +114,7 @@ changing its value.
   Preserve inclusive (`<=`, `>=`) versus exclusive (`<`, `>`) boundaries.
 - Reuse named color and typography tokens when they represent the intended
   role. Distinct roles should not be merged merely because their values match.
-- Admin pages intentionally use a separate neutral palette and system font.
+- Admin pages intentionally use a separate neutral palette, in light and dark, and the system font.
   Their shared tokens and focus mixin live in `abstracts/_admin.scss`, loaded
   explicitly by the admin bar, Orders, and Pickup modules rather than inherited
   from another page's import order.
@@ -380,8 +380,8 @@ palette for `#1a1a1a` pages, `#272727` surfaces, and white headings.
   (photo captions, the brand gradient) stay plain `$color-*` tokens.
   `stylesheets/theme.test.js` fails on an unknown role, a role missing from one
   theme, or a `theme()` call Sass left unresolved.
-- **Exceptions.** The officer pages (`/admin/*`) stay light: `App.jsx` sets
-  `data-theme="light"` on their root. Photos keep their own colours; the black
+- **Exceptions.** The officer pages (`/admin/*`) follow the site theme with their own light and dark
+  palettes (`abstracts/_admin.scss`, written as `--admin-*` properties by `base/_theme.scss`). Photos keep their own colours; the black
   logo and footer icons turn white through `--artwork-filter`. The events
   calendar keeps its own palette tokens (`docs/EVENTS.md`).
 

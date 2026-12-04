@@ -38,14 +38,12 @@ const ADMIN_PAGES = {
 function App() {
     const { signIn, signOut, can, authLoading, permissionsLoading } = useAuthContext();
     const { pathname } = useLocation();
-    // Admin pages bring their own admin bar instead of the public site navbar and footer,
-    // and keep their own light palette whatever the site theme (base/theme).
+    // Admin pages bring their own admin bar instead of the public site navbar and footer.
     const showSiteChrome = !isAdminPath(pathname);
     const { theme } = useTheme();
-    const pageTheme = showSiteChrome ? theme : "light";
 
     return (
-        <div id="rootContainer" data-theme={showSiteChrome ? undefined : "light"}>
+        <div id="rootContainer">
             <ScrollToTop />
             <ToastContainer
                 position="bottom-center"
@@ -57,7 +55,7 @@ function App() {
                 pauseOnFocusLoss
                 draggable
                 pauseOnHover
-                theme={pageTheme}
+                theme={theme}
                 transition={Bounce}
             />
             {showSiteChrome && <Navbar signIn={signIn} signOut={signOut} />}

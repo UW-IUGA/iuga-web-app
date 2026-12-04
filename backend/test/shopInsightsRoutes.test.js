@@ -1,0 +1,139 @@
+import assert from "node:assert/strict";
+import { after, before, describe, it } from "node:test";
+import { createShopRouter } from "../routes/api/v1/controllers/shop.js";
+import { shopCatalog } from "../routes/api/v1/utils/shopCatalog.js";
+import { ShopInsightsError } from "../routes/api/v1/utils/shopInsights.js";
+import { makeTestApi, roleAssignmentsGranting } from "./testApi.js";
+
+const OFFICER_ID = "64b0000000000000000000aa";
+const POST_ID = "64b0000000000000000000cc";
+const NOW_MS = Date.parse("2030-03-10T19:00:00Z");
+const officer = { isAuthenticated: true, userId: OFFICER_ID };
+
+function fakeInsightsStore(results = {}) {
+  const calls = [];
+  const merged = {
+    getInsights: { days: 30, windowDays: 3, daily: [], totals: { orders: 0, units: 0 }, heardFrom: {}, referrals: [], posts: [] },
+    createPost: {
+      _id: POST_ID,
+      postedAt: new Date("2030-03-08T19:00:00Z"),
+      kind: "reel",
+      title: "Hoodie drop",
+      url: "https://www.instagram.com/reel/abc/",
+      refCode: "hoodie-drop-a1b2",
+      createdBy: OFFICER_ID,
+    },
+    deletePost: undefined,
+    ...results,
+  };
+  const method = (name) => async (_models, args) => {
+    calls.push({ name, args });
+    if (merged[name] instanceof Error) throw merged[name];
+    return merged[name];
+  };
+  return { calls, getInsights: method("getInsights"), createPost: method("createPost"), deletePost: method("deletePost") };
+}
+
+async function setup({ store = fakeInsightsStore(), permissions = ["shop.purchases.review"] } = {}) {
+  const api = await makeTestApi({
+    router: createShopRouter({ catalog: shopCatalog, now: () => NOW_MS, insightsStore: store }),
+    mountPath: "/api/v1/shop",
+    models: { RoleAssignments: roleAssignmentsGranting(permissions) },
+    session: officer,
+  });
+  return { api, store };
+}
+
+describe("shop insights routes", () => {
+  let api;
+  let store;
+
+  before(async () => {
+    ({ api, store } = await setup());
+  });
+
+  after(async () => {
+    await api.close();
+  });
+
+  it("reads 30 days by default and accepts only the offered ranges, privately", async () => {
+    const response = await api.request("GET", "/api/v1/shop/insights");
+    assert.equal(response.status, 200);
+    assert.equal(response.headers["cache-control"], "private, no-store");
+    assert.deepEqual(store.calls.at(-1), { name: "getInsights", args: { days: 30, nowMs: NOW_MS } });
+
+    assert.equal((await api.request("GET", "/api/v1/shop/insights?days=90")).status, 200);
+    assert.equal(store.calls.at(-1).args.days, 90);
+    const before = store.calls.length;
+    assert.equal((await api.request("GET", "/api/v1/shop/insights?days=7")).status, 400);
+    assert.equal(store.calls.length, before);
+  });
+
+  it("logs a post with its officer and returns its tracked-link code", async () => {
+    const response = await api.request("POST", "/api/v1/shop/insights/posts", {
+      postedAt: "2030-03-08T19:00:00.000Z",
+      kind: "reel",
+      title: "  Hoodie drop ",
+      url: "https://www.instagram.com/reel/abc/",
+    });
+    assert.equal(response.status, 201);
+    assert.deepEqual(response.body.post, {
+      id: POST_ID,
+      postedAt: "2030-03-08T19:00:00.000Z",
+      kind: "reel",
+      title: "Hoodie drop",
+      url: "https://www.instagram.com/reel/abc/",
+      refCode: "hoodie-drop-a1b2",
+    });
+    assert.deepEqual(store.calls.at(-1).args, {
+      postedAt: new Date("2030-03-08T19:00:00.000Z"),
+      kind: "reel",
+      title: "Hoodie drop",
+      url: "https://www.instagram.com/reel/abc/",
+      createdBy: OFFICER_ID,
+    });
+  });
+
+  it("refuses an incomplete or unsafe post without saving it", async () => {
+    const good = { postedAt: "2030-03-08T19:00:00.000Z", kind: "reel", title: "Drop" };
+    const cases = [
+      [{ ...good, postedAt: "soon" }, "Enter when the post went up."],
+      [{ ...good, postedAt: "2030-03-20T19:00:00.000Z" }, "A post can't be more than a day in the future."],
+      [{ ...good, kind: "tiktok" }, "Choose reel, post, story, or other."],
+      [{ ...good, title: "   " }, "Give the post a name of 1 to 80 characters."],
+      [{ ...good, url: "javascript:alert(1)" }, "Enter the post's link starting with https://, or leave it blank."],
+    ];
+    const before = store.calls.length;
+    for (const [body, message] of cases) {
+      const response = await api.request("POST", "/api/v1/shop/insights/posts", body);
+      assert.equal(response.status, 400);
+      assert.equal(response.body.message, message);
+    }
+    assert.equal(store.calls.length, before);
+  });
+
+  it("deletes a post, and says when it is gone", async () => {
+    assert.equal((await api.request("DELETE", `/api/v1/shop/insights/posts/${POST_ID}`)).status, 200);
+    assert.deepEqual(store.calls.at(-1), { name: "deletePost", args: { postId: POST_ID } });
+    assert.equal((await api.request("DELETE", "/api/v1/shop/insights/posts/not-an-id")).status, 404);
+
+    const missing = await setup({ store: fakeInsightsStore({ deletePost: new ShopInsightsError(404, "Post not found.") }) });
+    try {
+      const response = await missing.api.request("DELETE", `/api/v1/shop/insights/posts/${POST_ID}`);
+      assert.equal(response.status, 404);
+      assert.equal(response.body.message, "Post not found.");
+    } finally {
+      await missing.api.close();
+    }
+  });
+
+  it("is closed to officers without order review access", async () => {
+    const other = await setup({ permissions: ["events.finance.manage"] });
+    try {
+      assert.equal((await other.api.request("GET", "/api/v1/shop/insights")).status, 403);
+      assert.equal(other.store.calls.length, 0);
+    } finally {
+      await other.api.close();
+    }
+  });
+});

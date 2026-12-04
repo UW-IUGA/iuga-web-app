@@ -1,0 +1,139 @@
+/*
+Purpose: Let officers see whether a social post moved shop sales: orders per day with the posts they logged,
+         and for each post the orders before and after it and through its tracked link.
+
+Authentication/Authorization Requirements:
+- Every route: the shop.purchases.review permission, checked on every request
+
+Expected Request Information:
+- GET /insights: query { days? } (14, 30, or 90; default 30)
+- POST /insights/posts: body { postedAt, kind, title, url? }
+  (postedAt is an ISO date no more than a day ahead; kind is reel, post, story, or other; title is up to 80
+  characters; url is an optional http(s) link to the post, up to 300 characters)
+- DELETE /insights/posts/:postId
+
+Expected Response Information:
+- GET /insights: 200 { status: "success", insights: { days, windowDays, daily: [{ date, orders, units }],
+  totals: { orders, units }, times: [{ day, minute, units, items: [{ name, size, quantity }], referral, heardFrom }], heardFrom: { instagram, discord, friend, class, email, other, unanswered },
+  referrals: [{ code, orders }], posts: [{ id, postedAt, day, minute, kind, title, url, refCode, before, after,
+  windowOpen, viaLink }] } } (dropped orders are not counted; minute is minutes since Pacific midnight)
+- POST /insights/posts: 201 { status: "success", post: { id, postedAt, kind, title, url, refCode } }
+- DELETE /insights/posts/:postId: 200 { status: "success" }
+  - 400 Invalid input
+  - 401 Not authenticated
+  - 403 Not authorized
+  - 404 Post not found
+  - 409 No unique tracked-link code could be made
+  - 500 Database failure
+Every response is private and not cached.
+*/
+
+import express from "express";
+import { sendError } from "../helpers/sendError.js";
+import { sendSuccess } from "../helpers/sendSuccess.js";
+import { requirePermission } from "../utils/auth.js";
+import * as defaultInsightsStore from "../utils/shopInsights.js";
+import {
+  DAY_MS,
+  DEFAULT_RANGE_DAYS,
+  MAX_POST_TITLE,
+  MAX_POST_URL,
+  POST_KINDS,
+  RANGE_DAYS,
+  ShopInsightsError,
+} from "../utils/shopInsights.js";
+
+const OBJECT_ID_PATTERN = /^[a-f0-9]{24}$/i;
+
+function publicPost(post) {
+  return {
+    id: String(post._id),
+    postedAt: new Date(post.postedAt).toISOString(),
+    kind: post.kind,
+    title: post.title,
+    url: post.url ?? null,
+    refCode: post.refCode,
+  };
+}
+
+function readPost(body, nowMs) {
+  const postedMs = typeof body?.postedAt === "string" ? Date.parse(body.postedAt) : NaN;
+  if (Number.isNaN(postedMs)) return { error: "Enter when the post went up." };
+  if (postedMs > nowMs + DAY_MS) return { error: "A post can't be more than a day in the future." };
+  if (!POST_KINDS.includes(body.kind)) return { error: "Choose reel, post, story, or other." };
+  const title = typeof body.title === "string" ? body.title.trim() : "";
+  if (!title || title.length > MAX_POST_TITLE) {
+    return { error: `Give the post a name of 1 to ${MAX_POST_TITLE} characters.` };
+  }
+  let url = null;
+  if (body.url != null && body.url !== "") {
+    let parsed = null;
+    try {
+      parsed = typeof body.url === "string" && body.url.length <= MAX_POST_URL ? new URL(body.url) : null;
+    } catch {
+      parsed = null;
+    }
+    if (!parsed || !["http:", "https:"].includes(parsed.protocol)) {
+      return { error: "Enter the post's link starting with https://, or leave it blank." };
+    }
+    url = parsed.toString();
+  }
+  return { fields: { postedAt: new Date(postedMs), kind: body.kind, title, url } };
+}
+
+function sendInsightsFailure(res, error) {
+  if (error instanceof ShopInsightsError) return sendError(res, error.status, error.message);
+  console.error(error);
+  return sendError(res, 500);
+}
+
+/**
+ * @behavior Router for the shop insights routes, mounted under /shop.
+ * @param options.insightsStore — insights functions; defaults to the MongoDB-backed store
+ * @param options.now — clock function returning the current time in milliseconds
+ */
+export function createShopInsightsRouter({ insightsStore = defaultInsightsStore, now = Date.now } = {}) {
+  const router = express.Router();
+  const requireReviewer = requirePermission("shop.purchases.review");
+
+  router.use("/insights", (req, res, next) => {
+    res.set("Cache-Control", "private, no-store");
+    next();
+  });
+
+  router.get("/insights", requireReviewer, async (req, res) => {
+    const days = req.query.days === undefined ? DEFAULT_RANGE_DAYS : Number(req.query.days);
+    if (!RANGE_DAYS.includes(days)) {
+      return sendError(res, 400, `days must be one of ${RANGE_DAYS.join(", ")}.`);
+    }
+    try {
+      const insights = await insightsStore.getInsights(req.models, { days, nowMs: now() });
+      return sendSuccess(res, { insights });
+    } catch (failure) {
+      return sendInsightsFailure(res, failure);
+    }
+  });
+
+  router.post("/insights/posts", requireReviewer, async (req, res) => {
+    const { fields, error } = readPost(req.body, now());
+    if (error) return sendError(res, 400, error);
+    try {
+      const post = await insightsStore.createPost(req.models, { ...fields, createdBy: req.session.userId });
+      return res.status(201).json({ status: "success", post: publicPost(post) });
+    } catch (failure) {
+      return sendInsightsFailure(res, failure);
+    }
+  });
+
+  router.delete("/insights/posts/:postId", requireReviewer, async (req, res) => {
+    if (!OBJECT_ID_PATTERN.test(req.params.postId)) return sendError(res, 404, "Post not found.");
+    try {
+      await insightsStore.deletePost(req.models, { postId: req.params.postId });
+      return sendSuccess(res, {});
+    } catch (failure) {
+      return sendInsightsFailure(res, failure);
+    }
+  });
+
+  return router;
+}

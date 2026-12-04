@@ -8,6 +8,7 @@ Authentication/Authorization Requirements:
 - POST /checkout, GET /checkout/:sessionId: Logged in (authenticated session required)
 - /holds routes (manual Venmo checkout): Logged in; every route returns 503 unless manualCheckoutExposed is true
 - /purchases routes (officer order review): see shopReview.js; available whether or not checkout is exposed
+- /insights routes (orders per day beside logged social posts): see shopInsights.js
 
 Expected Request Information:
 - GET /catalog: None
@@ -36,6 +37,7 @@ import { requireAuth } from "../utils/auth.js";
 import * as defaultCheckoutStore from "../utils/shopCheckoutStore.js";
 import { ShopHoldError } from "../utils/shopCheckoutStore.js";
 import { createShopReviewRouter } from "./shopReview.js";
+import { createShopInsightsRouter } from "./shopInsights.js";
 import { normalizeHeardFrom, normalizeReferral } from "../utils/shopOrderSource.js";
 import { checkoutStatusAt, holdTotalCents, normalizePhoneNumber, normalizeVenmoUsername } from "../utils/shopHolds.js";
 
@@ -87,6 +89,7 @@ function sendHoldFailure(res, error) {
  * @param options.manualCheckoutExposed — when false (default), every /holds route returns 503 before any database call
  * @param options.checkoutStore — checkout persistence functions (holds, limits, saved Venmo username); defaults to the MongoDB-backed store
  * @param options.reviewStore — officer order review functions; defaults to the MongoDB-backed store
+ * @param options.insightsStore — shop insights functions; defaults to the MongoDB-backed store
  * @returns Express router instance
  */
 export function createShopRouter({
@@ -98,11 +101,13 @@ export function createShopRouter({
   manualCheckoutExposed = false,
   checkoutStore = defaultCheckoutStore,
   reviewStore,
+  insightsStore,
 }) {
   const router = express.Router();
 
   // Accepted orders stay reviewable when new checkout is paused or not exposed.
   router.use(createShopReviewRouter({ reviewStore, now }));
+  router.use(createShopInsightsRouter({ insightsStore, now }));
 
   /*
   Purpose: Retrieve the public merchandise drop catalog and current sale window state.

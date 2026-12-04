@@ -8,7 +8,7 @@ import rolesRouter from "./controllers/roles.js";
 import eventRequestsRouter from "./controllers/eventRequests.js";
 import recruitmentRouter from "./controllers/recruitment.js";
 import { createShopRouter } from "./controllers/shop.js";
-import { shopCatalog } from "./utils/shopCatalog.js";
+import { loadFundraiserCatalog } from "./utils/shopCatalog.js";
 import { createStripeClient } from "./utils/stripeClient.js";
 
 router.use("/user", usersRouter);
@@ -21,7 +21,7 @@ router.use(
   "/shop",
   createShopRouter({
     stripe: createStripeClient(),
-    catalog: shopCatalog,
+    catalog: loadFundraiserCatalog(),
     returnBaseUrl: process.env.SHOP_RETURN_BASE_URL,
     // Keep off in production until the production database is a replica set and its
     // replica-set tests pass. Holds use transactions, so enable this only where one is running.

@@ -1,5 +1,7 @@
 import finalsTierOne from "../shop/finals-care-bag-tier-1.webp";
 import finalsTierTwo from "../shop/finals-care-bag-tier-2.webp";
+import finalsTierOneThumb from "../shop/finals-care-bag-tier-1-thumb.webp";
+import finalsTierTwoThumb from "../shop/finals-care-bag-tier-2-thumb.webp";
 import infoHoodie from "../shop/info-hoodie.png";
 import infoCrewneck from "../shop/info-crewneck.png";
 import infoBaseballTee from "../shop/info-baseball-tee.png";
@@ -34,13 +36,13 @@ export const shopProducts = [
     },
 ];
 
-
 // Presentation data only. Checkout always uses the server's catalog and price.
 export const finalsCareBags = [
     {
         sku: "finals-care-bag-tier-1",
         name: "Finals Care Bag (Tier 1)",
         image: finalsTierOne,
+        cartThumbnail: finalsTierOneThumb,
         previewPriceCents: 600,
         contents: "Celsius, ramen, two tea bags, chips, and a pop-it keychain.",
     },
@@ -48,6 +50,7 @@ export const finalsCareBags = [
         sku: "finals-care-bag-tier-2",
         name: "Finals Care Bag (Tier 2)",
         image: finalsTierTwo,
+        cartThumbnail: finalsTierTwoThumb,
         previewPriceCents: 1100,
         contents: "Celsius, two ramen packs, two tea bags, two bags of chips, a pop-it keychain, a squishy cube, a Rice Krispies treat, and an eye mask.",
     },

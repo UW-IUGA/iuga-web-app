@@ -94,3 +94,16 @@ test("keeps the art and contents visible when the catalog fails and reloads live
     fireEvent.click(screen.getByRole("button", { name: "Reload" }));
     expect(await screen.findAllByRole("button", { name: "Add to cart" })).toHaveLength(2);
 });
+
+test("the cart uses a dedicated thumbnail for each bag rather than the wide promo art", async () => {
+    renderShop();
+    const one = within(await cardFor("Finals Care Bag (Tier 1)"));
+    await fireEvent.click(await one.findByRole("button", { name: "Add to cart" }));
+    const dialog = await screen.findByRole("dialog", { name: "Your cart (1)" });
+    const thumbnail = dialog.querySelector("img");
+    expect(thumbnail).toHaveAttribute("src", expect.stringContaining("finals-care-bag-tier-1-thumb.webp"));
+    expect(thumbnail).toHaveAttribute("width", "64");
+    expect(thumbnail).not.toHaveAttribute("loading", "lazy");
+    expect(within(dialog).getAllByRole("button", { name: /Remove Finals Care Bag/ })).toHaveLength(1);
+    expect(within(dialog).getByText("$6.00", { selector: ".shopCartDropdown__subtotal strong" })).toBeVisible();
+});

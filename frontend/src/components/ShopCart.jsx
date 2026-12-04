@@ -12,7 +12,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCartShopping, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import { finalsCareBags, shopProducts } from "../assets/data/ShopData";
 import { cartTotal, isSkuAtLimit, limitForSku, MAX_QUANTITY } from "../utils/shopCart";
-import { formatCents, formatDate } from "../utils/shopFormat";
+import { formatCents, formatDateTime } from "../utils/shopFormat";
 
 /**
  * @behavior Editable quantity control: step with −/+ buttons, or type 1–100 directly.
@@ -167,8 +167,7 @@ export function ShopCartDropdown({
     const productBySku = new Map([...finalsCareBags, ...shopProducts].map((product) => [product.sku, product]));
     const catalogItemBySku = new Map(catalogItems.map((item) => [item.sku, item]));
     const isEmpty = cart.length === 0;
-  // The just-added line floats to the top so it is the first thing seen;
-  // everything else keeps its order. Similar to a stack visually.
+    // Show the latest item first without reordering the other items.
     const isJustAdded = (line) => !!lastAdded && line.sku === lastAdded.sku && line.size === lastAdded.size;
     const orderedCart = [...cart].sort(
         (a, b) => Number(isJustAdded(b)) - Number(isJustAdded(a))
@@ -230,13 +229,14 @@ export function ShopCartDropdown({
                                 const catalogItem = catalogItemBySku.get(line.sku);
                                 const product = productBySku.get(line.sku);
                                 const name = catalogItem?.name || product?.name || line.sku;
+                                const thumbnail = product?.cartThumbnail ?? product?.image;
                                 const lineTotal = catalogItem ? catalogItem.unitPriceCents * line.quantity : null;
                                 const limit = limitForSku(catalog, line.sku);
                                 const atLimit = isSkuAtLimit(cart, line.sku, limit);
                                 return (
                                     <li key={`${line.sku}-${line.size}`} className={`shopCartDropdown__line${isJustAdded(line) ? " shopCartDropdown__line--justAdded" : ""}`}>
-                                        {product?.image && (
-                                            <img className="shopCartDropdown__lineImage" src={product.image} alt="" loading="lazy" decoding="async" />
+                                        {thumbnail && (
+                                            <img className="shopCartDropdown__lineImage" src={thumbnail} alt="" width="64" height="64" decoding="async" />
                                         )}
                                         <div className="shopCartDropdown__lineInfo">
                                             <p className="shopCartDropdown__lineName">{name}</p>
@@ -261,14 +261,16 @@ export function ShopCartDropdown({
                                             {lineTotal !== null && (
                                                 <p className="shopCartDropdown__linePrice">{formatCents(lineTotal)}</p>
                                             )}
-                                            <button
-                                                type="button"
-                                                className="shopCartDropdown__removeText"
-                                                aria-label={`Remove ${name} from cart`}
-                                                onClick={() => onRemove?.(line.sku, line.size)}
-                                            >
-                                                Remove
-                                            </button>
+                                            {line.quantity > 1 && (
+                                                <button
+                                                    type="button"
+                                                    className="shopCartDropdown__removeText"
+                                                    aria-label={`Remove ${name} from cart`}
+                                                    onClick={() => onRemove?.(line.sku, line.size)}
+                                                >
+                                                    Remove
+                                                </button>
+                                            )}
                                         </div>
                                     </li>
                                 );
@@ -276,7 +278,8 @@ export function ShopCartDropdown({
                         </ul>
                         {catalog && (
                             <p className="shopCartDropdown__subtotal">
-                                Subtotal: {formatCents(cartTotal(cart, catalog))}
+                                <span>Subtotal</span>
+                                <strong>{formatCents(cartTotal(cart, catalog))}</strong>
                             </p>
                         )}
                         {!catalog && (
@@ -286,7 +289,7 @@ export function ShopCartDropdown({
                         )}
                         {catalog?.saleState === "scheduled" && (
                             <p className="shopCartDropdown__notice" role="status">
-                                Fall merch goes on sale {formatDate(catalog.opensAt)}.
+                                Orders open {formatDateTime(catalog.opensAt)} PT.
                             </p>
                         )}
                         {catalog?.saleState === "closed" && (

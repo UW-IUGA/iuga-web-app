@@ -27,6 +27,7 @@ import {
 import { useAuthContext } from "../context/AuthContext";
 import EmailContactDialog from "../components/EmailContactDialog";
 import AdminBar from "../components/AdminBar";
+import { Modal, ModalButtons } from "../components/AdminModal";
 import { usePopover } from "../hooks/usePopover";
 import { useModalDialog } from "../hooks/useModalDialog";
 import { formatCents, formatDateTime } from "../utils/shopFormat";
@@ -624,140 +625,6 @@ function ReasonConfirm({ close, danger = false, confirmLabel, onConfirm }) {
         </button>
       </div>
     </>
-  );
-}
-
-/*
- * @behavior A small confirmation dialog. The element marked data-autofocus takes focus when it opens;
- *           every way of closing it calls onClose.
- */
-function Modal({ open, title, onClose, children }) {
-  const { dialogProps, close } = useModalDialog(open, onClose);
-  const titleId = useId();
-
-  useEffect(() => {
-    if (open)
-      dialogProps.ref.current?.querySelector("[data-autofocus]")?.focus();
-  }, [open, dialogProps.ref]);
-
-  return (
-    <dialog
-      className="shopAdmin__modal"
-      aria-labelledby={titleId}
-      {...dialogProps}
-    >
-      {open && (
-        <>
-          <h2 id={titleId} className="shopAdmin__modalTitle">
-            {title}
-          </h2>
-          {children(close)}
-        </>
-      )}
-    </dialog>
-  );
-}
-
-function ModalButtons({ close, confirmLabel, danger = false, onConfirm }) {
-  return (
-    <div className="shopAdmin__modalButtons">
-      <button
-        type="button"
-        className="shopAdmin__button"
-        data-autofocus
-        onClick={close}
-      >
-        Cancel
-      </button>
-      <button
-        type="button"
-        className={
-          danger
-            ? "shopAdmin__button shopAdmin__button--danger"
-            : "shopAdmin__button shopAdmin__button--primary"
-        }
-        onClick={() => {
-          close();
-          onConfirm();
-        }}
-      >
-        {confirmLabel}
-      </button>
-    </div>
-  );
-}
-
-/*
- * @behavior Records the total amount the officer saw arrive in Venmo, previewing what will remain.
- *           An amount that covers the order marks it paid on the server, and the dialog says so first.
- */
-function AmountForm({ order, close, onSave }) {
-  const current = order.amountReceivedCents;
-  const [text, setText] = useState(
-    current == null ? "" : (current / 100).toFixed(2),
-  );
-  const [error, setError] = useState("");
-  const inputId = useId();
-  const cents = parseDollars(text);
-  const covers = cents !== null && cents >= order.totalCents;
-
-  const submit = (event) => {
-    event.preventDefault();
-    if (cents === null) {
-      setError(AMOUNT_HINT);
-      return;
-    }
-    close();
-    onSave(cents);
-  };
-
-  return (
-    <form className="shopAdmin__amountForm" onSubmit={submit} noValidate>
-      <p className="shopAdmin__muted">
-        Enter the total you found from @{order.venmoUsername} in IUGA's Venmo.{" "}
-        {formatCents(order.totalCents)} is expected.
-      </p>
-      <label htmlFor={inputId}>Amount received ($)</label>
-      <input
-        id={inputId}
-        type="text"
-        inputMode="decimal"
-        data-autofocus
-        value={text}
-        aria-invalid={error ? "true" : undefined}
-        aria-describedby={error ? `${inputId}-error` : undefined}
-        onChange={(event) => {
-          setText(event.target.value);
-          setError("");
-        }}
-      />
-      {error && (
-        <p id={`${inputId}-error`} className="shopAdmin__fieldError">
-          {error}
-        </p>
-      )}
-      <p className="shopAdmin__preview" aria-live="polite">
-        {cents !== null &&
-          (covers
-            ? `${formatCents(cents)} covers the ${formatCents(order.totalCents)} expected, so saving marks the order paid.${
-                cents > order.totalCents
-                  ? ` That's ${formatCents(cents - order.totalCents)} more than expected; refund the difference in Venmo.`
-                  : ""
-              }`
-            : `${formatCents(order.totalCents - cents)} will remain.`)}
-      </p>
-      <div className="shopAdmin__modalButtons">
-        <button type="button" className="shopAdmin__button" onClick={close}>
-          Cancel
-        </button>
-        <button
-          type="submit"
-          className="shopAdmin__button shopAdmin__button--primary"
-        >
-          {covers ? "Save and mark paid" : "Save amount"}
-        </button>
-      </div>
-    </form>
   );
 }
 

@@ -500,8 +500,14 @@
     width: 100%;
     border-collapse: collapse;
 
-    th {
-        padding: 10px $space-3;
+    // Column headers: a tinted band that stays under the admin bar while the list scrolls, so the officer
+    // always knows which column is which. Quiet type, so the orders stay the loudest thing on the page.
+    thead th {
+        position: sticky;
+        top: var(--admin-bar-offset);
+        z-index: 1;
+        height: $admin-control;
+        padding: 0 $space-3;
         border-bottom: 1px solid $admin-border;
         background: $admin-page;
         color: $admin-muted;
@@ -1466,14 +1472,18 @@
         display: block;
     }
 
+    // Name first, as on Pickup, with the actions beside it; then amount and payment, Venmo, and items, each
+    // on its own line so nothing is squeezed.
     .shopAdmin__row {
         display: grid;
         grid-template-columns: 28px minmax(0, 1fr) auto;
         grid-template-areas:
-            "select amount actions"
+            "select customer actions"
+            "select amount amount"
             "select venmo venmo"
             "select items items";
-        gap: $space-1 $space-2;
+        align-items: center;
+        gap: 6px $space-2;
         padding: $space-3;
     }
 
@@ -1484,28 +1494,47 @@
 
     .shopAdmin__amountCell {
         grid-area: amount;
+        min-width: 0;
         white-space: normal;
+    }
+
+    .shopAdmin__amount {
+        min-width: 0;
+        text-align: left;
     }
 
     .shopAdmin__venmo {
         grid-area: venmo;
-        display: inline;
+        display: block;
+        min-width: 0;
+        color: $admin-muted;
+        font-size: $admin-font-size-small;
+        overflow-wrap: anywhere;
     }
 
-    // Customer shares the Venmo line, at its right end.
     .shopAdmin__customer {
-        grid-area: venmo;
-        justify-self: end;
+        grid-area: customer;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .shopAdmin button.shopAdmin__customerButton {
+        font-weight: 600;
     }
 
     .shopAdmin__items {
         grid-area: items;
         max-width: none;
+        font-size: $admin-font-size-small;
     }
 
     .shopAdmin__rowActions {
         grid-area: actions;
         width: auto;
+    }
+
+    .shopAdmin__date {
+        display: none;
     }
 
     .shopAdmin__rowNotice,

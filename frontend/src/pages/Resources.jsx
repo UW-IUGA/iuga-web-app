@@ -205,7 +205,14 @@ function ResourcesPage({ resources }) {
                             <div className="resources__emptyState editorial-card">
                                 <h2>No resources match those filters.</h2>
                                 <p>Try another filter or clear your filters.</p>
-                                <button className="pill-button pill-button--fill" type="button" onClick={clearFilters}>
+                                <button
+                                    className="pill-button pill-button--fill"
+                                    type="button"
+                                    onClick={() => {
+                                        clearFilters();
+                                        resultsHeadingRef.current?.focus({ preventScroll: true });
+                                    }}
+                                >
                                     Clear All Filters
                                 </button>
                             </div>

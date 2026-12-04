@@ -58,7 +58,7 @@ Expected Response Information: A rounded search field with a floating list of ta
     z-index: 6;
     top: calc(100% + 6px);
     left: 0;
-    width: max(100%, 320px);
+    width: 100%;
     max-width: calc(100vw - #{$padding-content * 2});
     box-sizing: border-box;
     margin: 0;
@@ -68,6 +68,11 @@ Expected Response Information: A rounded search field with a floating list of ta
     border-radius: $radius-card-media;
     background: theme(surface);
     box-shadow: 0 18px 40px theme-alpha(shadow, 0.16);
+
+    // Below the sidebar's sticky layout, the popup can extend past the search field.
+    @include media("<sm-desktop") {
+        width: max(100%, 320px);
+    }
 }
 
 .resourceSearchBox__groupLabel {

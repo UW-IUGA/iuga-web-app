@@ -13,16 +13,16 @@ import ShopPage from "../pages/Shop";
 const auth = vi.hoisted(() => ({ isAuthenticated: true, signIn: vi.fn() }));
 vi.mock("./AuthContext", () => ({ useAuthContext: () => auth }));
 
-const bag = { sku: "info-tote-bag", size: "One Size", quantity: 1 };
-const hoodie = { sku: "info-hoodie", size: "L", quantity: 1 };
+const bag = { sku: "finals-care-bag-tier-1", size: "One Size", quantity: 1 };
+const tierTwo = { sku: "finals-care-bag-tier-2", size: "One Size", quantity: 1 };
 const catalog = {
-    catalogId: "fall-2026",
-    catalogVersion: "fall-2026-v1",
+    catalogId: "finals-care-bags-2026",
+    catalogVersion: "finals-care-bags-2026-v1",
     saleState: "open",
     currency: "usd",
     items: [
-        { sku: bag.sku, name: "INFO Tote Bag", sizes: [bag.size], unitPriceCents: 2000, perStudentLimit: 5 },
-        { sku: hoodie.sku, name: "Hoodie", sizes: ["S", "M", "L"], unitPriceCents: 4500, perStudentLimit: 1 },
+        { sku: bag.sku, name: "Finals Care Bag (Tier 1)", sizes: [bag.size], unitPriceCents: 2000, perStudentLimit: 5 },
+        { sku: tierTwo.sku, name: "Finals Care Bag (Tier 2)", sizes: ["One Size", "M", "L"], unitPriceCents: 4500, perStudentLimit: 1 },
     ],
 };
 const sessionId = "cs_test_paid_return";
@@ -67,7 +67,7 @@ function renderShop(url = "/shop") {
 }
 
 function bagQuantity() {
-    return screen.getByRole("textbox", { name: "INFO Tote Bag quantity. Type a number from 1 to 100." });
+    return screen.getByRole("textbox", { name: "Finals Care Bag (Tier 1) quantity. Type a number from 1 to 100." });
 }
 
 async function openCart() {
@@ -116,8 +116,8 @@ describe("starting checkout from the cart", () => {
         expect(auth.signIn).toHaveBeenCalledTimes(1);
         expect(checkout).toHaveBeenCalledTimes(1);
         expect(JSON.parse(checkout.mock.calls[0][0].body)).toEqual({
-            catalogVersion: "fall-2026-v1",
-            items: [{ sku: "info-tote-bag", size: "One Size", quantity: 1 }],
+            catalogVersion: "finals-care-bags-2026-v1",
+            items: [{ sku: "finals-care-bag-tier-1", size: "One Size", quantity: 1 }],
         });
         expect(currentPathname()).toBe(checkoutPath);
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -235,13 +235,13 @@ describe("starting checkout from the cart", () => {
     });
 
     test("blocks checkout when a product's units across sizes exceed its limit, before any sign-in or request", async () => {
-        storeCart([{ sku: hoodie.sku, size: "M", quantity: 1 }, { sku: hoodie.sku, size: "L", quantity: 1 }]);
+        storeCart([{ sku: tierTwo.sku, size: "M", quantity: 1 }, { sku: tierTwo.sku, size: "L", quantity: 1 }]);
         const checkout = vi.fn(checkoutStarted);
         mockApi({ checkout });
         renderShop();
         fireEvent.click(await openCart());
 
-        expect(await screen.findByText("Hoodie is limited to 1 per student. Lower the quantity in your cart.")).toBeInTheDocument();
+        expect(await screen.findByText("Finals Care Bag (Tier 2) is limited to 1 per student. Lower the quantity in your cart.")).toBeInTheDocument();
         expect(checkout).not.toHaveBeenCalled();
         expect(auth.signIn).not.toHaveBeenCalled();
         expect(currentPathname()).toBe("/shop");
@@ -249,7 +249,7 @@ describe("starting checkout from the cart", () => {
     });
 
     test("allows checkout when every product is within its limit", async () => {
-        storeCart([bag, hoodie]);
+        storeCart([bag, tierTwo]);
         const checkout = vi.fn(checkoutStarted);
         mockApi({ checkout });
         renderShop();
@@ -269,7 +269,7 @@ describe("starting checkout from the cart", () => {
         api.mockImplementation(async (url, options = {}) => {
             if (url === "/api/v1/shop/catalog") return response({ status: "success", catalog: {
                 ...catalog,
-                catalogVersion: "fall-2026-v2",
+                catalogVersion: "finals-care-bags-2026-v2",
                 saleState: "closed",
                 closesAt: "2026-10-01T00:00:00.000Z",
             } });
@@ -289,12 +289,12 @@ describe("starting checkout from the cart", () => {
 
     test("a 409 from a hold request shows the server's reason instead of the catalog notice", async () => {
         storeCart([bag]);
-        const checkout = vi.fn(() => response({ status: "error", message: "Hoodie is limited to 1 per student." }, 409));
+        const checkout = vi.fn(() => response({ status: "error", message: "Finals Care Bag (Tier 2) is limited to 1 per student." }, 409));
         mockApi({ checkout });
         renderShop();
         fireEvent.click(await openCart());
 
-        expect(await screen.findByText("Hoodie is limited to 1 per student.")).toBeInTheDocument();
+        expect(await screen.findByText("Finals Care Bag (Tier 2) is limited to 1 per student.")).toBeInTheDocument();
         expect(screen.queryByText(/catalog has updated/i)).not.toBeInTheDocument();
         expect(screen.getByRole("dialog")).toBeInTheDocument();
     });
@@ -303,12 +303,12 @@ describe("starting checkout from the cart", () => {
         storeCart([{ ...bag, quantity: 100 }]);
         mockApi();
         renderShop();
-        fireEvent.click(screen.getByRole("button", { name: "Increase INFO Tote Bag" }));
+        fireEvent.click(screen.getByRole("button", { name: "Increase Finals Care Bag (Tier 1)" }));
         expect(bagQuantity()).toHaveValue("100");
         await openCart();
-        fireEvent.click(screen.getByRole("button", { name: "Increase INFO Tote Bag One Size" }));
+        fireEvent.click(screen.getByRole("button", { name: "Increase Finals Care Bag (Tier 1) One Size" }));
 
-        expect(screen.getByRole("textbox", { name: "INFO Tote Bag size One Size quantity. Type a number from 1 to 100." })).toHaveValue("100");
+        expect(screen.getByRole("textbox", { name: "Finals Care Bag (Tier 1) size One Size quantity. Type a number from 1 to 100." })).toHaveValue("100");
         expect(bagQuantity()).toHaveValue("100");
         expect(screen.getByRole("button", { name: "Cart, 100 items" })).toBeInTheDocument();
     });
@@ -316,21 +316,29 @@ describe("starting checkout from the cart", () => {
 
 describe("per-student limit in the bag", () => {
     test("steppers and typed quantities stop at the limit, counted across sizes", async () => {
-        storeCart([{ ...hoodie, size: "M" }]);
+        storeCart([{ ...tierTwo, size: "M" }]);
         mockApi();
         renderShop();
         await openCart();
         const dialog = screen.getByRole("dialog");
-        const quantity = within(dialog).getByRole("textbox", { name: "Hoodie size M quantity. Type a number from 1 to 100." });
+        const quantity = within(dialog).getByRole("textbox", { name: "Finals Care Bag (Tier 2) size M quantity. Type a number from 1 to 100." });
 
-        await waitFor(() => expect(within(dialog).getByRole("button", { name: "Increase Hoodie M" })).toBeDisabled());
+        await waitFor(() => expect(within(dialog).getByRole("button", { name: "Increase Finals Care Bag (Tier 2) M" })).toBeDisabled());
         fireEvent.change(quantity, { target: { value: "3" } });
         fireEvent.blur(quantity);
         expect(quantity).toHaveValue("1");
     });
 
+    test("the fundraiser card cannot add a fixed-option bag when a saved variant already reaches its limit", async () => {
+        storeCart([{ ...tierTwo, size: "M" }]);
+        mockApi();
+        renderShop();
+        const card = (await screen.findByRole("heading", { name: "Finals Care Bag (Tier 2)" })).closest("article");
+        expect(within(card).getByRole("button", { name: "Add to cart" })).toBeDisabled();
+    });
+
     test("the cart line shows the per-student limit only once it is reached", async () => {
-        storeCart([{ ...hoodie, size: "M" }, bag]);
+        storeCart([{ ...tierTwo, size: "M" }, bag]);
         mockApi();
         renderShop();
         await openCart();
@@ -350,7 +358,7 @@ describe("paid checkout returns", () => {
 
         await waitFor(() => expect(screen.queryByText(/checking your payment/i)).not.toBeInTheDocument());
         expect(screen.getByRole("button", { name: "Shopping cart, empty" })).toBeInTheDocument();
-        fireEvent.click(within(screen.getByRole("heading", { name: "INFO Tote Bag" }).closest("article"))
+        fireEvent.click(within(screen.getByRole("heading", { name: "Finals Care Bag (Tier 1)" }).closest("article"))
             .getByRole("button", { name: "Add to cart" }));
         fireEvent.click(screen.getByRole("button", { name: "Close cart" }));
         expect(bagQuantity()).toHaveValue("1");
@@ -368,13 +376,12 @@ describe("paid checkout returns", () => {
     });
 
     test("subtracts only the handed-off quantities, preserving later additions of the same and other products", async () => {
-        storeCart([{ ...bag, quantity: 3 }, hoodie], [bag]);
+        storeCart([{ ...bag, quantity: 3 }, tierTwo], [bag]);
         mockApi();
         renderShop(returnUrl);
 
         await waitFor(() => expect(bagQuantity()).toHaveValue("2"));
-        fireEvent.click(screen.getByRole("button", { name: "Cart, 3 items" }));
-        expect(screen.getByRole("textbox", { name: "Hoodie size L quantity. Type a number from 1 to 100." })).toHaveValue("1");
+        expect(screen.getByRole("textbox", { name: "Finals Care Bag (Tier 2) quantity. Type a number from 1 to 100." })).toHaveValue("1");
         expect(screen.getByRole("button", { name: "Cart, 3 items" })).toBeInTheDocument();
     });
 
@@ -500,7 +507,7 @@ describe("paid checkout returns", () => {
         expect(bagQuantity()).toHaveValue("1");
 
         storageWrite.mockRestore();
-        fireEvent.click(screen.getByRole("button", { name: "Increase INFO Tote Bag" }));
+        fireEvent.click(screen.getByRole("button", { name: "Increase Finals Care Bag (Tier 1)" }));
         expect(bagQuantity()).toHaveValue("2");
         firstVisit.unmount();
         renderShop(returnUrl);

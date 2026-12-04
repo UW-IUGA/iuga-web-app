@@ -10,7 +10,7 @@ import { useState, useEffect } from "react";
 import { NavLink } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCartShopping, faTrashCan } from "@fortawesome/free-solid-svg-icons";
-import { shopProducts } from "../assets/data/ShopData";
+import { finalsCareBags, shopProducts } from "../assets/data/ShopData";
 import { cartTotal, isSkuAtLimit, limitForSku, MAX_QUANTITY } from "../utils/shopCart";
 import { formatCents, formatDate } from "../utils/shopFormat";
 
@@ -164,7 +164,7 @@ export function ShopCartDropdown({
     }, [onClose]);
 
     const catalogItems = catalog && Array.isArray(catalog.items) ? catalog.items : [];
-    const productBySku = new Map(shopProducts.map((product) => [product.sku, product]));
+    const productBySku = new Map([...finalsCareBags, ...shopProducts].map((product) => [product.sku, product]));
     const catalogItemBySku = new Map(catalogItems.map((item) => [item.sku, item]));
     const isEmpty = cart.length === 0;
   // The just-added line floats to the top so it is the first thing seen;

@@ -1,65 +1,69 @@
-/*
- * Purpose: Public merchandise storefront. Renders the catalog grid and hero from the
- *          site-wide shop cart; cart state, drawer, and checkout live in ShopCartContext
- *          so the cart is available on every page. Without a catalog, the static products
- *          render as a read-only preview.
- * Authentication/Authorization Requirements: Browsing the catalog and building a cart are public.
- *          Checkout requires an authenticated session via useAuthContext().signIn() before dispatching to Stripe.
- * Expected Request Information: Catalog and cart state from useShopCart().
- * Expected Response Information: Hero, collection grid, and Stripe return banners.
- */
-
-import { useEffect, useMemo } from "react";
-import { shopProducts } from "../assets/data/ShopData";
+import { useEffect } from "react";
+import { finalsCareBags } from "../assets/data/ShopData";
+import { QuantityInput } from "../components/ShopCart";
 import { useAuthContext } from "../context/AuthContext";
 import { useShopCart } from "../context/ShopCartContext";
-import { QuantityInput } from "../components/ShopCart";
 import { isSkuAtLimit, limitForSku } from "../utils/shopCart";
-import { formatCents, formatDate } from "../utils/shopFormat";
+import { formatCents, formatDateTime } from "../utils/shopFormat";
 
-// Shared card markup for the live catalog and the read-only preview. Callers pass the
-// price text and the controls that sit under the material.
-function ShopCard({ name, image, material, price, children }) {
+const FINAL_BAG_SIZE = "One Size";
+const showPreviewPrices = import.meta.env.MODE === "development";
+
+function ShopCard({ product, item, checkoutOpen, cart, addItem, setItemQuantity }) {
+    const quantity = cart.find((line) => line.sku === product.sku && line.size === FINAL_BAG_SIZE)?.quantity ?? 0;
+    const canBuy = checkoutOpen && item?.sizes?.includes(FINAL_BAG_SIZE);
+    const atLimit = item && isSkuAtLimit(cart, product.sku, limitForSku({ items: [item] }, product.sku));
+    const price = item?.unitPriceCents ?? (showPreviewPrices ? product.previewPriceCents : null);
+
     return (
         <article className="shopCard">
-            {image && (
-                <div className="shopCard__imageWrap">
-                    <img
-                        src={image}
-                        alt={`${name} product mockup`}
-                        loading="lazy"
-                        decoding="async"
-                    />
-                </div>
-            )}
+            <div className="shopCard__imageWrap">
+                <img src={product.image} alt="" decoding="async" />
+            </div>
             <div className="shopCard__details">
                 <div className="shopCard__info">
-                    <h3>{name}</h3>
-                    {price && <p className="shopCard__price">{price}</p>}
+                    <h3>{product.name}</h3>
+                    {price !== null && <p className="shopCard__price">{formatCents(price)}</p>}
+                    <p>{product.contents}</p>
                 </div>
-
-                <div className="shopCard__controls">
-                    {material && (
-                        <div className="shopCard__controlGroup">
-                            <span className="shopCard__label">Material</span>
-                            <p className="shopCard__material">{material}</p>
-                        </div>
-                    )}
-                    {children}
-                </div>
+                {canBuy && (
+                    <div className="shopCard__controls">
+                        {quantity ? (
+                            <div className="shopCard__cartPill">
+                                <QuantityInput
+                                    label={product.name}
+                                    quantity={quantity}
+                                    removeAtOne
+                                    canIncrease={!atLimit}
+                                    onDecrease={() => setItemQuantity(product.sku, FINAL_BAG_SIZE, quantity - 1)}
+                                    onIncrease={() => setItemQuantity(product.sku, FINAL_BAG_SIZE, quantity + 1)}
+                                    onQuantityChange={(value) => setItemQuantity(product.sku, FINAL_BAG_SIZE, value)}
+                                />
+                            </div>
+                        ) : (
+                            <button
+                                type="button"
+                                className="shopCard__addToCart"
+                                disabled={atLimit}
+                                onClick={() => addItem(item, FINAL_BAG_SIZE)}
+                            >
+                                Add to cart
+                            </button>
+                        )}
+                    </div>
+                )}
             </div>
         </article>
     );
 }
 
 function ShopPage() {
-    const auth = useAuthContext();
-    const isAuthenticated = auth?.isAuthenticated || false;
+    const { isAuthenticated } = useAuthContext() ?? {};
     const {
         cart,
         catalog,
-        catalogLoading: loading,
-        catalogError: error,
+        catalogLoading,
+        catalogError,
         retryCatalog,
         ensureCatalog,
         addItem,
@@ -70,161 +74,84 @@ function ShopPage() {
         reconcileNotice,
     } = useShopCart();
 
-    const catalogUnavailable = Boolean(error) && !catalog;
-    const salesClosed = catalog?.saleState === "closed";
-
-    const productBySku = useMemo(() => {
-        const map = new Map();
-        for (const product of shopProducts) {
-            if (product.sku) {
-                map.set(product.sku, product);
-            }
-        }
-        return map;
-    }, []);
+    const fundraiser = catalog?.catalogId === "finals-care-bags-2026" ? catalog : null;
+    const loading = catalogLoading && !fundraiser;
+    const unavailable = !fundraiser && !loading && Boolean(catalogError || catalog);
+    const checkoutOpen = fundraiser?.saleState === "open";
 
     useEffect(() => {
         ensureCatalog();
     }, [ensureCatalog]);
 
-    const getSizeQuantity = (sku, size) =>
-        cart.find((line) => line.sku === sku && line.size === size)?.quantity || 0;
-
     return (
-        <>
-            <div className="baseContainer">
-                <main className="shopPage">
-                {catalogUnavailable && (
-                    <div className="shopPage__catalogNotice">
-                        <p role="status">Ordering is unavailable right now.</p>
-                        <button
-                            type="button"
-                            className="shopPage__reload"
-                            onClick={() => retryCatalog()}
-                        >
-                            Reload
-                        </button>
-                    </div>
-                )}
+        <div className="baseContainer">
+            <main className="shopPage shopPage--fundraiser">
                 <section className="shopPage__hero" aria-labelledby="shop-title">
-                    <div className="shopPage__heroTop">
-                        <span>Informatics Merch</span>
-                        <span>Fall collection</span>
+                    <div className="shopPage__heroTop"><span>IUGA Fundraiser</span></div>
+                    <div className="shopPage__heroIntro">
+                        <h1 id="shop-title">Finals Care Bags</h1>
+                        <p>Stock up on study snacks and support the Informatics Undergraduate Association.</p>
                     </div>
-                    <div className="shopPage__heroContent">
-                        <div className="shopPage__heroIntro">
-                            <h1 id="shop-title">
-                                {salesClosed ? "Orders are now closed" : (
-                                    <>
-                                        <span>The</span>{" "}
-                                        <span>Informatics</span>{" "}
-                                        <span>Fall</span>{" "}
-                                        <span>Collection.</span>
-                                    </>
-                                )}
-                            </h1>
-                            {salesClosed ? (
-                                <div className="shopPage__closedHelp">
-                                    <p>Thanks for shopping the Fall Collection.</p>
-                                    <p>Questions about your order? Email <a href="mailto:iuga@uw.edu">iuga@uw.edu</a>.</p>
-                                </div>
-                            ) : (
-                                <div className="shopPage__saleInfo" role="status">
-                                    {catalog?.saleState === "scheduled" && (
-                                        <span>Orders open <strong>{formatDate(catalog.opensAt)}</strong></span>
-                                    )}
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                    <div className="shopPage__heroBottom" aria-hidden="true">Informatics Undergraduate Association</div>
                 </section>
 
                 {checkoutParam === "complete" && returnStatus !== "paid" && (
                     <div className="shopPage__banner shopPage__banner--complete" role="status">
-                        {returnStatus === "paid-cart-missing" && <p>Payment confirmed, but we could not match your cart to this checkout. Please review it before buying again or contact the IUGA officers.</p>}
-                        {returnStatus === "unconfirmed" && <p>We could not confirm payment yet. Your cart is still here. Please check your payment or contact the IUGA officers before trying again.</p>}
+                        {returnStatus === "paid-cart-missing" && <p>Payment confirmed, but we could not match your cart to this checkout. Review it before buying again or contact the IUGA officers.</p>}
+                        {returnStatus === "unconfirmed" && <p>We could not confirm payment yet. Your cart is still here. Check your payment or contact the IUGA officers before trying again.</p>}
                         {returnStatus === "checking" && <p>{!checkoutSessionId ? "We could not identify this checkout. Check your payment before trying again or contact the IUGA officers." : isAuthenticated ? "Checking your payment..." : "Sign in to confirm your payment before checking out again."}</p>}
                     </div>
                 )}
 
                 {checkoutParam === "canceled" && (
                     <div className="shopPage__banner shopPage__banner--canceled" role="status">
-                        <p>
-                            Checkout canceled. Your items are still in your cart.
-                        </p>
+                        <p>Checkout canceled. Your items are still in your cart.</p>
                     </div>
                 )}
 
                 {reconcileNotice && (
-                    <div className="shopPage__banner shopPage__banner--warning" role="status">
-                        <p>{reconcileNotice}</p>
+                    <div className="shopPage__banner shopPage__banner--warning" role="status"><p>{reconcileNotice}</p></div>
+                )}
+
+                <section className="shopPage__collection" aria-labelledby="collection-title">
+                    <div className="shopPage__collectionHeader">
+                        <h2 id="collection-title">Choose your bag</h2>
                     </div>
-                )}
 
-                {loading && !catalog && (
-                    <div className="shopPage__loading" role="status">
-                        <p>Loading merchandise catalog...</p>
+                    {loading && <div className="shopPage__catalogNotice" role="status"><p>Checking if orders are open…</p></div>}
+                    {unavailable && (
+                        <div className="shopPage__catalogNotice">
+                            <p role="status">Ordering is unavailable right now.</p>
+                            <button type="button" className="shopPage__reload" onClick={retryCatalog}>Reload</button>
+                        </div>
+                    )}
+                    {fundraiser?.saleState === "scheduled" && (
+                        <div className="shopPage__catalogNotice" role="status"><p>Orders open {formatDateTime(fundraiser.opensAt)} PT.</p></div>
+                    )}
+                    {fundraiser?.saleState === "closed" && (
+                        <div className="shopPage__catalogNotice" role="status">
+                            <p>Orders are closed. Questions? Email <a href="mailto:iuga@uw.edu">iuga@uw.edu</a>.</p>
+                        </div>
+                    )}
+                    {checkoutOpen && (
+                        <div className="shopPage__catalogNotice"><p>Campus pickup. Sign in with your UW account at checkout.{fundraiser.closesAt && ` Order by ${formatDateTime(fundraiser.closesAt)} PT.`}</p></div>
+                    )}
+
+                    <div className="shopPage__grid">
+                        {finalsCareBags.map((product) => (
+                            <ShopCard
+                                key={product.sku}
+                                product={product}
+                                item={fundraiser?.items?.find(({ sku }) => sku === product.sku)}
+                                checkoutOpen={checkoutOpen}
+                                cart={cart}
+                                addItem={addItem}
+                                setItemQuantity={setItemQuantity}
+                            />
+                        ))}
                     </div>
-                )}
-
-                {catalog && (
-                    <section className="shopPage__collection" aria-labelledby="collection-title">
-                        <div className="shopPage__collectionHeader">
-                            <h2 id="collection-title">The Fall Collection</h2>
-                            {catalog && (
-                                <div className="shopPage__collectionCount">
-                                    <p>{catalog.items.length} {catalog.items.length === 1 ? "item" : "items"}</p>
-                                </div>
-                            )}
-                        </div>
-
-                        <div className="shopPage__grid">
-                            {catalog && catalog.items.map((item) => {
-                                const product = productBySku.get(item.sku);
-                                if (salesClosed || item.sizes?.length !== 1 || item.sizes[0] !== "One Size") {
-                                    return <ShopCard key={item.sku} name={item.name} image={product?.image} material={product?.material} />;
-                                }
-                                const formattedPrice = formatCents(item.unitPriceCents);
-                                const selectedSize = "One Size";
-                                const selectedQuantity = getSizeQuantity(item.sku, selectedSize);
-                                const atLimit = isSkuAtLimit(cart, item.sku, limitForSku(catalog, item.sku));
-
-                                return (
-                                    <ShopCard
-                                        key={item.sku}
-                                        name={item.name}
-                                        image={product?.image}
-                                        material={product?.material}
-                                        price={formattedPrice}
-                                    >
-                                        {selectedQuantity > 0 ? (
-                                            <div className="shopCard__cartPill">
-                                                <QuantityInput
-                                                    label={item.name}
-                                                    quantity={selectedQuantity}
-                                                    removeAtOne
-                                                    canIncrease={!atLimit}
-                                                    onDecrease={() => setItemQuantity(item.sku, selectedSize, selectedQuantity - 1)}
-                                                    onIncrease={() => setItemQuantity(item.sku, selectedSize, selectedQuantity + 1)}
-                                                    onQuantityChange={(value) => setItemQuantity(item.sku, selectedSize, value)}
-                                                />
-                                            </div>
-                                        ) : (
-                                            <button type="button" className="shopCard__addToCart" disabled={atLimit} onClick={() => addItem(item, selectedSize)}>
-                                                Add to cart
-                                            </button>
-                                        )}
-                                    </ShopCard>
-                                );
-                            })}
-
-                        </div>
-                    </section>
-                )}
-                </main>
-            </div>
-        </>
+                </section>
+            </main>
+        </div>
     );
 }
 

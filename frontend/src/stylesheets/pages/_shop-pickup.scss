@@ -122,8 +122,8 @@
     font-size: 18px;
 
     &:focus-within {
-        border-color: $admin-accent;
-        box-shadow: 0 0 0 3px rgba($admin-accent, 0.2);
+        border-color: $admin-focus;
+        box-shadow: 0 0 0 3px $admin-accent-ring;
     }
 
     input {
@@ -229,40 +229,11 @@
     color: $admin-received;
 }
 
-// Closes the confirmation. Its own class keeps the shared button look off it; the tap target stays 44px square.
-.shopAdmin button.shopPickup__dismiss {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 44px;
-    min-height: 44px;
-    border: 0;
-    background: none;
-    color: $admin-muted;
-    font-size: 16px;
-    cursor: pointer;
-}
-
-// Undo sits at the sort switch's size, not the small shared button size, so the page keeps one button scale.
-.shopAdmin button.shopPickup__undo {
-    min-height: 40px;
-    padding: 0 $space-4;
-    font-size: 15px;
-}
-
 .shopPickup__resultActions {
     display: flex;
     align-items: center;
     gap: $space-1;
     margin-left: auto;
-}
-
-// Beats the shared button rules (.shopAdmin button.shopAdmin__button), so the handoff button is the page's largest
-// control without outweighing the name beside it.
-.shopAdmin button.shopPickup__pickButton {
-    min-height: 48px;
-    padding: 10px 22px;
-    font-size: 16px;
 }
 
 // Phone: the card is one column, so the name and items get the full width, and the button spans the card below them.
@@ -311,34 +282,6 @@
     font-size: 16px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
-}
-
-.shopPickup__sort {
-    display: inline-flex;
-    border: 1px solid $admin-border-strong;
-    border-radius: $admin-radius;
-    overflow: hidden;
-}
-
-.shopPickup__sortButton {
-    min-height: 40px;
-    padding: 0 14px;
-    border: 0;
-    background: $admin-surface;
-    color: $admin-muted;
-    font: inherit;
-    font-size: 15px;
-    cursor: pointer;
-
-    & + & {
-        border-left: 1px solid $admin-border-strong;
-    }
-
-    &--current {
-        background: $admin-accent-soft;
-        color: $admin-accent;
-        font-weight: 700;
-    }
 }
 
 // The list and the A to Z rail sit side by side; the rail is a column of letter buttons.

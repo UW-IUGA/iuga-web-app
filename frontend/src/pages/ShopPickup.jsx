@@ -209,7 +209,7 @@ function PickupState({ order, saving, disabled, onPickUp }) {
         <>
           <button
             type="button"
-            className="shopAdmin__button shopAdmin__button--primary shopPickup__pickButton"
+            className="shopAdmin__button shopAdmin__button--primary shopAdmin__button--large shopPickup__pickButton"
             disabled={disabled}
             onClick={onPickUp}
           >
@@ -727,7 +727,7 @@ export default function ShopPickupPage() {
                     </button>
                     <button
                       type="button"
-                      className="shopPickup__dismiss"
+                      className="shopAdmin__button shopAdmin__button--ghost shopAdmin__button--icon shopPickup__dismiss"
                       aria-label="Dismiss confirmation"
                       onClick={() => setResult(NO_RESULT)}
                     >
@@ -805,7 +805,7 @@ export default function ShopPickupPage() {
                         {`${board.counts.ready.toLocaleString()} left to pick up · ${board.counts.pickedUp.toLocaleString()} picked up`}
                       </p>
                       <div
-                        className="shopPickup__sort"
+                        className="shopAdmin__segmented shopPickup__sort"
                         role="group"
                         aria-label="Sort the list by"
                       >
@@ -813,7 +813,7 @@ export default function ShopPickupPage() {
                           <button
                             key={option.key}
                             type="button"
-                            className={`shopPickup__sortButton${sortBy === option.key ? " shopPickup__sortButton--current" : ""}`}
+                            className="shopAdmin__segment"
                             aria-pressed={sortBy === option.key}
                             onClick={() => chooseSort(option.key)}
                           >

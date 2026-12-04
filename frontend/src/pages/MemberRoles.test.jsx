@@ -34,13 +34,11 @@ const response = (data, status = 200) => ({
 });
 let assignments;
 let fetchMock;
-let confirm;
 
 beforeEach(() => {
   auth.can = () => true;
   auth.permissionsLoading = false;
   assignments = [];
-  confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
   fetchMock = vi
     .spyOn(globalThis, "fetch")
     .mockImplementation(async (url, options) => {
@@ -95,6 +93,10 @@ function submit(date) {
   fireEvent.click(screen.getByRole("button", { name: "Review assignment" }));
 }
 
+function confirmDialog(label) {
+  fireEvent.click(screen.getByRole("button", { name: label, hidden: true }));
+}
+
 it("keeps member data inaccessible while checking permissions and after access is denied", () => {
   auth.permissionsLoading = true;
   auth.can = () => false;
@@ -115,9 +117,10 @@ it.each([
   async (date, expiresAt) => {
     await openMember();
     submit(date);
-    expect(confirm).toHaveBeenCalledWith(
-      expect.stringContaining("Demo Student (demo@uw.edu)"),
-    );
+    expect(
+      screen.getByText(/Demo Student \(demo@uw\.edu\) gets Finance/),
+    ).toBeInTheDocument();
+    confirmDialog("Assign role");
     expect(fetchMock).toHaveBeenCalledWith(
       path,
       expect.objectContaining({
@@ -128,6 +131,7 @@ it.each([
     fireEvent.click(
       await screen.findByRole("button", { name: "Remove Finance" }),
     );
+    confirmDialog("Remove role");
     expect(await screen.findByText("Finance removed.")).toBeInTheDocument();
     expect(screen.getByText("No role assignments.")).toBeInTheDocument();
   },
@@ -157,6 +161,7 @@ it("retains the term date if the server rejects the assignment", async () => {
     response({ message: "Role already assigned" }, 409),
   );
   submit("2099-06-14");
+  confirmDialog("Assign role");
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "Role already assigned",
   );
@@ -169,6 +174,7 @@ it("requires a fresh role list before retrying an uncertain write", async () => 
     new DOMException("Timed out", "TimeoutError"),
   );
   submit("2099-06-14");
+  confirmDialog("Assign role");
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "Could not confirm the change",
   );
@@ -196,6 +202,7 @@ it("hides stale assignments when access is revoked mid-session", async () => {
   const remove = await screen.findByRole("button", { name: "Remove Finance" });
   fetchMock.mockResolvedValueOnce(response({}, 403));
   fireEvent.click(remove);
+  confirmDialog("Remove role");
   expect(await screen.findByRole("alert")).toHaveTextContent("no longer have access");
   expect(screen.queryByRole("button", { name: "Remove Finance" })).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Refresh roles" })).toBeInTheDocument();

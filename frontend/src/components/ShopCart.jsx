@@ -6,7 +6,7 @@
  * Expected Request Information: Cart lines, catalog, counts, and callbacks from the provider.
  * Expected Response Information: Navbar trigger and cart dropdown markup.
  */
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { NavLink } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCartShopping, faTrashCan } from "@fortawesome/free-solid-svg-icons";
@@ -101,15 +101,10 @@ export function CartTrigger({ totalQuantity, isCartOpen, onToggle }) {
 }
 
 /**
- * @behavior Navbar-anchored cart dropdown: the cart's overlay UI. The trigger
- * opens it persistently; a fresh add opens it transiently (it fades away on
- * its own unless hovered or focused). The just-added line sorts first with
- * top and bottom borders that stay pinned across closes. The header always shows the
- * plain cart summary; a fresh add is confirmed to screen readers through a
- * visually hidden live region instead. An empty cart shows a shop CTA with
- * no $0 subtotal. Checkout reuses the cart checkout handler.
+ * @behavior Opens the cart on request, with the newest item first. An empty
+ * cart links back to the shop. Checkout uses the shared cart checkout handler.
+ * @param {HTMLElement} opener Cart button to return focus to on close.
  * @param {object|null} lastAdded
- * @param {boolean} freshAdd
  * @param {Array} cart
  * @param {object|null} catalog
  * @param {boolean} catalogLoading
@@ -125,8 +120,8 @@ export function CartTrigger({ totalQuantity, isCartOpen, onToggle }) {
  * @param {Function} onClose
  */
 export function ShopCartDropdown({
+    opener,
     lastAdded,
-    freshAdd,
     cart,
     catalog,
     catalogLoading,
@@ -142,18 +137,16 @@ export function ShopCartDropdown({
     onClose,
 }) {
 
-    const [leaving, setLeaving] = useState(false);
-    const [paused, setPaused] = useState(false);
+    const closeButtonRef = useRef(null);
+
     useEffect(() => {
-        setLeaving(false);
-        if (!freshAdd || paused) return undefined;
-        const hideTimer = window.setTimeout(() => setLeaving(true), 3600);
-        const removeTimer = window.setTimeout(() => onClose?.(), 3850);
+        closeButtonRef.current?.focus({ preventScroll: true });
         return () => {
-            window.clearTimeout(hideTimer);
-            window.clearTimeout(removeTimer);
+            if (opener?.isConnected) {
+                opener.focus({ preventScroll: true });
+            }
         };
-    }, [freshAdd, lastAdded, onClose, paused]);
+    }, [opener]);
 
     useEffect(() => {
         const closeOnEscape = (event) => {
@@ -172,30 +165,22 @@ export function ShopCartDropdown({
     const orderedCart = [...cart].sort(
         (a, b) => Number(isJustAdded(b)) - Number(isJustAdded(a))
     );
-    const addedLine = lastAdded ? cart.find((line) => isJustAdded(line)) : null;
-    const addedName = addedLine
-        ? (catalogItemBySku.get(addedLine.sku)?.name || productBySku.get(addedLine.sku)?.name || addedLine.sku)
-        : null;
     const checkoutDisabled =
         !catalog || cart.length === 0 || isSubmitting ||
         catalog.saleState !== "open" || checkoutParam === "complete";
 
     return (
         <div
-            className={`shopCartDropdown${leaving ? " shopCartDropdown--leaving" : ""}`}
+            className="shopCartDropdown"
             data-testid="shop-cart-dropdown"
         >
-            <button type="button" className="shopCartDropdown__backdrop" aria-label="Dismiss cart preview" onClick={onClose} />
+            <button type="button" className="shopCartDropdown__backdrop" tabIndex={-1} aria-label="Dismiss cart preview" onClick={onClose} />
             <div
                 id="shop-cart-dropdown"
                 className="shopCartDropdown__panel"
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="shop-cart-dropdown-heading"
-                onMouseEnter={() => setPaused(true)}
-                onMouseLeave={() => setPaused(false)}
-                onFocus={() => setPaused(true)}
-                onBlur={() => setPaused(false)}
             >
                 <div className="shopCartDropdown__header">
                     <p className="shopCartDropdown__status shopCartDropdown__status--plain">
@@ -203,12 +188,9 @@ export function ShopCartDropdown({
                             {isEmpty ? "Your cart" : `Your cart (${totalQuantity})`}
                         </span>
                     </p>
-                    <button type="button" className="shopCartDropdown__close" aria-label="Close cart" onClick={onClose}>
+                    <button type="button" className="shopCartDropdown__close" ref={closeButtonRef} aria-label="Close cart" onClick={onClose}>
                         <span aria-hidden="true">×</span>
                     </button>
-                    {freshAdd && addedName && (
-                        <p className="sr-only" role="status">Added {addedName} to cart.</p>
-                    )}
                 </div>
                 {isEmpty ? (
                     <div className="shopCartDropdown__empty">

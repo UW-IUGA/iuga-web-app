@@ -360,7 +360,7 @@ describe("paid checkout returns", () => {
         expect(screen.getByRole("button", { name: "Shopping cart, empty" })).toBeInTheDocument();
         fireEvent.click(within(screen.getByRole("heading", { name: "Finals Care Bag (Tier 1)" }).closest("article"))
             .getByRole("button", { name: "Add to cart" }));
-        fireEvent.click(screen.getByRole("button", { name: "Close cart" }));
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
         expect(bagQuantity()).toHaveValue("1");
 
         firstVisit.unmount();

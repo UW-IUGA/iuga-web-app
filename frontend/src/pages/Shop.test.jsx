@@ -63,8 +63,12 @@ test("adds the fixed-option bag to the shared cart and lets the student adjust q
     const one = within(await cardFor("Finals Care Bag (Tier 1)"));
     fireEvent.click(await one.findByRole("button", { name: "Add to cart" }));
     expect(await screen.findByRole("button", { name: "Cart, 1 item" })).toBeVisible();
+    expect(one.getByRole("status")).toHaveTextContent("1 in your cart");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(one.getByRole("button", { name: "View cart" })).toHaveFocus();
     fireEvent.click(one.getByRole("button", { name: "Increase Finals Care Bag (Tier 1)" }));
     expect(screen.getByRole("button", { name: "Cart, 2 items" })).toBeVisible();
+    expect(one.getByRole("status")).toHaveTextContent("2 in your cart");
     expect(JSON.parse(sessionStorage.getItem("iuga_shop_cart"))).toEqual([{ sku: tierOne.sku, size: "One Size", quantity: 2 }]);
 });
 
@@ -98,12 +102,20 @@ test("keeps the art and contents visible when the catalog fails and reloads live
 test("the cart uses a dedicated thumbnail for each bag rather than the wide promo art", async () => {
     renderShop();
     const one = within(await cardFor("Finals Care Bag (Tier 1)"));
-    await fireEvent.click(await one.findByRole("button", { name: "Add to cart" }));
+    fireEvent.click(await one.findByRole("button", { name: "Add to cart" }));
+    const viewCart = one.getByRole("button", { name: "View cart" });
+    // Pointer clicks need not focus the clicked button (for example, Safari).
+    screen.getByRole("button", { name: "Cart, 1 item" }).focus();
+    fireEvent.click(viewCart);
     const dialog = await screen.findByRole("dialog", { name: "Your cart (1)" });
+    expect(within(dialog).getByRole("button", { name: "Close cart" })).toHaveFocus();
     const thumbnail = dialog.querySelector("img");
     expect(thumbnail).toHaveAttribute("src", expect.stringContaining("finals-care-bag-tier-1-thumb.webp"));
     expect(thumbnail).toHaveAttribute("width", "64");
     expect(thumbnail).not.toHaveAttribute("loading", "lazy");
     expect(within(dialog).getAllByRole("button", { name: /Remove Finals Care Bag/ })).toHaveLength(1);
     expect(within(dialog).getByText("$6.00", { selector: ".shopCartDropdown__subtotal strong" })).toBeVisible();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(dialog).not.toBeInTheDocument();
+    expect(viewCart).toHaveFocus();
 });

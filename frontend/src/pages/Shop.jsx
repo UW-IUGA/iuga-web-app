@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { finalsCareBags } from "../assets/data/ShopData";
 import { QuantityInput } from "../components/ShopCart";
 import { useAuthContext } from "../context/AuthContext";
@@ -9,11 +9,21 @@ import { formatCents, formatDateTime } from "../utils/shopFormat";
 const FINAL_BAG_SIZE = "One Size";
 const showPreviewPrices = import.meta.env.MODE === "development";
 
-function ShopCard({ product, item, checkoutOpen, cart, addItem, setItemQuantity }) {
+function ShopCard({ product, item, checkoutOpen, cart, addItem, setItemQuantity, openCart }) {
     const quantity = cart.find((line) => line.sku === product.sku && line.size === FINAL_BAG_SIZE)?.quantity ?? 0;
     const canBuy = checkoutOpen && item?.sizes?.includes(FINAL_BAG_SIZE);
     const atLimit = item && isSkuAtLimit(cart, product.sku, limitForSku({ items: [item] }, product.sku));
     const price = item?.unitPriceCents ?? (showPreviewPrices ? product.previewPriceCents : null);
+
+    const viewCartRef = useRef(null);
+    const shouldFocusCartLink = useRef(false);
+
+    useEffect(() => {
+        if (quantity && shouldFocusCartLink.current) {
+            viewCartRef.current?.focus({ preventScroll: true });
+            shouldFocusCartLink.current = false;
+        }
+    }, [quantity]);
 
     return (
         <article className="shopCard">
@@ -28,6 +38,14 @@ function ShopCard({ product, item, checkoutOpen, cart, addItem, setItemQuantity 
                 </div>
                 {canBuy && (
                     <div className="shopCard__controls">
+                        <div className="shopCard__cartFeedback">
+                            <span role="status" aria-atomic="true">
+                                {quantity > 0 ? `${quantity} in your cart` : ""}
+                            </span>
+                            {quantity > 0 && (
+                                <button type="button" onClick={openCart} ref={viewCartRef}>View cart</button>
+                            )}
+                        </div>
                         {quantity ? (
                             <div className="shopCard__cartPill">
                                 <QuantityInput
@@ -45,7 +63,10 @@ function ShopCard({ product, item, checkoutOpen, cart, addItem, setItemQuantity 
                                 type="button"
                                 className="shopCard__addToCart"
                                 disabled={atLimit}
-                                onClick={() => addItem(item, FINAL_BAG_SIZE)}
+                                onClick={(event) => {
+                                    shouldFocusCartLink.current = event.detail === 0;
+                                    addItem(item, FINAL_BAG_SIZE);
+                                }}
                             >
                                 Add to cart
                             </button>
@@ -67,6 +88,7 @@ function ShopPage() {
         retryCatalog,
         ensureCatalog,
         addItem,
+        openCart,
         setItemQuantity,
         checkoutParam,
         checkoutSessionId,
@@ -145,6 +167,7 @@ function ShopPage() {
                                 checkoutOpen={checkoutOpen}
                                 cart={cart}
                                 addItem={addItem}
+                                openCart={openCart}
                                 setItemQuantity={setItemQuantity}
                             />
                         ))}

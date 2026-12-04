@@ -108,7 +108,8 @@ export function ShopCartProvider({ children }) {
     const [error, setError] = useState(null);
 
     const [cart, setCart] = useState(() => readStoredCart());
-    const [isCartOpen, setIsCartOpen] = useState(false);
+    const [cartOpener, setCartOpener] = useState(null);
+    const isCartOpen = cartOpener !== null;
     const [cartHost, setCartHost] = useState(null);
 
     const [checkoutNotice, setCheckoutNotice] = useState(null);
@@ -124,17 +125,10 @@ export function ShopCartProvider({ children }) {
     const navigate = useNavigate();
     const checkoutParam = searchParams.get("checkout");
     const checkoutSessionId = searchParams.get("session_id");
-    // Last-added line pinning the cart dropdown's top and bottom borders. The borders
-    // survive closes so a reopened cart dropdown still shows which line was added
-    // last; only the confirmation behavior below is transient.
+    // Keep the last-added line easy to find when a student opens the cart.
     const [lastAdded, setLastAdded] = useState(null);
-    // True only for a fresh add: drives the transient auto-dismiss and the
-    // screen-reader confirmation. Cleared on any close; the borders stay.
-    const [freshAdd, setFreshAdd] = useState(false);
-    const closeCart = useCallback(() => {
-        setIsCartOpen(false);
-        setFreshAdd(false);
-    }, []);
+    const openCart = useCallback((event) => setCartOpener(event.currentTarget), []);
+    const closeCart = useCallback(() => setCartOpener(null), []);
 
     const catalogRef = useRef(catalog);
     useEffect(() => {
@@ -282,16 +276,12 @@ export function ShopCartProvider({ children }) {
         writeStoredCart(nextCart);
     }, []);
 
-    // Adding shows the cart dropdown as a transient confirmation instead of
-    // auto-opening a persistent panel.
     const addItem = useCallback((item, size) => {
         const cart = readStoredCart();
         // The card disables Add at the limit; this guard stops a stale click from going over it.
         if (isSkuAtLimit(cart, item.sku, limitForSku(catalogRef.current, item.sku))) return;
         updateCart(addToCart(cart, { sku: item.sku, size, quantity: 1 }));
         setLastAdded({ sku: item.sku, size });
-        setFreshAdd(true);
-        setIsCartOpen(true);
     }, [updateCart]);
 
     const setItemQuantity = useCallback((sku, size, quantity) => {
@@ -446,8 +436,7 @@ export function ShopCartProvider({ children }) {
         setItemQuantity,
         removeItem,
         clearCart,
-        isCartOpen,
-        setIsCartOpen,
+        openCart,
         checkoutParam,
         checkoutSessionId,
         returnStatus,
@@ -457,21 +446,16 @@ export function ShopCartProvider({ children }) {
         handleCheckout,
     }), [
         cart, totalQuantity, catalog, loading, error, fetchCatalog, ensureCatalog,
-        addItem, setItemQuantity, removeItem, clearCart, isCartOpen, checkoutParam,
+        addItem, setItemQuantity, removeItem, clearCart, openCart, checkoutParam,
         checkoutSessionId, returnStatus, reconcileNotice, checkoutNotice,
         isSubmitting, handleCheckout,
     ]);
 
-    // The trigger toggles the cart dropdown; closing from the trigger cancels the
-    // transient confirmation but leaves the last-added line marked so
-    // a reopened cart dropdown still shows which line was added last.
-    const toggleCart = useCallback(() => {
-        setFreshAdd(false);
-        setIsCartOpen((open) => !open);
+    const toggleCart = useCallback((event) => {
+        const trigger = event.currentTarget;
+        setCartOpener((opener) => opener ? null : trigger);
     }, []);
 
-    // Stable checkout callback so the transient fade timer isn't reset by renders.
-    // The bag stays open while checkout runs so failure notices render in place.
     const startCheckout = useCallback(() => {
         handleCheckout();
     }, [handleCheckout]);
@@ -488,8 +472,8 @@ export function ShopCartProvider({ children }) {
             )}
             {isCartOpen && createPortal(
                 <ShopCartDropdown
+                    opener={cartOpener}
                     lastAdded={lastAdded}
-                    freshAdd={freshAdd}
                     cart={cart}
                     catalog={catalog}
                     catalogLoading={loading}

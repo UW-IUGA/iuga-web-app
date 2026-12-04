@@ -7,6 +7,28 @@
 @use "../abstracts/admin" as *;
 @use "../abstracts" as *;
 
+// How far down the page the sticky bar reaches, for anything that sticks or floats just below it.
+:root {
+    --admin-bar-offset: #{$admin-bar-height};
+}
+
+@include media("<sm-desktop") {
+    :root {
+        --admin-bar-offset: #{$admin-bar-height-compact};
+    }
+}
+
+$admin-bar-phone-rows: 40px 44px;
+$admin-bar-phone-padding: 10px;
+$admin-bar-phone-gap: 6px;
+
+@include media("<tablet") {
+    :root {
+        // Two fixed rows plus padding and the bottom border, so the bar's height is known without measuring.
+        --admin-bar-offset: #{40px + 44px + 2 * $admin-bar-phone-padding + $admin-bar-phone-gap + 1px};
+    }
+}
+
 .adminBar {
     position: sticky;
     top: 0;
@@ -17,7 +39,7 @@
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
     gap: $space-4;
-    height: 56px;
+    height: $admin-bar-height;
     // The background spans the window, but the contents sit on the shared abstracts/admin page frame.
     // .shopAdmin__main is content-box, so its text starts at the gutter on narrow windows and at the
     // centered 1280px column's edge on wide ones; max() picks whichever is larger.
@@ -28,9 +50,10 @@
 
 .adminBar__brand {
     justify-self: start;
-    color: $admin-text;
-    font-size: 15px;
+    color: $admin-brand;
+    font-size: 1.125rem;
     font-weight: 700;
+    letter-spacing: -0.01em;
     text-decoration: none;
 
     &:focus-visible {
@@ -49,12 +72,12 @@
 .adminBar__page {
     display: inline-flex;
     align-items: center;
-    min-height: 40px;
+    min-height: 44px;
     padding: $space-2 $space-4;
     border-radius: $admin-radius;
     color: $admin-muted;
-    font-size: 15px;
-    font-weight: 600;
+    font-size: $font-size-nav;
+    font-weight: $font-weight-medium;
     line-height: 1.2;
     text-decoration: none;
     white-space: nowrap;
@@ -98,15 +121,17 @@
     font-weight: 600;
 }
 
+// Matches the admin ghost button (pages/_shop-orders.scss) so the bar's one button looks like the pages' buttons.
 .adminBar button.adminBar__signOut {
-    min-height: 32px;
-    padding: 6px $space-3;
+    min-height: $admin-control;
+    margin: 0;
+    padding: 0 14px;
     border: 0;
     border-radius: $admin-radius;
     background: transparent;
     color: $admin-text;
-    font-size: 13px;
-    font-weight: 600;
+    font-size: $admin-button-font-size;
+    font-weight: $admin-button-font-weight;
     line-height: 1.2;
     cursor: pointer;
 
@@ -119,6 +144,12 @@
     }
 }
 
+@include media("<sm-desktop") {
+    .adminBar {
+        height: $admin-bar-height-compact;
+    }
+}
+
 // Phone: the bar grows to two lines, with the page links on the second, and the signed-in name is hidden to
 // make room.
 @include media("<tablet") {
@@ -126,19 +157,43 @@
         grid-template-areas:
             "brand end"
             "pages pages";
-        grid-template-columns: 1fr auto;
-        row-gap: 6px;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-rows: $admin-bar-phone-rows;
+        row-gap: $admin-bar-phone-gap;
         height: auto;
-        padding: 10px $admin-gutter-phone;
+        padding: $admin-bar-phone-padding $admin-gutter-phone;
     }
 
     .adminBar__brand {
         grid-area: brand;
     }
 
+    // The links scroll sideways when they don't fit. Auto margins center them when they do; centering with
+    // justify-content would push the first links off the left edge where they can't be scrolled to.
     .adminBar__pages {
         grid-area: pages;
-        justify-content: center;
+        justify-content: flex-start;
+        margin: 0 (-$admin-gutter-phone);
+        padding: 0 $admin-gutter-phone;
+        overflow-x: auto;
+        scrollbar-width: none;
+
+        &::-webkit-scrollbar {
+            display: none;
+        }
+
+        > :first-child {
+            margin-left: auto;
+        }
+
+        > :last-child {
+            margin-right: auto;
+        }
+    }
+
+    .adminBar__page {
+        flex-shrink: 0;
+        padding: $space-2 $space-3;
     }
 
     .adminBar__end {

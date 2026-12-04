@@ -361,16 +361,14 @@ export async function getPurchase(models, purchaseId) {
 
 /*
  * @behavior The pickup board: every order ready for pickup (Paid and not yet picked up) in purchase order, oldest
- *           first, up to limit, with counts for the progress line. The page sorts the board by last or first name,
- *           so the store keeps the purchase order. Ready orders are a bounded set and the status index serves the
- *           query, so no new index is needed; the picked-up count reads the whole purchases collection, which is
- *           small for a shop run.
+ *           first, up to limit. Progress counts and item/size totals cover the entire order history, not the
+ *           returned cards. Pickup history includes orders later refunded; units sold count paid orders only.
  * @param limit — most orders to return; one more is read to tell whether the board was cut short
- * @returns { orders: buyer and order fields for the board, truncated: boolean, counts: { ready, pickedUp } }
+ * @returns { orders, truncated, counts: { ready, pickedUp }, fulfillment: { items, unconfirmedOrders } }
  */
 export async function listReadyForPickup(models, { limit }) {
   const ready = { status: "paid", pickedUpAt: null };
-  const [rows, readyCount, pickedUpCount] = await Promise.all([
+  const [rows, [summary]] = await Promise.all([
     models.ShopPurchases.aggregate([
       { $match: ready },
       { $sort: { confirmedAt: 1, _id: 1 } },
@@ -378,8 +376,29 @@ export async function listReadyForPickup(models, { limit }) {
       ...buyerLookup(models),
       { $project: { status: 1, venmoUsername: 1, lines: 1, reviewRevision: 1, buyerProfile: 1 } },
     ]),
-    models.ShopPurchases.countDocuments(ready),
-    models.ShopPurchases.countDocuments({ pickedUpAt: { $ne: null } }),
+    models.ShopPurchases.aggregate([
+      {
+        $facet: {
+          ready: [{ $match: ready }, { $count: "count" }],
+          pickedUp: [{ $match: { pickedUpAt: { $ne: null } } }, { $count: "count" }],
+          unconfirmed: [{ $match: { status: "pending" } }, { $count: "count" }],
+          items: [
+            { $match: { status: "paid" } },
+            { $unwind: "$lines" },
+            {
+              $group: {
+                _id: { sku: "$lines.sku", size: { $ifNull: ["$lines.size", null] } },
+                name: { $min: "$lines.name" },
+                sold: { $sum: "$lines.quantity" },
+                left: { $sum: { $cond: [{ $ifNull: ["$pickedUpAt", false] }, 0, "$lines.quantity"] } },
+              },
+            },
+            { $project: { _id: 0, sku: "$_id.sku", size: "$_id.size", name: 1, sold: 1, left: 1 } },
+            { $sort: { name: 1, sku: 1, size: 1 } },
+          ],
+        },
+      },
+    ]),
   ]);
   const page = rows.slice(0, limit);
   return {
@@ -389,7 +408,8 @@ export async function listReadyForPickup(models, { limit }) {
       buyer: buyerProfile ? buyerView(buyerProfile) : null,
     })),
     truncated: rows.length > limit,
-    counts: { ready: readyCount, pickedUp: pickedUpCount },
+    counts: { ready: summary.ready[0]?.count ?? 0, pickedUp: summary.pickedUp[0]?.count ?? 0 },
+    fulfillment: { items: summary.items, unconfirmedOrders: summary.unconfirmed[0]?.count ?? 0 },
   };
 }
 

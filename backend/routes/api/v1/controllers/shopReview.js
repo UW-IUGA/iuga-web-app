@@ -233,6 +233,7 @@ export function createShopReviewRouter({ reviewStore = defaultReviewStore, now =
         truncated: board.truncated,
         limit: PICKUP_BOARD_LIMIT,
         counts: board.counts,
+        fulfillment: board.fulfillment,
       });
     } catch (error) {
       return sendReviewFailure(res, error);

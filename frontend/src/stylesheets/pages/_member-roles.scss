@@ -1,0 +1,262 @@
+// Officer Roles page (MemberRoles.jsx): find a member on the left, see and change their roles on the right.
+// It shares the admin frame, buttons, panels, and dialog from pages/_shop-orders.scss.
+@use "../abstracts/admin" as *;
+@use "../abstracts" as *;
+
+.memberRoles__layout {
+    display: grid;
+    grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
+    gap: $space-5;
+    align-items: start;
+
+    @include media("<tablet") {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.memberRoles__search,
+.memberRoles__detail {
+    align-items: stretch;
+}
+
+.memberRoles__label {
+    font-weight: 600;
+}
+
+.memberRoles__searchForm {
+    display: flex;
+    flex-direction: column;
+    gap: $space-2;
+}
+
+.memberRoles__searchRow {
+    display: flex;
+    gap: $space-2;
+
+    input {
+        flex: 1;
+        min-width: 0;
+    }
+}
+
+.memberRoles input,
+.memberRoles select {
+    min-height: $admin-control;
+    padding: 0 $space-3;
+    border: 1px solid $admin-border-strong;
+    border-radius: $admin-radius-small;
+    background: $admin-surface;
+    color: $admin-text;
+    font: inherit;
+    color-scheme: inherit;
+
+    &:focus-visible {
+        @include admin-focus;
+    }
+}
+
+.memberRoles__results {
+    display: flex;
+    flex-direction: column;
+    margin: 0 (-$space-3);
+    padding: 0;
+    list-style: none;
+}
+
+.shopAdmin button.memberRoles__result {
+    display: flex;
+    align-items: center;
+    gap: $space-3;
+    width: 100%;
+    margin: 0;
+    padding: $space-2 $space-3;
+    border: 0;
+    border-radius: $admin-radius-small;
+    background: transparent;
+    color: $admin-text;
+    font-size: $admin-font-size-body;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+        background: $admin-hover;
+    }
+
+    &[aria-pressed="true"] {
+        background: $admin-accent-soft;
+        box-shadow: inset 2px 0 0 $admin-accent;
+    }
+}
+
+.memberRoles__resultText {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+
+    span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: $admin-font-size-small;
+    }
+}
+
+.memberRoles__avatar {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: $admin-accent-soft;
+    color: $admin-accent;
+    font-size: $admin-font-size-small;
+    font-weight: 600;
+}
+
+.memberRoles__detailHeader {
+    display: flex;
+    align-items: center;
+    gap: $space-3;
+    padding-bottom: $space-4;
+    border-bottom: 1px solid $admin-border;
+
+    .memberRoles__avatar {
+        width: 44px;
+        height: 44px;
+        font-size: $admin-font-size-body;
+    }
+
+    h2 {
+        font-size: $admin-font-size-heading;
+    }
+}
+
+.memberRoles__sectionTitle {
+    margin: $space-2 0 0;
+    padding: 0;
+    color: $admin-muted;
+    font-size: $font-size-label;
+    font-weight: 600;
+    letter-spacing: $letter-spacing-label;
+    text-transform: uppercase;
+}
+
+.memberRoles__assignments {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid $admin-border;
+    border-radius: $admin-radius;
+}
+
+.memberRoles__assignment {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-3;
+    padding: $space-3 $space-4;
+
+    & + & {
+        border-top: 1px solid $admin-border;
+    }
+
+    div {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+}
+
+.memberRoles__term {
+    color: $admin-muted;
+    font-size: $admin-font-size-small;
+}
+
+.memberRoles__term--expired {
+    color: $admin-due;
+}
+
+.memberRoles__assign fieldset {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: $space-3;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.memberRoles__fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: $space-3;
+    width: 100%;
+}
+
+.memberRoles__field {
+    display: flex;
+    flex-direction: column;
+    gap: $space-1;
+
+    span {
+        font-weight: 500;
+    }
+}
+
+// While the next page or search loads, the current list stays readable but quieter.
+.memberRoles__results--loading {
+    opacity: 0.6;
+    transition: opacity 120ms ease;
+}
+
+.memberRoles__pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-2;
+    font-variant-numeric: tabular-nums;
+}
+
+.memberRoles__pagerButtons {
+    display: flex;
+    gap: $space-2;
+}
+
+.memberRoles__empty,
+.memberRoles__placeholder p {
+    color: $admin-muted;
+}
+
+.memberRoles__placeholder {
+    align-items: center;
+    justify-content: center;
+    min-height: 220px;
+    border-style: dashed;
+    text-align: center;
+}
+
+.memberRoles__notice {
+    padding: $space-2 $space-3;
+    border: 1px solid $admin-success-border;
+    border-radius: $admin-radius-small;
+    background: $admin-success-soft;
+    color: $admin-success-text;
+}
+
+.memberRoles__error {
+    padding: $space-2 $space-3;
+    border: 1px solid $admin-danger-border;
+    border-radius: $admin-radius-small;
+    background: $admin-danger-soft;
+    color: $admin-danger-text;
+}
+
+.memberRoles__warning {
+    padding: $space-2 $space-3;
+    border: 1px solid $admin-due-border;
+    border-radius: $admin-radius-small;
+    background: $admin-due-soft;
+    color: $admin-due;
+}

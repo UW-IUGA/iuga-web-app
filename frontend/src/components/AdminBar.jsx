@@ -1,6 +1,6 @@
 /*
 Purpose: The top bar of every officer admin page: the admin brand, a link to each admin page the officer may
-         use (the open one marked), a link back to the site, and the officer's sign-out.
+         use (the open one marked), the light/dark switch, a link back to the site, and the officer's sign-out.
 Authentication/Authorization Requirements: A section's pages appear only to officers holding its permission
          (see adminSections.js). The pages behind the bar check access themselves.
 Expected Request Information: The current route and the signed-in officer, both read from the auth context.
@@ -10,6 +10,7 @@ Expected Response Information: A header. The link to the open page carries aria-
 import { Link, useLocation } from "react-router-dom";
 import { useAuthContext } from "../context/AuthContext";
 import { ADMIN_ROOT_PATH, visibleAdminSections } from "../adminSections";
+import ThemeToggle from "./ThemeToggle";
 
 export default function AdminBar() {
     const { user, isAuthenticated, signOut, can } = useAuthContext();
@@ -37,6 +38,7 @@ export default function AdminBar() {
                 })}
             </nav>
             <div className="adminBar__end">
+                <ThemeToggle />
                 <Link className="adminBar__link" to="/">Back to site</Link>
                 {isAuthenticated && (
                     <>

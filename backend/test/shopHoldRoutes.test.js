@@ -519,6 +519,34 @@ describe("POST /api/v1/shop/holds/:holdId/confirm", () => {
     }
   });
 
+  it("saves where the buyer came from, dropping a malformed link code or answer instead of refusing", async () => {
+    const { api, store } = await setup();
+    try {
+      await api.request("POST", `/api/v1/shop/holds/${HOLD_ID}/confirm`, {
+        venmoUsername: "jane.doe",
+        phoneNumber: "2065550123",
+        referral: " Hoodie-Drop-a1b2 ",
+        heardFrom: "instagram",
+      });
+      await api.request("POST", `/api/v1/shop/holds/${HOLD_ID}/confirm`, {
+        venmoUsername: "jane.doe",
+        phoneNumber: "2065550123",
+        referral: "<script>",
+        heardFrom: "billboard",
+      });
+      await api.request("POST", `/api/v1/shop/holds/${HOLD_ID}/confirm`, {
+        venmoUsername: "jane.doe",
+        phoneNumber: "2065550123",
+      });
+      assert.deepEqual(
+        store.calls.map(({ args }) => [args.referral, args.heardFrom]),
+        [["hoodie-drop-a1b2", "instagram"], [null, null], [null, null]],
+      );
+    } finally {
+      await api.close();
+    }
+  });
+
   it("rejects an invalid Venmo username without calling the store", async () => {
     const { api, store } = await setup();
     try {

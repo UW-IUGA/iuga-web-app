@@ -12,30 +12,33 @@
 export const ADMIN_ROOT_PATH = "/admin";
 
 export const ADMIN_SECTIONS = [
-    {
-        key: "shop",
-        label: "Shop",
-        permission: "shop.purchases.review",
-        items: [
-            { path: "/admin/shop/orders", label: "Orders" },
-            { path: "/admin/shop/pickup", label: "Pickup" },
-        ],
-    },
-    {
-        key: "members",
-        label: "Members",
-        permission: "users.roles.manage",
-        items: [{ path: "/admin/members/roles", label: "Roles" }],
-    },
+  {
+    key: "shop",
+    label: "Shop",
+    permission: "shop.purchases.review",
+    items: [
+      { path: "/admin/shop/pickup", label: "Pickup" },
+      { path: "/admin/shop/orders", label: "Orders" },
+      { path: "/admin/shop/insights", label: "Insights" },
+    ],
+  },
+  {
+    key: "members",
+    label: "Members",
+    permission: "users.roles.manage",
+    items: [{ path: "/admin/members/roles", label: "Roles" }],
+  },
 ];
 
 // Where /admin sends visitors who cannot use any admin section; that page then explains they lack permission.
 export const ADMIN_HOME_PATH = ADMIN_SECTIONS[0].items[0].path;
 
 export function isAdminPath(pathname) {
-    return pathname === ADMIN_ROOT_PATH || pathname.startsWith(`${ADMIN_ROOT_PATH}/`);
+  return (
+    pathname === ADMIN_ROOT_PATH || pathname.startsWith(`${ADMIN_ROOT_PATH}/`)
+  );
 }
 
 export function visibleAdminSections(can) {
-    return ADMIN_SECTIONS.filter((section) => can(section.permission));
+  return ADMIN_SECTIONS.filter((section) => can(section.permission));
 }

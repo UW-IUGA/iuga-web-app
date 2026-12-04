@@ -112,6 +112,7 @@ The root `npm run dev` command passes the backend's selected URL to Vite. Develo
 | `npm run backend-debug` | Start backend (debug env) |
 | `npm run seed:roles` | Seed local officer roles and role assignments for the Member Roles page. Needs `DB_URI`; see [Development Data](#development-data) |
 | `npm run seed:shop` | Seed local shop orders and students for the Orders dashboard. Needs `DB_URI`; see [Development Data](#development-data) |
+| `npm run seed:insights` | Seed 90 days of local shop orders and logged posts for the Insights page. Needs `DB_URI`; see [Development Data](#development-data) |
 
 To add a script, see [Writing Project Scripts](SCRIPTS.md).
 
@@ -124,6 +125,10 @@ To add a script, see [Writing Project Scripts](SCRIPTS.md).
 To open every admin page locally without assigning yourself a role, add `DEV_GRANT_ALL_PERMISSIONS=true` to `backend/env/.env.dev`. Every signed-in account then holds every permission. The setting is ignored when `DEPLOY_ENV` is `production` or `staging`.
 
 Add `SEED_ROLES=1` to seed five fictional roles (one inactive) and six assignments (one deactivated, one expired) for the seeded `seed-*` students. Like the shop seed, `npm start` leaves existing seeded roles alone. `npm run seed:roles` resets them. If a manual `seed:shop` reset recreates the students, the next `npm start` reseeds the roles.
+
+### Insights data
+
+Add `SEED_INSIGHTS=1` to seed 90 days of fictional orders (about 220, a few dropped) and ten logged posts for the Insights page, built around its edge cases: a reel with a big evening spike and many orders through its tracked link, a story whose 3-day window is still open, two posts on one day, a post in a dead week with no orders before or after, a post near midnight, an 80-character title with no link, a link code no post owns, orders at 12:00 AM and 11:59 PM, and a five-item order. Orders are marked `catalogId: "seed-insights"` and change no stock; older paid ones are already picked up so they don't crowd Pickup. Dates are relative to the run, so `npm start` keeps the data as it was and the posts drift into the past; `npm run seed:insights` resets it to end today.
 
 ### Shop orders for the Orders dashboard
 

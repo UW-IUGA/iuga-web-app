@@ -7,23 +7,33 @@ const userId = "507f1f77bcf86cd799439011";
 const roleId = "507f1f77bcf86cd799439012";
 const assignmentId = "507f1f77bcf86cd799439013";
 
+const users = Array.from({ length: 26 }, (_, i) => ({ _id: `user${i}` }));
+let calls;
+
 function makeModels({
   existingAssignment = null,
   roleActive = true,
   updatedAssignment = null,
   permissions = ["users.roles.manage"],
 } = {}) {
+  calls = { find: [], sort: null };
   return {
     Users: {
-      find() {
-        const users = Array.from({ length: 26 }, (_, i) => ({ _id: `user${i}` }));
+      find(filter) {
+        calls.find.push(filter);
+        let skip = 0;
         let limit = Infinity;
         const query = {
           select: () => query,
+          sort: (order) => ((calls.sort = order), query),
+          skip: (value) => ((skip = value), query),
           limit: (value) => ((limit = value), query),
-          lean: async () => users.slice(0, limit),
+          lean: async () => users.slice(skip, skip + limit),
         };
         return query;
+      },
+      async countDocuments() {
+        return users.length;
       },
       async findById(id) {
         return id === userId ? { _id: userId } : null;
@@ -99,11 +109,34 @@ describe("role assignment API", () => {
     }
   });
 
-  it("caps member search results and reports when more matched", async () => {
-    const response = await api.request("GET", "/api/v1/roles/users?search=demo");
+  it("lists everyone A to Z, 25 to a page, when there is no search", async () => {
+    const first = await api.request("GET", "/api/v1/roles/users");
+    assert.equal(first.status, 200);
+    assert.equal(first.body.users.length, 25);
+    assert.deepEqual(
+      { page: first.body.page, pageSize: first.body.pageSize, total: first.body.total },
+      { page: 1, pageSize: 25, total: 26 },
+    );
+    assert.deepEqual(calls.find.at(-1), {});
+    assert.deepEqual(calls.sort, { uDisplayName: 1, uEmail: 1, _id: 1 });
+
+    const second = await api.request("GET", "/api/v1/roles/users?page=2");
+    assert.deepEqual(second.body.users, [{ _id: "user25" }]);
+    assert.equal(second.body.page, 2);
+  });
+
+  it("matches a search against names and email, and treats a bad page as the first", async () => {
+    const response = await api.request("GET", "/api/v1/roles/users?search=a.b&page=nope");
     assert.equal(response.status, 200);
-    assert.equal(response.body.users.length, 25);
-    assert.equal(response.body.truncated, true);
+    assert.equal(response.body.page, 1);
+    const fields = calls.find.at(-1).$or.map((clause) => Object.keys(clause)[0]);
+    assert.deepEqual(fields, ["uDisplayName", "uFirstName", "uLastName", "uEmail"]);
+    assert.equal(calls.find.at(-1).$or[0].uDisplayName.source, "a\\.b");
+  });
+
+  it("rejects a search longer than 120 characters", async () => {
+    const response = await api.request("GET", `/api/v1/roles/users?search=${"x".repeat(121)}`);
+    assert.equal(response.status, 400);
   });
 
   it("accepts a role that grants shop purchase review", async () => {

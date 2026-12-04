@@ -1,14 +1,16 @@
 @use "../abstracts" as *;
+@use "../abstracts/admin" as admin;
 
 // Sets every colour role (abstracts/theme) for the theme on <html data-theme>.
 // index.html picks that theme before the first paint; utils/theme.js changes it.
 // Light is the default, so the site is light before or without that script.
-// A region can also pin itself to light with its own data-theme="light": the
-// officer tools do, since they keep their own palette (abstracts/admin).
+// A region can also pin itself to light with its own data-theme="light".
+// The officer tools' palette (abstracts/admin) follows the same theme.
 
 :root,
 [data-theme="light"] {
     @include theme-properties($theme-light);
+    @include admin.admin-properties(admin.$admin-light);
     color-scheme: light;
 
     // Black artwork (the IUGA logo, the footer's social icons) as drawn.
@@ -20,6 +22,7 @@
 
 [data-theme="dark"] {
     @include theme-properties($theme-dark);
+    @include admin.admin-properties(admin.$admin-dark);
     color-scheme: dark;
 
     // The same artwork in white, its purple accents kept purple.
@@ -33,10 +36,11 @@ body {
     background-color: theme(page);
 }
 
-// A page that pins itself light (the officer tools, App.jsx) takes the whole
+// A page that pins itself light takes the whole
 // window with it, so the dark theme does not show around it or in the scrollbar.
 :root:has(#rootContainer[data-theme="light"]) {
     @include theme-properties($theme-light);
+    @include admin.admin-properties(admin.$admin-light);
     color-scheme: light;
 
     --artwork-filter: none;

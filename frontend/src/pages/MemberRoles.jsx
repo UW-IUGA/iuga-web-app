@@ -346,81 +346,165 @@ const SEARCH_PAUSE_MS = 300;
  */
 function MemberSearch() {
   const [query, setQuery] = useState("");
-  const [result, setResult] = useState(null);
+  const [term, setTerm] = useState("");
+  const [page, setPage] = useState(1);
+  const [result, setResult] = useState({ loading: true });
   const [member, setMember] = useState(null);
   const searchVersion = useRef(0);
 
-  async function search(event) {
-    event.preventDefault();
+  useEffect(() => {
+    const next = query.trim();
+    if (next === term) return undefined;
+    const timer = setTimeout(() => {
+      setTerm(next);
+      setPage(1);
+    }, SEARCH_PAUSE_MS);
+    return () => clearTimeout(timer);
+  }, [query, term]);
+
+  useEffect(() => {
     const version = ++searchVersion.current;
-    setMember(null);
-    const term = query.trim();
-    if (term.length < 2) {
-      setResult({ error: "Enter at least two characters." });
-      return;
-    }
-    setResult({ loading: true });
-    try {
-      const { users, truncated } = await roleRequest(
-        `/users?${new URLSearchParams({ search: term })}`,
-      );
-      if (version === searchVersion.current) setResult({ users, truncated });
-    } catch (err) {
-      if (version === searchVersion.current)
-        setResult({ error: `Search failed: ${err.message}` });
-    }
+    setResult((previous) => ({ ...previous, loading: true, error: null }));
+    const params = new URLSearchParams();
+    if (term) params.set("search", term);
+    params.set("page", String(page));
+    roleRequest(`/users?${params}`)
+      .then((body) => {
+        if (version !== searchVersion.current) return;
+        setResult({
+          users: body.users,
+          page: body.page ?? page,
+          pageSize: body.pageSize ?? body.users.length,
+          total: body.total ?? body.users.length,
+        });
+      })
+      .catch((err) => {
+        if (version === searchVersion.current)
+          setResult({ error: `Search failed: ${err.message}` });
+      });
+  }, [term, page]);
+
+  function search(event) {
+    event.preventDefault();
+    setTerm(query.trim());
+    setPage(1);
   }
 
+  const first = result.users?.length ? (result.page - 1) * result.pageSize + 1 : 0;
+  const last = result.users ? first + result.users.length - 1 : 0;
+  const pages = result.total > result.pageSize;
+
   return (
-    <>
-      <section className="shopAdmin__panel">
-        <form onSubmit={search}>
-          <label htmlFor="member-search">Name, UW email, or NetID</label>{" "}
-          <input
-            id="member-search"
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            required
-          />{" "}
-          <button
-            type="submit"
-            className="shopAdmin__button shopAdmin__button--primary"
-          >
-            Search
-          </button>
+    <div className="memberRoles__layout">
+      <section className="shopAdmin__panel memberRoles__search">
+        <form onSubmit={search} className="memberRoles__searchForm" role="search">
+          <label htmlFor="member-search" className="memberRoles__label">
+            Find a member
+          </label>
+          <div className="memberRoles__searchRow">
+            <input
+              id="member-search"
+              type="search"
+              placeholder="Name, UW email, or NetID"
+              aria-label="Name, UW email, or NetID"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            <button
+              type="submit"
+              className="shopAdmin__button shopAdmin__button--primary"
+            >
+              Search
+            </button>
+          </div>
         </form>
-        {result?.loading && <p role="status">Searching…</p>}
-        {result?.error && <p role="alert">{result.error}</p>}
-        {result?.users?.length === 0 && (
-          <p role="status">
-            No matching members. They may need to sign in with UW first.
+        {result.loading && !result.users && (
+          <p role="status" className="shopAdmin__muted">
+            Loading members…
           </p>
         )}
-        {!!result?.users?.length && (
-          <ul aria-label="Matching members">
+        {result?.error && (
+          <p role="alert" className="memberRoles__error">
+            {result.error}
+          </p>
+        )}
+        {result.users?.length === 0 && (
+          <p role="status" className="memberRoles__empty">
+            {term
+              ? "No matching members. They may need to sign in with UW first."
+              : "No members yet. People appear here after they sign in with UW."}
+          </p>
+        )}
+        {!!result.users?.length && (
+          <ul
+            aria-label={term ? "Matching members" : "Members"}
+            className={`memberRoles__results${result.loading ? " memberRoles__results--loading" : ""}`}
+          >
             {result.users.map((item) => (
               <li key={item._id}>
                 <button
                   type="button"
-                  className="shopAdmin__button"
+                  className="memberRoles__result"
                   aria-pressed={member?._id === item._id}
+                  aria-label={
+                    item.uDisplayName
+                      ? `${item.uDisplayName} (${item.uEmail})`
+                      : item.uEmail
+                  }
                   onClick={() => setMember(item)}
                 >
-                  {item.uDisplayName
-                    ? `${item.uDisplayName} (${item.uEmail})`
-                    : item.uEmail}
+                  <span className="memberRoles__avatar" aria-hidden="true">
+                    {initials(item)}
+                  </span>
+                  <span className="memberRoles__resultText">
+                    <strong>{item.uDisplayName || item.uEmail}</strong>
+                    {item.uDisplayName && (
+                      <span className="shopAdmin__muted">{item.uEmail}</span>
+                    )}
+                  </span>
                 </button>
               </li>
             ))}
           </ul>
         )}
-        {result?.truncated && (
-          <p>Narrow your search if you don’t see the right member.</p>
+        {!!result.users?.length && (
+          <nav className="memberRoles__pager" aria-label="Member pages">
+            <p className="shopAdmin__muted" role="status">
+              {`${first}–${last} of ${result.total}`}
+            </p>
+            {pages && (
+              <div className="memberRoles__pagerButtons">
+                <button
+                  type="button"
+                  className="shopAdmin__button shopAdmin__button--small"
+                  disabled={result.page <= 1 || result.loading}
+                  onClick={() => setPage(result.page - 1)}
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  className="shopAdmin__button shopAdmin__button--small"
+                  disabled={last >= result.total || result.loading}
+                  onClick={() => setPage(result.page + 1)}
+                >
+                  Next
+                </button>
+              </div>
+            )}
+          </nav>
         )}
       </section>
-      {member && <Assignments key={member._id} member={member} />}
-    </>
+      {member ? (
+        <Assignments key={member._id} member={member} />
+      ) : (
+        <section className="shopAdmin__panel memberRoles__placeholder">
+          <p className="shopAdmin__muted">
+            Choose a member to see and change their roles.
+          </p>
+        </section>
+      )}
+    </div>
   );
 }
 

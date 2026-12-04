@@ -42,8 +42,8 @@ beforeEach(() => {
   fetchMock = vi
     .spyOn(globalThis, "fetch")
     .mockImplementation(async (url, options) => {
-      if (url === "/api/v1/roles/users?search=demo")
-        return response({ users: [member] });
+      if (url.startsWith("/api/v1/roles/users?"))
+        return response({ users: [member], page: 1, pageSize: 25, total: 1 });
       if (url === "/api/v1/roles") return response({ roles: [role] });
       if (url === path && options.method === "POST") {
         assignments = [
@@ -138,6 +138,8 @@ it.each([
 );
 
 it("ignores older searches and explains empty results", async () => {
+  render(<MemberRolesPage />);
+  await screen.findByRole("list", { name: "Members" });
   let finishFirst;
   fetchMock.mockImplementationOnce(
     () =>
@@ -145,8 +147,7 @@ it("ignores older searches and explains empty results", async () => {
         finishFirst = resolve;
       }),
   );
-  fetchMock.mockResolvedValueOnce(response({ users: [] }));
-  render(<MemberRolesPage />);
+  fetchMock.mockResolvedValueOnce(response({ users: [], page: 1, pageSize: 25, total: 0 }));
   search("old");
   search("new");
   expect(await screen.findByText(/No matching members/)).toBeInTheDocument();
@@ -187,11 +188,47 @@ it("requires a fresh role list before retrying an uncertain write", async () => 
   );
 });
 
-it("asks to narrow the search only when the server says results were cut off", async () => {
-  fetchMock.mockResolvedValueOnce(response({ users: [member], truncated: true }));
+it("lists members without a search and pages through them 25 at a time", async () => {
+  const pageOf = (page) => ({
+    users: [{ ...member, _id: `member-${page}`, uDisplayName: `Student ${page}` }],
+    page,
+    pageSize: 25,
+    total: 30,
+  });
+  fetchMock.mockImplementation(async (url) => {
+    const page = Number(new URL(url, "http://localhost").searchParams.get("page"));
+    return response(pageOf(page));
+  });
   render(<MemberRolesPage />);
+  expect(await screen.findByRole("list", { name: "Members" })).toHaveTextContent("Student 1");
+  expect(fetchMock).toHaveBeenCalledWith("/api/v1/roles/users?page=1", expect.anything());
+  expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
+
+  fireEvent.click(screen.getByRole("button", { name: "Next" }));
+  expect(await screen.findByText("Student 2")).toBeInTheDocument();
+  expect(fetchMock).toHaveBeenLastCalledWith("/api/v1/roles/users?page=2", expect.anything());
+
   search("demo");
-  expect(await screen.findByText(/Narrow your search/)).toBeInTheDocument();
+  await screen.findByRole("list", { name: "Matching members" });
+  expect(fetchMock).toHaveBeenLastCalledWith(
+    "/api/v1/roles/users?search=demo&page=1",
+    expect.anything(),
+  );
+});
+
+it("searches on its own once typing pauses", async () => {
+  vi.useFakeTimers();
+  try {
+    render(<MemberRolesPage />);
+    await act(async () => {});
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "dem" } });
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "demo" } });
+    await act(async () => vi.advanceTimersByTime(300));
+    const searches = fetchMock.mock.calls.filter(([url]) => url.includes("search="));
+    expect(searches.map(([url]) => url)).toEqual(["/api/v1/roles/users?search=demo&page=1"]);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("hides stale assignments when access is revoked mid-session", async () => {

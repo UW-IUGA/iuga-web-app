@@ -177,7 +177,8 @@ Both tallies count only paid orders and ignore the ready list's display limit.
 The Unconfirmed count links to Orders; **Order details** on a pickup card opens the
 existing Orders drawer via `/admin/shop/orders?order=<purchaseId>`. Members
 (`users.roles.manage`) contains Roles (`/admin/members/roles`), where role
-managers can find members, assign existing roles through a term end date (Pacific time),
+managers browse members A to Z, 25 to a page with Previous and Next (`GET /api/v1/roles/users?search=&page=`),
+narrow the list by typing a name or email (it searches after a short pause), assign existing roles through a term end date (Pacific time),
 and remove assignments. To add a section or page, add its entry to that
 list (with its permission) and add the page component to `ADMIN_PAGES` in
 `App.jsx`; the server's list of admin paths in `backend/http/spaRoutes.js` needs

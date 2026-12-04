@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom";
 import { MemoryRouter } from "react-router-dom";
 import HomeEvents from "./HomeEvents";
+import { clearEventListCache } from "../hooks/useEventList";
 
 vi.mock("../runtime", () => ({ isProduction: true, apiBaseUrl: "" }));
 
@@ -18,6 +19,7 @@ const listResponse = (records) => ({ ok: true, json: async () => records });
 let fetchEvents;
 
 beforeEach(() => {
+  clearEventListCache();
   vi.setSystemTime(NOW);
   fetchEvents = vi.spyOn(global, "fetch");
 });

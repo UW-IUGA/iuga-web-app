@@ -327,8 +327,8 @@ export default function ShopCheckoutPage() {
             <main className="shopCheckout baseContainer">
                 <h1>Your purchase is submitted</h1>
                 <section className="shopCheckout__submitted" aria-labelledby="shopCheckoutSubmittedTitle">
-                    <h2 id="shopCheckoutSubmittedTitle">Thanks for buying Informatics merch!</h2>
-                    <p>We’ll contact you when your merch is ready for pickup.</p>
+                    <h2 id="shopCheckoutSubmittedTitle">Thanks for your order!</h2>
+                    <p>We’ll contact you when it’s ready for pickup.</p>
                     <p className="shopCheckout__submittedNote">
                         If you haven’t sent{" "}
                         <strong>{formatCents(purchase.totalCents)}</strong> to <strong>@{VENMO_HANDLE}</strong> yet,

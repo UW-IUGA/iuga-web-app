@@ -68,7 +68,7 @@ describe("PhotoLightbox", () => {
 describe("PhotoLightbox photo clicks", () => {
     // jsdom has no layout, so the photo is given a 400px-wide box starting at x=100.
     const clickPhotoAt = (clientX) => {
-        const stage = screen.getByAltText("Second photo").parentElement;
+        const stage = screen.getByAltText("Second photo").closest(".photoFrame__stage");
         vi.spyOn(stage, "getBoundingClientRect").mockReturnValue({ left: 100, width: 400 });
         fireEvent.click(screen.getByAltText("Second photo"), { clientX });
     };
@@ -109,7 +109,7 @@ describe("PhotoLightbox photo clicks", () => {
 
     test("reading or clicking the caption does not navigate or close the viewer", () => {
         const { onIndexChange, onClose } = renderLightbox({ index: 1 });
-        const stage = screen.getByAltText("Second photo").parentElement;
+        const stage = screen.getByAltText("Second photo").closest(".photoFrame__stage");
         vi.spyOn(stage, "getBoundingClientRect").mockReturnValue({ left: 100, width: 400 });
 
         fireEvent.click(screen.getByText("RSO Fair"), { clientX: 120 });

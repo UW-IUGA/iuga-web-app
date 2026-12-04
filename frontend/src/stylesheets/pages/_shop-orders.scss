@@ -1426,8 +1426,11 @@
         font-size: 18px;
     }
 
+    // No wrapping here: a wrapping column sizes each line to its content, so the filter row would grow as
+    // wide as all its tabs and get clipped instead of scrolling.
     .shopAdmin__toolbar {
         flex-direction: column;
+        flex-wrap: nowrap;
         align-items: stretch;
     }
 

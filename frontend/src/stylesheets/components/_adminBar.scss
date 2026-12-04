@@ -7,6 +7,28 @@
 @use "../abstracts/admin" as *;
 @use "../abstracts" as *;
 
+// How far down the page the sticky bar reaches, for anything that sticks or floats just below it.
+:root {
+    --admin-bar-offset: #{$admin-bar-height};
+}
+
+@include media("<sm-desktop") {
+    :root {
+        --admin-bar-offset: #{$admin-bar-height-compact};
+    }
+}
+
+$admin-bar-phone-rows: 40px 44px;
+$admin-bar-phone-padding: 10px;
+$admin-bar-phone-gap: 6px;
+
+@include media("<tablet") {
+    :root {
+        // Two fixed rows plus padding and the bottom border, so the bar's height is known without measuring.
+        --admin-bar-offset: #{40px + 44px + 2 * $admin-bar-phone-padding + $admin-bar-phone-gap + 1px};
+    }
+}
+
 .adminBar {
     position: sticky;
     top: 0;
@@ -122,6 +144,12 @@
     }
 }
 
+@include media("<sm-desktop") {
+    .adminBar {
+        height: $admin-bar-height-compact;
+    }
+}
+
 // Phone: the bar grows to two lines, with the page links on the second, and the signed-in name is hidden to
 // make room.
 @include media("<tablet") {
@@ -129,19 +157,43 @@
         grid-template-areas:
             "brand end"
             "pages pages";
-        grid-template-columns: 1fr auto;
-        row-gap: 6px;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-rows: $admin-bar-phone-rows;
+        row-gap: $admin-bar-phone-gap;
         height: auto;
-        padding: 10px $admin-gutter-phone;
+        padding: $admin-bar-phone-padding $admin-gutter-phone;
     }
 
     .adminBar__brand {
         grid-area: brand;
     }
 
+    // The links scroll sideways when they don't fit. Auto margins center them when they do; centering with
+    // justify-content would push the first links off the left edge where they can't be scrolled to.
     .adminBar__pages {
         grid-area: pages;
-        justify-content: center;
+        justify-content: flex-start;
+        margin: 0 (-$admin-gutter-phone);
+        padding: 0 $admin-gutter-phone;
+        overflow-x: auto;
+        scrollbar-width: none;
+
+        &::-webkit-scrollbar {
+            display: none;
+        }
+
+        > :first-child {
+            margin-left: auto;
+        }
+
+        > :last-child {
+            margin-right: auto;
+        }
+    }
+
+    .adminBar__page {
+        flex-shrink: 0;
+        padding: $space-2 $space-3;
     }
 
     .adminBar__end {

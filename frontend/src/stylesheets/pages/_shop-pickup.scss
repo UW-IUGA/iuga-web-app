@@ -257,9 +257,10 @@
 }
 
 // Search and the progress line stay at the top while the list scrolls.
+// Sticks just under the admin bar, which is sticky too, so neither covers the other.
 .shopPickup__stickyTop {
     position: sticky;
-    top: 0;
+    top: var(--admin-bar-offset);
     z-index: 2;
     display: flex;
     flex-direction: column;
@@ -297,7 +298,7 @@
 }
 
 .shopPickup__group {
-    scroll-margin-top: 170px;
+    scroll-margin-top: calc(var(--admin-bar-offset) + 114px);
     margin-bottom: 18px;
 }
 
@@ -311,7 +312,7 @@
 
 .shopPickup__rail {
     position: sticky;
-    top: 170px;
+    top: calc(var(--admin-bar-offset) + 114px);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -345,10 +346,44 @@
 
 @include media("<tablet") {
     .shopPickup__group {
-        scroll-margin-top: 150px;
+        scroll-margin-top: calc(var(--admin-bar-offset) + 94px);
     }
 
     .shopPickup__rail {
-        top: 150px;
+        top: calc(var(--admin-bar-offset) + 94px);
+    }
+
+    // On a phone the confirmation floats just under the admin bar, over the list, so it is seen wherever the
+    // officer has scrolled. Slightly see-through, so the card it covers still shows.
+    .shopPickup__stickyTop .shopAdmin__result {
+        position: fixed;
+        top: calc(var(--admin-bar-offset) + #{$space-2});
+        right: $admin-gutter-phone;
+        left: $admin-gutter-phone;
+        z-index: 6;
+        isolation: isolate;
+        background: transparent;
+        box-shadow: $admin-shadow-raised;
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+
+        // The tint sits on its own layer at partial opacity, so the text stays fully opaque.
+        &::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: -1;
+            border-radius: inherit;
+            background: $admin-surface;
+            opacity: 0.9;
+        }
+    }
+
+    .shopPickup__stickyTop .shopAdmin__result--success::before {
+        background: $admin-success-soft;
+    }
+
+    .shopPickup__stickyTop .shopAdmin__result--warning::before {
+        background: $admin-danger-soft;
     }
 }

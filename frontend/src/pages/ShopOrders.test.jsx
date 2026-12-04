@@ -3067,18 +3067,21 @@ describe("correcting an order's status", () => {
 });
 
 describe("amount received", () => {
-  // In the drawer the amount is entered next to the Received figure; in a row, from its "···" menu.
-  function openAmount(drawer) {
-    fireEvent.click(
-      within(within(drawer).getByRole("group", { name: "Payment" })).getByRole(
-        "button",
-        { name: "Enter amount received" },
-      ),
-    );
-    return confirmDialog("Amount received");
+  // The amount is edited in place in the drawer's Payment section; a row's "···" opens the drawer there.
+  function payment(drawer) {
+    return within(drawer).getByRole("group", { name: "Payment" });
   }
 
-  it("previews what will remain while typing, then records a partial payment", async () => {
+  function openAmount(drawer) {
+    fireEvent.click(
+      within(payment(drawer)).getByRole("button", {
+        name: "Enter amount received",
+      }),
+    );
+    return within(drawer).getByLabelText("Amount received ($)");
+  }
+
+  it("edits in place, updating Remaining while typing, then records a partial payment", async () => {
     const fetchSpy = mockApi({
       [PENDING]: listed([order()]),
       [`GET ${LIST}/${ORDER_ID}`]: saved(detailed()),
@@ -3088,20 +3091,19 @@ describe("amount received", () => {
     });
     renderPage();
     const drawer = await openDrawer();
-    const dialog = openAmount(drawer);
+    const input = openAmount(drawer);
 
-    fireEvent.change(within(dialog).getByLabelText("Amount received ($)"), {
-      target: { value: "50" },
-    });
-    expect(dialog).toHaveTextContent("$22.00 will remain.");
-    fireEvent.click(
-      within(dialog).getByRole("button", { name: "Save amount" }),
-    );
+    expect(input).toHaveFocus();
+    expect(screen.queryByRole("dialog", { name: "Amount received" })).toBeNull();
+    fireEvent.change(input, { target: { value: "50" } });
+    expect(drawer).toHaveTextContent("$22.00 will remain.");
+    expect(payment(drawer)).toHaveTextContent("Remaining$22.00");
+    fireEvent.click(within(drawer).getByRole("button", { name: "Save amount" }));
 
     await waitFor(() =>
-      expect(
-        within(drawer).getByRole("group", { name: "Payment" }),
-      ).toHaveTextContent("Expected$72.00Received$50.00EditRemaining$22.00"),
+      expect(payment(drawer)).toHaveTextContent(
+        "Expected$72.00Received$50.00EditRemaining$22.00",
+      ),
     );
     expect(writes(fetchSpy)).toEqual([
       {
@@ -3122,17 +3124,14 @@ describe("amount received", () => {
     });
     renderPage();
     const drawer = await openDrawer();
-    const dialog = openAmount(drawer);
 
-    fireEvent.change(within(dialog).getByLabelText("Amount received ($)"), {
-      target: { value: "80.00" },
-    });
-    expect(dialog).toHaveTextContent(
+    fireEvent.change(openAmount(drawer), { target: { value: "80.00" } });
+    expect(drawer).toHaveTextContent(
       "$80.00 covers the $72.00 expected, so saving marks the order paid. That's $8.00 more than expected; refund the difference in Venmo.",
     );
     expect(writes(fetchSpy)).toEqual([]);
     fireEvent.click(
-      within(dialog).getByRole("button", { name: "Save and mark paid" }),
+      within(drawer).getByRole("button", { name: "Save and mark paid" }),
     );
 
     expect(
@@ -3149,9 +3148,10 @@ describe("amount received", () => {
     await expectAnnounced("Marked paid: Example Student, $72.00");
   });
 
-  it("records an amount from the row's actions menu", async () => {
+  it("opens the drawer ready to type from the row's actions menu", async () => {
     const fetchSpy = mockApi({
       [PENDING]: listed([order()]),
+      [`GET ${LIST}/${ORDER_ID}`]: saved(detailed()),
       [`PATCH ${LIST}/${ORDER_ID}/amount-received`]: saved(
         detailed({ amountReceivedCents: 5000, revision: 4 }),
       ),
@@ -3162,14 +3162,10 @@ describe("amount received", () => {
       "More actions for Example Student's order",
       "Enter amount received",
     );
-    const dialog = confirmDialog("Amount received");
+    const input = await screen.findByLabelText("Amount received ($)");
 
-    fireEvent.change(within(dialog).getByLabelText("Amount received ($)"), {
-      target: { value: "50" },
-    });
-    fireEvent.click(
-      within(dialog).getByRole("button", { name: "Save amount" }),
-    );
+    fireEvent.change(input, { target: { value: "50" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save amount" }));
 
     expect(
       await within(await findRow()).findByText("$50.00 of $72.00 received"),
@@ -3182,26 +3178,34 @@ describe("amount received", () => {
     ]);
   });
 
-  it("offers to edit an amount already recorded, starting from it", async () => {
+  it("offers to edit an amount already recorded, starting from it, and cancels without saving", async () => {
     const partial = { amountReceivedCents: 4500 };
-    mockApi({
+    const fetchSpy = mockApi({
       [PENDING]: listed([order(partial)]),
       [`GET ${LIST}/${ORDER_ID}`]: saved(detailed(partial)),
     });
     renderPage();
-    const payment = within(await openDrawer()).getByRole("group", {
-      name: "Payment",
-    });
+    const drawer = await openDrawer();
 
     fireEvent.click(
-      within(payment).getByRole("button", { name: "Edit amount received" }),
+      within(payment(drawer)).getByRole("button", {
+        name: "Edit amount received",
+      }),
     );
+    const input = within(drawer).getByLabelText("Amount received ($)");
+    expect(input).toHaveValue("45.00");
 
+    fireEvent.change(input, { target: { value: "60" } });
+    fireEvent.keyDown(input, { key: "Escape" });
+
+    expect(within(drawer).queryByLabelText("Amount received ($)")).toBeNull();
+    expect(payment(drawer)).toHaveTextContent("Received$45.00Edit");
     expect(
-      within(confirmDialog("Amount received")).getByLabelText(
-        "Amount received ($)",
-      ),
-    ).toHaveValue("45.00");
+      within(payment(drawer)).getByRole("button", {
+        name: "Edit amount received",
+      }),
+    ).toHaveFocus();
+    expect(writes(fetchSpy)).toEqual([]);
   });
 
   it("rejects an amount that isn't dollars and cents without sending it", async () => {
@@ -3210,17 +3214,16 @@ describe("amount received", () => {
       [`GET ${LIST}/${ORDER_ID}`]: saved(detailed()),
     });
     renderPage();
-    const dialog = openAmount(await openDrawer());
+    const drawer = await openDrawer();
+    const input = openAmount(drawer);
 
     for (const value of ["", "abc", "-5", "10.555"]) {
-      fireEvent.change(within(dialog).getByLabelText("Amount received ($)"), {
-        target: { value },
-      });
+      fireEvent.change(input, { target: { value } });
       fireEvent.click(
-        within(dialog).getByRole("button", { name: "Save amount" }),
+        within(drawer).getByRole("button", { name: "Save amount" }),
       );
       expect(
-        within(dialog).getByText("Enter an amount like 50 or 50.00."),
+        within(drawer).getByText("Enter an amount like 50 or 50.00."),
       ).toBeInTheDocument();
     }
     expect(writes(fetchSpy)).toEqual([]);

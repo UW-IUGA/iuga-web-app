@@ -1022,28 +1022,95 @@ function ActionsMenu({ label, actions, disabled }) {
   );
 }
 
-// The three figures an officer compares with Venmo, with progress while money is partly recorded. The
-// amount received is entered or corrected right beside it, on orders that can still change.
-function PaymentSummary({ order, onEnterAmount }) {
+// The three figures an officer compares with Venmo, with a bar showing how much of the order has arrived.
+// The amount received is edited in place: the Received figure becomes a field, and the bar, Remaining, and
+// a sentence about what saving does update while the officer types.
+function PaymentSummary({ order, editing, onStartEdit, onCancelEdit, onSave }) {
   const received = order.amountReceivedCents;
   const settled = order.status === "paid" || order.status === "refunded";
+  const editable = Boolean(onStartEdit) && canMarkPaid(order);
+  const [text, setText] = useState("");
+  const [error, setError] = useState("");
+  const inputRef = useRef(null);
+  const editButtonRef = useRef(null);
+  const wasEditing = useRef(false);
+  const inputId = useId();
+
+  useEffect(() => {
+    if (editing) {
+      setText(received == null ? "" : (received / 100).toFixed(2));
+      setError("");
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    } else if (wasEditing.current) {
+      editButtonRef.current?.focus();
+    }
+    wasEditing.current = editing;
+    // Only entering or leaving edit mode resets the field.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editing]);
+
+  const typed = editing ? parseDollars(text) : null;
+  const shown = editing ? typed : received;
+  const covers = typed !== null && typed >= order.totalCents;
   const remaining = settled
     ? 0
-    : Math.max(order.totalCents - (received ?? 0), 0);
-  const partial = !settled && received != null && received < order.totalCents;
-  return (
-    <>
-      <dl className="shopAdmin__balance" role="group" aria-label="Payment">
-        <div>
-          <dt>Expected</dt>
-          <dd>{formatCents(order.totalCents)}</dd>
-        </div>
-        <div>
-          <dt>Received</dt>
+    : Math.max(order.totalCents - (shown ?? 0), 0);
+  const fraction = settled
+    ? 1
+    : Math.min((shown ?? 0) / order.totalCents, 1);
+
+  const submit = (event) => {
+    event.preventDefault();
+    if (typed === null) {
+      setError(AMOUNT_HINT);
+      return;
+    }
+    onSave(typed);
+  };
+
+  const figures = (
+    <dl className="shopAdmin__balance" role="group" aria-label="Payment">
+      <div>
+        <dt>Expected</dt>
+        <dd>{formatCents(order.totalCents)}</dd>
+      </div>
+      <div>
+        <dt>
+          {editing ? <label htmlFor={inputId}>Received</label> : "Received"}
+        </dt>
+        {editing ? (
+          <dd className="shopAdmin__amountField">
+            <span aria-hidden="true">$</span>
+            <input
+              ref={inputRef}
+              id={inputId}
+              type="text"
+              inputMode="decimal"
+              aria-label="Amount received ($)"
+              value={text}
+              aria-invalid={error ? "true" : undefined}
+              aria-describedby={error ? `${inputId}-error` : undefined}
+              onChange={(event) => {
+                setText(event.target.value);
+                setError("");
+              }}
+              onKeyDown={(event) => {
+                // Escape leaves the field, not the drawer around it.
+                if (event.key === "Escape") {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  onCancelEdit();
+                }
+              }}
+            />
+          </dd>
+        ) : (
           <dd className={received == null ? "shopAdmin__muted" : undefined}>
             {received == null ? "Not recorded" : formatCents(received)}
-            {onEnterAmount && canMarkPaid(order) && (
+            {editable && (
               <button
+                ref={editButtonRef}
                 type="button"
                 className="shopAdmin__textButton"
                 aria-label={
@@ -1051,28 +1118,75 @@ function PaymentSummary({ order, onEnterAmount }) {
                     ? "Enter amount received"
                     : "Edit amount received"
                 }
-                onClick={(event) => onEnterAmount(event.currentTarget)}
+                onClick={onStartEdit}
               >
                 {received == null ? "Enter" : "Edit"}
               </button>
             )}
           </dd>
+        )}
+      </div>
+      <div className="shopAdmin__balanceTotal">
+        <dt>Remaining</dt>
+        <dd className={remaining > 0 ? "shopAdmin__due" : undefined}>
+          {formatCents(remaining)}
+        </dd>
+      </div>
+    </dl>
+  );
+
+  const bar = (shown != null || settled) && order.status !== "not_paid" && (
+    <span
+      className="shopAdmin__progressBar shopAdmin__progressBar--wide"
+      aria-hidden="true"
+    >
+      <span style={{ width: `${fraction * 100}%` }} />
+    </span>
+  );
+
+  if (editing) {
+    return (
+      <form className="shopAdmin__amountForm" onSubmit={submit} noValidate>
+        {figures}
+        {bar}
+        {error && (
+          <p id={`${inputId}-error`} className="shopAdmin__fieldError">
+            {error}
+          </p>
+        )}
+        <p className="shopAdmin__preview" aria-live="polite">
+          {typed !== null &&
+            (covers
+              ? `${formatCents(typed)} covers the ${formatCents(order.totalCents)} expected, so saving marks the order paid.${
+                  typed > order.totalCents
+                    ? ` That's ${formatCents(typed - order.totalCents)} more than expected; refund the difference in Venmo.`
+                    : ""
+                }`
+              : `${formatCents(order.totalCents - typed)} will remain.`)}
+        </p>
+        <div className="shopAdmin__amountButtons">
+          <button
+            type="button"
+            className="shopAdmin__button"
+            onClick={onCancelEdit}
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            className="shopAdmin__button shopAdmin__button--primary"
+          >
+            {covers ? "Save and mark paid" : "Save amount"}
+          </button>
         </div>
-        <div className="shopAdmin__balanceTotal">
-          <dt>Remaining</dt>
-          <dd className={remaining > 0 ? "shopAdmin__due" : undefined}>
-            {formatCents(remaining)}
-          </dd>
-        </div>
-      </dl>
-      {partial && (
-        <span
-          className="shopAdmin__progressBar shopAdmin__progressBar--wide"
-          aria-hidden="true"
-        >
-          <span style={{ width: `${(received / order.totalCents) * 100}%` }} />
-        </span>
-      )}
+      </form>
+    );
+  }
+
+  return (
+    <>
+      {figures}
+      {bar}
       {received > order.totalCents && (
         <p className="shopAdmin__callout">
           Over by {formatCents(received - order.totalCents)}. Refund the
@@ -1095,7 +1209,10 @@ function OrderDrawer({
   contact,
   actions,
   onMarkPaid,
-  onEnterAmount,
+  amountEditing,
+  onStartAmount,
+  onCancelAmount,
+  onSaveAmount,
   onAddToLog,
   onFollowUp,
   onChangeStatus,
@@ -1200,7 +1317,10 @@ function OrderDrawer({
             <h3>Payment</h3>
             <PaymentSummary
               order={order}
-              onEnterAmount={item && !saving ? onEnterAmount : null}
+              editing={Boolean(item) && amountEditing}
+              onStartEdit={item && !saving ? onStartAmount : null}
+              onCancelEdit={onCancelAmount}
+              onSave={onSaveAmount}
             />
           </section>
 
@@ -1482,6 +1602,8 @@ export default function ShopOrdersPage() {
     ? linkedOrder.toLowerCase()
     : null;
   const [rowOpenId, setRowOpenId] = useState(null);
+  // The order whose amount received is being edited in the drawer, if any.
+  const [amountEditId, setAmountEditId] = useState(null);
   const openId = isAuthenticated ? (rowOpenId ?? linkedId) : null;
   const [detail, setDetail] = useState(null);
   // The confirmation on screen: { kind, itemId, returnFocusTo }, or null.
@@ -1518,6 +1640,7 @@ export default function ShopOrdersPage() {
     setCheckedIds(new Set());
     setModal(null);
     setRowOpenId(null);
+    setAmountEditId(null);
     if (!isAuthenticated) {
       setView("signedOut");
       return undefined;
@@ -1851,7 +1974,10 @@ export default function ShopOrdersPage() {
     [
       canMarkPaid(item.order) && {
         label: "Enter amount received",
-        onSelect: (from) => openModal("amount", item, from),
+        onSelect: () => {
+          setRowOpenId(item.id);
+          setAmountEditId(item.id);
+        },
       },
       ...rareActionsFor(item),
     ].filter(Boolean);
@@ -1922,6 +2048,7 @@ export default function ShopOrdersPage() {
   const closeDetails = () => {
     focusBuyerOf.current = openId;
     setRowOpenId(null);
+    setAmountEditId(null);
     setDetail(null);
     if (linkedOrder !== null) {
       const nextParams = new URLSearchParams(searchParams);
@@ -2003,18 +2130,6 @@ export default function ShopOrdersPage() {
               onConfirm={() => markPaid(modalItem)}
             />
           </>
-        ),
-      };
-    }
-    if (modal.kind === "amount") {
-      return {
-        title: "Amount received",
-        body: (close) => (
-          <AmountForm
-            order={order}
-            close={close}
-            onSave={(cents) => setAmount(modalItem, cents)}
-          />
         ),
       };
     }
@@ -2433,9 +2548,13 @@ export default function ShopOrdersPage() {
               onMarkPaid={(from) =>
                 openItem && openModal("paid", openItem, from)
               }
-              onEnterAmount={(from) =>
-                openItem && openModal("amount", openItem, from)
-              }
+              amountEditing={amountEditId !== null && amountEditId === openId}
+              onStartAmount={() => setAmountEditId(openId)}
+              onCancelAmount={() => setAmountEditId(null)}
+              onSaveAmount={(cents) => {
+                setAmountEditId(null);
+                if (openItem) setAmount(openItem, cents);
+              }}
               onAddToLog={(from) =>
                 openItem && openModal("followUp", openItem, from)
               }

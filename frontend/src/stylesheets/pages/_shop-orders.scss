@@ -636,6 +636,15 @@
     width: 100%;
     height: 6px;
     border-radius: 3px;
+
+    // Grows smoothly as the officer types an amount; instant for reduced motion.
+    > span {
+        transition: width 200ms $admin-ease-out;
+
+        @media (prefers-reduced-motion: reduce) {
+            transition: none;
+        }
+    }
 }
 
 .shopAdmin__progress .shopAdmin__due {
@@ -1347,22 +1356,35 @@
     margin-top: $space-5;
 }
 
+// The amount received, edited in place in the drawer's Payment section.
 .shopAdmin__amountForm {
     display: flex;
     flex-direction: column;
     gap: $space-2;
+}
 
-    label {
-        font-weight: 600;
-    }
+.shopAdmin__amountField {
+    display: inline-flex;
+    align-items: center;
+    gap: $space-1;
 
     input {
-        height: 36px;
+        width: 112px;
+        height: $admin-control;
         padding: 0 10px;
         border: 1px solid $admin-border-strong;
-        border-radius: $admin-radius;
+        border-radius: $admin-radius-small;
+        background: $admin-surface;
+        color: $admin-text;
         font: inherit;
         font-variant-numeric: tabular-nums;
+        text-align: right;
+
+        &:focus-visible {
+            border-color: $admin-focus;
+            outline: none;
+            box-shadow: 0 0 0 3px $admin-accent-ring;
+        }
 
         &[aria-invalid="true"] {
             border-color: $admin-danger;
@@ -1370,8 +1392,15 @@
     }
 }
 
+.shopAdmin__amountButtons {
+    display: flex;
+    justify-content: flex-end;
+    gap: $space-2;
+}
+
 .shopAdmin__preview {
     min-height: 1.5em;
+    margin: 0;
     color: $admin-muted;
 }
 

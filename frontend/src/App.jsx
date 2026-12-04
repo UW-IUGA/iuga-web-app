@@ -11,6 +11,7 @@ import ShopCheckoutPage from "./pages/ShopCheckout";
 import MemberRolesPage from "./pages/MemberRoles";
 import ShopOrdersPage from "./pages/ShopOrders";
 import ShopPickupPage from "./pages/ShopPickup";
+import ShopInsightsPage from "./pages/ShopInsights";
 import { ToastContainer, Bounce } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
@@ -33,6 +34,7 @@ const ADMIN_PAGES = {
     "/admin/members/roles": MemberRolesPage,
     "/admin/shop/orders": ShopOrdersPage,
     "/admin/shop/pickup": ShopPickupPage,
+    "/admin/shop/insights": ShopInsightsPage,
 };
 
 function App() {

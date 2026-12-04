@@ -16,7 +16,8 @@ import { sendError } from "../helpers/sendError.js";
 import { sendSuccess } from "../helpers/sendSuccess.js";
 import { isKnownPermission, requirePermission } from "../utils/auth.js";
 
-const USER_SEARCH_LIMIT = 25;
+const USER_PAGE_SIZE = 25;
+const USER_SEARCH_MAX_LENGTH = 120;
 
 const router = express.Router();
 
@@ -169,8 +170,11 @@ router.patch(
 );
 
 /*
-Purpose: Search users for the role-management interface without returning secrets.
+Purpose: List users for the role-management interface, A to Z by name, a page at a time, without returning
+         secrets. An empty search lists everyone; otherwise name or email must contain it.
 Authentication/Authorization Requirements: users.roles.manage
+Expected Request Information: Query search (optional, at most 120 characters) and page (1 or more, default 1).
+Expected Response Information: 200 { users, page, pageSize, total }; 400 for a search that is too long.
 */
 router.get(
   "/users",
@@ -178,25 +182,34 @@ router.get(
   async (req, res) => {
     const search =
       typeof req.query.search === "string" ? req.query.search.trim() : "";
-    if (search.length < 2)
-      return sendError(res, 400, "search must be at least 2 characters");
+    if (search.length > USER_SEARCH_MAX_LENGTH)
+      return sendError(res, 400, `search must be at most ${USER_SEARCH_MAX_LENGTH} characters`);
+    const requestedPage = Number.parseInt(req.query.page, 10);
+    const page = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
 
     try {
       const pattern = new RegExp(escapeRegex(search), "i");
-      const users = await req.models.Users.find({
-        $or: [
-          { uDisplayName: pattern },
-          { uEmail: pattern },
-        ],
-      })
-        .select("_id uFirstName uLastName uDisplayName uEmail uType")
-        .limit(USER_SEARCH_LIMIT + 1)
-        .lean();
+      const filter = search
+        ? {
+            $or: [
+              { uDisplayName: pattern },
+              { uFirstName: pattern },
+              { uLastName: pattern },
+              { uEmail: pattern },
+            ],
+          }
+        : {};
+      const [users, total] = await Promise.all([
+        req.models.Users.find(filter)
+          .select("_id uFirstName uLastName uDisplayName uEmail uType")
+          .sort({ uDisplayName: 1, uEmail: 1, _id: 1 })
+          .skip((page - 1) * USER_PAGE_SIZE)
+          .limit(USER_PAGE_SIZE)
+          .lean(),
+        req.models.Users.countDocuments(filter),
+      ]);
 
-      return sendSuccess(res, {
-        users: users.slice(0, USER_SEARCH_LIMIT),
-        truncated: users.length > USER_SEARCH_LIMIT,
-      });
+      return sendSuccess(res, { users, page, pageSize: USER_PAGE_SIZE, total });
     } catch (error) {
       console.error(error);
       return sendError(res, 500);

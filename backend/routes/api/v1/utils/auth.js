@@ -66,6 +66,20 @@ export function requireAuth(req, res, next) {
 }
 
 /*
+    @helper: grantsAllPermissionsLocally
+    @description: Whether every signed-in user holds every permission, for
+                  testing the admin pages in a local or Docker backend.
+                  Requires DEV_GRANT_ALL_PERMISSIONS=true and is ignored when
+                  DEPLOY_ENV is production or staging.
+*/
+export function grantsAllPermissionsLocally(env = process.env) {
+  return (
+    env.DEV_GRANT_ALL_PERMISSIONS === "true" &&
+    !["production", "staging"].includes(env.DEPLOY_ENV)
+  );
+}
+
+/*
     @helper: permissionsOf
     @description: The permissions the session user holds right now.
 
@@ -80,6 +94,9 @@ export function requireAuth(req, res, next) {
 export async function permissionsOf(req) {
   if (!req.session.isAuthenticated || !req.session.userId) {
     return new Set();
+  }
+  if (grantsAllPermissionsLocally()) {
+    return new Set(knownPermissions);
   }
   const assignments = await req.models.RoleAssignments.find({
     userId: req.session.userId,

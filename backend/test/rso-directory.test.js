@@ -302,3 +302,24 @@ describe("rsoDirectory.rsosOf", () => {
     assert.deepEqual(await directory.rsosOf({ roles: [roleId, IUGA_OFFICER_ROLE] }), [{ rsoKey: "iuga", rsoName: "IUGA" }]);
   });
 });
+
+describe("rsoDirectory.membershipRoleOf", () => {
+  it("finds the server's own role for an RSO, ignoring case and spacing", async () => {
+    const { directory } = setup({ roles: [{ id: "winfo", name: "WINFO", permissions: "0" }] });
+
+    assert.equal((await directory.membershipRoleOf(GUILD, "  winfo ")).id, "winfo");
+  });
+
+  it("never returns an officer, staff, or missing role", async () => {
+    const { directory } = setup({
+      roles: [
+        { id: "officer", name: "WINFO Officer", permissions: "0" },
+        { id: "mods", name: "Moderators", permissions: MANAGE_MESSAGES },
+      ],
+    });
+
+    assert.equal(await directory.membershipRoleOf(GUILD, "WINFO"), null);
+    assert.equal(await directory.membershipRoleOf(GUILD, "Moderators"), null);
+    assert.equal(await directory.membershipRoleOf(GUILD, "BINFO"), null);
+  });
+});

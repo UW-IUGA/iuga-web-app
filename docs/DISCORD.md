@@ -42,13 +42,23 @@ The website database is still the source of truth. A social post is not an event
 
 ## How a submission moves
 
-1. An officer runs `/event`. The bot checks the RSO before anything opens: it reads the officer's RSOs from their "<RSO> Officer" roles. Members with the IUGA officer role (`DISCORD_IUGA_OFFICER_ROLE_ID`) also represent IUGA, with no `/rso-verify` needed, and their events list IUGA as the organizer. A member with neither is told to use `/rso-verify`. An officer of one RSO goes straight to the form. An officer of several picks one in the optional `rso` option, which only suggests their own RSOs. Without a pick, they're asked to choose and nothing opens. A picked RSO they don't hold is refused.
+1. An officer runs `/event`. The bot checks the RSO before anything opens: it reads the officer's RSOs from their "<RSO> Officer" roles. Members with the IUGA officer role (`DISCORD_IUGA_OFFICER_ROLE_ID`) also represent IUGA, with no `/rso-verify` needed, and their events list IUGA as the organizer. A member with neither is told to use `/rso-verify`. An officer of one RSO goes straight to the form. An officer of several sees a private picker with only their verified RSOs before the form opens. If they no longer represent the selected RSO, the bot refuses the pick.
 2. A pop-up form asks for five things, all required: event name, When, location, categories (a dropdown where they pick one or more of Academic, Social, Career), and description. When takes the date and time range the way people type it: `Dec 1 6-8pm`, `12/1 6:30-8pm`, `Fri 6-8pm`, `tomorrow 7-9pm`, `12/1 11-1pm`, or 24-hour times. A date without a year means its next occurrence. The bot refuses rather than guesses when the date, the end time, or am/pm is missing, and says which. Events are same-day. Each `/event` starts a draft that holds the answers; drafts delete themselves an hour after the last change.
 3. On submit, the bot checks the RSO again, because the form can be faked. Then the input goes through the same rules every time. Names and locations are capped at 120 characters and descriptions at 1000. When must start in the future, and the end must come after the start. Times are read as Pacific time and stored in UTC. Mentions in free text are stripped. If anything fails, the officer gets the problems and a **Fix it** button that reopens the form with their answers filled in and each problem shown under its field. If everything reads, they get a private preview of the card reviewers will see, showing the date the bot understood, with **Send for review** and **Edit**. Nothing reaches `#events-approvals` until they click Send, which checks the RSO and the rules once more.
 
 Discord submissions no longer take an RSVP link: the form holds five fields at most, and RSVP was the one left out. Requests submitted before this change keep their link when approved.
 4. If the input passes, the request is saved as `pending` in `DiscordEventSubmissions`, and an approval card is posted to `DISCORD_APPROVAL_CHANNEL_ID`. If that post fails, the pending row is deleted and the officer is asked to try again.
 5. The officer gets a private confirmation. Nobody else sees it.
+
+### Who an event notifies
+
+The preview decides which roles get pinged when the event is announced:
+
+- **The officer's own RSO, on by default.** If the server has a membership role named after the RSO, such as "WINFO", its members are notified automatically. The preview shows a **Notify WINFO members: on** button the officer can click to turn it off. An RSO with no matching role gets nothing automatic. IUGA board events work the same way: they notify a role named IUGA (capitals and extra spaces ignored) only if the server has one. The button only appears when that role can be mentioned (see the third point); otherwise the preview shows a warning instead.
+- **Up to three interest roles.** The dropdown offers the roles members get from Discord's onboarding questions, both the interest areas and "what are you looking for" answers. The bot reads them from Discord (cached for five minutes), so adding or removing an onboarding answer changes the dropdown with no code or config. Roles with no members still show.
+- **Both groups need "Allow anyone to @mention".** An admin turns this on in Server Settings > Roles for each onboarding role and each RSO membership role. A role without it can't be notified: the officer sees which one and why. Staff, officer, and bot roles are never pinged; if an officer picks one, the preview says it can't be notified.
+
+If Discord won't share onboarding (the bot can't read it), the dropdown is hidden and the RSO ping still works. Check the backend log for "Onboarding roles failed".
 
 Who can see the cards is set in Discord's channel permissions, not in code. Anyone who can view `#events-approvals` sees every card, including the RSO, the event details, and the submitter's display name. The bot only checks who can click. Only members with the moderator role, the IUGA officer role, or Discord's Administrator permission can approve or deny. Anyone else who clicks gets a private "Only moderators or IUGA officers can approve events" reply.
 
@@ -136,9 +146,9 @@ DISCORD_APP_ID=... DISCORD_BOT_TOKEN=... DISCORD_GUILD_ID=... node scripts/regis
 
 ### Take down a published event
 
-In the event approval channel, select **Unpublish or cancel** on the approval card. For older cards, open the message menu and choose **Apps → Manage published event**. Only moderators, IUGA officers, and Discord administrators can confirm the action.
+In the event approval channel, select **Manage published event** on the approval card. For older cards, open the message menu and choose **Apps → Manage published event**. Only moderators, IUGA officers, and Discord administrators can confirm the action.
 
-- **Unpublish quietly** hides the website listing and removes its Discord post and Scheduled Event.
+- **Remove event listing** hides the website listing and removes its Discord post and Scheduled Event.
 - **Cancel event** hides the listing, marks the existing Discord post canceled, and removes the Scheduled Event. It sends no separate notification.
 - If Discord cleanup fails, select **Retry Discord cleanup** in the private reply. You can also reopen the action on the approval card to reach the retry.
 
@@ -192,7 +202,8 @@ Discord code lives in `backend/discord/`, grouped by what each part knows. `plat
 - `submissionRules.js`: input rules and time conversion
 - `submissions.js`: the pending event schema
 - `card.js`: the event card, and the status card shown in previews and on approval cards
-- `audience.js`: which interest roles an event may ping
+- `audience.js`: the interest-role dropdown and which picked roles an event may ping
+- `onboardingRoles.js`: the roles members choose in Discord's onboarding, read from Discord
 - `announcements.js`: the `#rso-events` post and Discord Scheduled Event
 
 `backend/discord/rsos/`

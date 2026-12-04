@@ -81,6 +81,16 @@ function createClient() {
     calls,
     failPost: false,
     failDm: false,
+    failOnboarding: false,
+    serverRoles: [],
+    prompts: [],
+    async listRoles() {
+      return client.serverRoles;
+    },
+    async getGuildOnboarding() {
+      if (client.failOnboarding) throw new Error("Discord GET /guilds/x/onboarding failed with status 403");
+      return { prompts: client.prompts };
+    },
     async postMessage(channelId, body) {
       calls.push({ method: "postMessage", channelId, body });
       if (client.failPost) {
@@ -102,8 +112,11 @@ function createClient() {
   return client;
 }
 
-function createDirectory(rsosByUser, { fails = false } = {}) {
+function createDirectory(rsosByUser, { fails = false, membershipRoles = {} } = {}) {
   return {
+    async membershipRoleOf(_guildId, rsoName) {
+      return membershipRoles[rsoName] ?? null;
+    },
     async rsosOf(who) {
       if (fails) throw new Error("directory down");
       return rsosByUser[who.user.id] ?? [];
@@ -136,9 +149,10 @@ function setup({ directoryFails = false } = {}) {
     ],
   };
   const clock = { now: NOW };
+  const membershipRoles = {};
   const flow = createEventFlow({
     models,
-    directory: createDirectory(rsosByUser, { fails: directoryFails }),
+    directory: createDirectory(rsosByUser, { fails: directoryFails, membershipRoles }),
     client,
     roles: createServerRoles({ modRoleId: MOD_ROLE, iugaOfficerRoleId: IUGA_OFFICER_ROLE, officerRoleId: OFFICER_ROLE }),
     config: {
@@ -151,7 +165,7 @@ function setup({ directoryFails = false } = {}) {
   const advance = (ms) => {
     clock.now = new Date(clock.now.getTime() + ms);
   };
-  return { models, client, flow, rsosByUser, advance };
+  return { models, client, flow, rsosByUser, membershipRoles, advance };
 }
 
 function member(id, roles = [], extra = {}) {
@@ -293,7 +307,10 @@ describe("/event command", () => {
 
   it("starts the draft for the RSO an officer of several picked", async () => {
     const { flow, models } = setup();
-    await openDraft(flow, multiOfficer(), rsoOption("winfo"));
+    const interaction = componentInteraction(multiOfficer(), "event-pick-rso");
+    interaction.data.values = ["winfo"];
+    const response = await flow.handle(interaction);
+    assert.equal(response.type, MODAL);
     assert.equal(models.DiscordEventDrafts.docs[0].rsoKey, "winfo");
   });
 
@@ -302,9 +319,10 @@ describe("/event command", () => {
     const response = await context.flow.handle(commandInteraction(multiOfficer()));
 
     assert.equal(response.type, CHANNEL_MESSAGE);
-    assert.match(response.data.content, /IUGA/);
-    assert.match(response.data.content, /WINFO/);
-    assert.match(response.data.content, /rso/);
+    assert.equal(response.data.flags, EPHEMERAL);
+    const [picker] = response.data.components[0].components;
+    assert.equal(picker.custom_id, "event-pick-rso");
+    assert.deepEqual(picker.options, [{ label: "IUGA", value: "iuga" }, { label: "WINFO", value: "winfo" }]);
     assert.equal(context.models.DiscordEventDrafts.docs.length, 0);
   });
 
@@ -382,7 +400,7 @@ describe("/event form submit", () => {
     assert.equal(card.title, "IUGA Study Break");
     assert.match(card.fields.find((field) => field.name === "When").value, /Dec 1, 2026, 6:00\s?PM Pacific to 8:00\s?PM/);
     assert.equal(card.fields.find((field) => field.name === "Categories").value, "Social, Career");
-    assert.deepEqual(buttonIds(preview), [`event-send:${draftId}`, `event-edit:${draftId}`]);
+    assert.deepEqual(buttonIds(preview), [`event-send:${draftId}`, `event-edit:${draftId}`, `event-link:${draftId}`]);
 
     assert.deepEqual(context.models.DiscordEventDrafts.docs[0].entries, FORM_FIELDS);
     assertNothingSubmitted(context);
@@ -640,7 +658,7 @@ describe("approval", () => {
     const response = await flow.handle(componentInteraction(mod(), `event-approve:${id}`));
 
     assert.equal(response.type, UPDATE_MESSAGE);
-    assert.equal(response.data.components[0].components[0].label, "Unpublish or cancel");
+    assert.equal(response.data.components[0].components[0].label, "Manage published event");
 
     assert.equal(models.Events.docs.length, 1);
     const [event] = models.Events.docs;
@@ -661,14 +679,25 @@ describe("approval", () => {
     assert.equal(row.publishedEventId, event._id);
   });
 
-  it("still maps an RSVP link from a submission made before the form dropped it", async () => {
-    const { id, models, flow } = await pendingSubmission();
-    await models.DiscordEventSubmissions.updateOne({ _id: id }, { $set: { rsvpUrl: "https://example.com/rsvp" } });
-
-    await flow.handle(componentInteraction(mod(), `event-approve:${id}`));
-
-    assert.equal(models.Events.docs.length, 1);
-    assert.deepEqual(models.Events.docs[0].eAltLink, { title: "RSVP", url: "https://example.com/rsvp" });
+  it("validates an optional event link and publishes it to the website and Discord", async () => {
+    const { models, client, flow } = setup();
+    const { draftId } = await previewEvent(flow);
+    const form = await flow.handle(componentInteraction(officer(), `event-link:${draftId}`));
+    const submit = (value) => flow.handle({
+      type: 5,
+      member: officer(),
+      data: { custom_id: form.data.custom_id, components: [{ component: { custom_id: "rsvpUrl", value } }] },
+    });
+    assert.match((await submit("http://example.com/event")).data.content, /full HTTPS link/);
+    const url = "https://example.com/rsvp";
+    const updated = await submit(url);
+    assert.ok(updated.data.embeds[0].fields.some((field) => field.name === "Event link" && field.value === url));
+    await flow.handle(componentInteraction(officer(), `event-send:${draftId}`));
+    const [submission] = models.DiscordEventSubmissions.docs;
+    await flow.handle(componentInteraction(mod(), `event-approve:${submission._id}`));
+    assert.deepEqual(models.Events.docs[0].eAltLink, { title: "Event link", url });
+    const announcement = client.calls.find((call) => call.channelId === ANNOUNCEMENT_CHANNEL);
+    assert.ok(announcement.body.embeds[0].fields.some((field) => field.name === "Event link" && field.value === url));
   });
 
   it("publishes the single category of a submission made before categories became a list", async () => {
@@ -846,11 +875,8 @@ describe("interaction dispatch", () => {
 });
 
 describe("command definition", () => {
-  it("offers only the optional rso picker, since the form collects the event", () => {
-    assert.deepEqual(
-      EVENT_COMMAND.options.map((option) => [option.name, Boolean(option.required), Boolean(option.autocomplete)]),
-      [["rso", false, true]],
-    );
+  it("does not expose an RSO option on the slash command", () => {
+    assert.deepEqual(EVENT_COMMAND.options, []);
   });
 
   it("puts every required option before every optional one", () => {
@@ -868,47 +894,90 @@ describe("command definition", () => {
 describe("/event audience roles", () => {
   const SWE_ROLE = "swe-role";
   const UX_ROLE = "ux-role";
+  const STUDY_ROLE = "study-role";
+  const PM_ROLE = "pm-role";
   const role = (id, extra = {}) => ({ id, name: id, mentionable: true, managed: false, ...extra });
+
+  // Discord's onboarding: two questions, each answer giving a server role.
+  function withOnboarding(context, extraRoles = []) {
+    const answers = [role(SWE_ROLE), role(UX_ROLE), role(PM_ROLE), role(STUDY_ROLE)];
+    context.client.serverRoles = [...answers, ...extraRoles, role("unrelated-role")];
+    context.client.prompts = [
+      {
+        title: "Which areas are you most interested in?",
+        options: [
+          { role_ids: [SWE_ROLE] },
+          { role_ids: [UX_ROLE] },
+          { role_ids: [PM_ROLE, SWE_ROLE] },
+        ],
+      },
+      { title: "What are you currently looking for?", options: [{ role_ids: [STUDY_ROLE] }] },
+      { title: "Question without roles", options: [{ role_ids: [] }] },
+    ];
+    return context;
+  }
 
   function audienceInteraction(who, draftId, roles) {
     return {
       type: 3,
       member: who,
       message: { id: "preview" },
-      data: {
-        custom_id: `event-audience:${draftId}`,
-        component_type: 6,
-        values: roles.map((picked) => picked.id),
-        resolved: { roles: Object.fromEntries(roles.map((picked) => [picked.id, picked])) },
-      },
+      data: { custom_id: `event-audience:${draftId}`, component_type: 3, values: roles.map((picked) => picked.id) },
     };
   }
 
-  const picker = (response) => response.data.components.flatMap((row) => row.components).find((part) => part.type === 6);
+  const picker = (response) => response.data.components.flatMap((row) => row.components).find((part) => part.type === 3);
   const notifies = (card) => card.fields.find((field) => field.name === "Notifies").value;
 
-  it("offers an optional role picker of up to three roles on the preview", async () => {
-    const { draftId, preview } = await previewEvent(setup().flow);
+  it("offers only onboarding roles, without question text", async () => {
+    const context = withOnboarding(setup());
+    const { draftId, preview } = await previewEvent(context.flow);
 
     const select = picker(preview);
     assert.equal(select.custom_id, `event-audience:${draftId}`);
-    assert.equal(select.min_values, 0);
+    assert.equal(select.min_values, 1);
     assert.equal(select.max_values, 3);
+    assert.deepEqual(select.options.map((option) => option.value), [SWE_ROLE, UX_ROLE, PM_ROLE, STUDY_ROLE]);
+    assert.ok(select.options.every((option) => !Object.hasOwn(option, "description")));
     assert.equal(notifies(preview.data.embeds[0]), "No role pings");
   });
 
+  it("still offers an onboarding role that nobody has chosen yet", async () => {
+    const context = withOnboarding(setup());
+    context.client.serverRoles = context.client.serverRoles.map((entry) => ({ ...entry, memberCount: 0 }));
+    const { preview } = await previewEvent(context.flow);
+    assert.equal(picker(preview).options.length, 4);
+  });
+
+  it("shows no picker, and still previews, when Discord won't share onboarding", async () => {
+    const context = withOnboarding(setup());
+    context.client.failOnboarding = true;
+    const { preview } = await previewEvent(context.flow);
+    assert.equal(picker(preview), undefined);
+    assert.ok(buttonIds(preview).some((id) => id.startsWith("event-send:")));
+  });
+
+  it("blocks sending without a role when interest roles are offered", async () => {
+    const context = withOnboarding(setup());
+    const { draftId } = await previewEvent(context.flow);
+    const response = await context.flow.handle(componentInteraction(officer(), `event-send:${draftId}`));
+    assert.match(response.data.content, /pick at least one interest role/i);
+    assert.equal(context.models.DiscordEventSubmissions.docs.length, 0);
+    assert.equal(context.models.DiscordEventDrafts.docs.length, 1);
+  });
+
   it("carries picked interest roles to the approval card and pings only them on approval", async () => {
-    const context = setup();
+    const context = withOnboarding(setup());
     const { draftId } = await previewEvent(context.flow);
 
     const picked = await context.flow.handle(audienceInteraction(officer(), draftId, [role(SWE_ROLE), role(UX_ROLE)]));
     assert.equal(picked.type, UPDATE_MESSAGE);
     assert.deepEqual(picked.data.allowed_mentions, { parse: [] });
     assert.equal(notifies(picked.data.embeds[0]), `<@&${SWE_ROLE}> <@&${UX_ROLE}>`);
-    assert.deepEqual(picker(picked).default_values, [
-      { id: SWE_ROLE, type: "role" },
-      { id: UX_ROLE, type: "role" },
-    ]);
+    assert.deepEqual(
+      picker(picked).options.filter((option) => option.default).map((option) => option.value),
+      [SWE_ROLE, UX_ROLE],
+    );
 
     await context.flow.handle(componentInteraction(officer(), `event-send:${draftId}`));
     const [row] = context.models.DiscordEventSubmissions.docs;
@@ -924,10 +993,7 @@ describe("/event audience roles", () => {
   });
 
   it("drops @everyone, staff, officer, bot-managed, and unmentionable roles and says which", async () => {
-    const context = setup();
-    const { draftId } = await previewEvent(context.flow);
-
-    for (const refused of [
+    const refusedRoles = [
       role(GUILD_ID, { name: "@everyone" }),
       role(MOD_ROLE),
       role(IUGA_OFFICER_ROLE),
@@ -936,16 +1002,33 @@ describe("/event audience roles", () => {
       role("winfo-role", { mentionable: false }),
       role("old-admins", { permissions: String(1n << 5n) }),
       role("WINFO Officer"),
-    ]) {
+    ];
+    const context = withOnboarding(setup(), refusedRoles);
+    context.client.prompts.push({ title: "Extra", options: [{ role_ids: refusedRoles.map((entry) => entry.id) }] });
+    const { draftId } = await previewEvent(context.flow);
+
+    for (const refused of refusedRoles) {
       const response = await context.flow.handle(audienceInteraction(officer(), draftId, [refused, role(SWE_ROLE)]));
-      assert.match(response.data.content, new RegExp(`${refused.name.replace("@", "@​")} can't be notified`));
+      const text = response.data.content;
+      assert.ok(text.includes(refused.name.replace("@", "@​")));
+      if (refused.mentionable === false) assert.match(text, /can't be notified yet.*Allow anyone to @mention/);
+      else assert.match(text, /staff, officer, or bot role, so it's never notified/);
       assert.equal(notifies(response.data.embeds[0]), `<@&${SWE_ROLE}>`);
       assert.deepEqual(context.models.DiscordEventDrafts.docs[0].interestRoleIds, [SWE_ROLE]);
     }
   });
 
+  it("refuses a role that isn't an onboarding choice, even if it's mentionable", async () => {
+    const context = withOnboarding(setup());
+    const { draftId } = await previewEvent(context.flow);
+
+    const response = await context.flow.handle(audienceInteraction(officer(), draftId, [role("unrelated-role")]));
+    assert.match(response.data.content, /Unknown role isn't one of the onboarding roles/);
+    assert.equal(notifies(response.data.embeds[0]), "No role pings");
+  });
+
   it("clears the roles when the officer empties the picker", async () => {
-    const context = setup();
+    const context = withOnboarding(setup());
     const { draftId } = await previewEvent(context.flow);
     await context.flow.handle(audienceInteraction(officer(), draftId, [role(SWE_ROLE)]));
 
@@ -955,12 +1038,98 @@ describe("/event audience roles", () => {
   });
 
   it("refuses to change roles on someone else's draft", async () => {
-    const context = setup();
+    const context = withOnboarding(setup());
     const { draftId } = await previewEvent(context.flow);
 
     const response = await context.flow.handle(audienceInteraction(multiOfficer(), draftId, [role(SWE_ROLE)]));
     assert.match(response.data.content, /expired/);
     assert.deepEqual(context.models.DiscordEventDrafts.docs[0].interestRoleIds ?? [], []);
+  });
+
+  describe("the officer's own RSO", () => {
+    const IUGA_MEMBERS = "iuga-members-role";
+
+    function withRsoRole(context, extra = {}) {
+      withOnboarding(context);
+      context.membershipRoles.IUGA = role(IUGA_MEMBERS, { name: "IUGA", ...extra });
+      return context;
+    }
+
+    const toggleLabel = (response) =>
+      response.data.components.flatMap((row) => row.components).find((part) => part.custom_id?.startsWith("event-rso-ping:"))
+        ?.label;
+
+    it("is notified by default, shown on the preview, and carried to the approval card", async () => {
+      const context = withRsoRole(setup());
+      const { draftId, preview } = await previewEvent(context.flow);
+
+      assert.equal(notifies(preview.data.embeds[0]), `<@&${IUGA_MEMBERS}>`);
+      assert.equal(toggleLabel(preview), "Notify IUGA members: on");
+      assert.equal(picker(preview).min_values, 0);
+
+      await context.flow.handle(componentInteraction(officer(), `event-send:${draftId}`));
+      assert.deepEqual(context.models.DiscordEventSubmissions.docs[0].interestRoleIds, [IUGA_MEMBERS]);
+    });
+
+    it("doesn't use up any of the three interest picks", async () => {
+      const context = withRsoRole(setup());
+      const { draftId } = await previewEvent(context.flow);
+
+      const picked = await context.flow.handle(
+        audienceInteraction(officer(), draftId, [role(SWE_ROLE), role(UX_ROLE), role(PM_ROLE)]),
+      );
+      assert.equal(notifies(picked.data.embeds[0]), `<@&${IUGA_MEMBERS}> <@&${SWE_ROLE}> <@&${UX_ROLE}> <@&${PM_ROLE}>`);
+    });
+
+    it("can be turned off and back on from the preview", async () => {
+      const context = withRsoRole(setup());
+      const { draftId } = await previewEvent(context.flow);
+      await context.flow.handle(audienceInteraction(officer(), draftId, [role(SWE_ROLE)]));
+
+      const off = await context.flow.handle(componentInteraction(officer(), `event-rso-ping:${draftId}`));
+      assert.equal(off.type, UPDATE_MESSAGE);
+      assert.equal(toggleLabel(off), "Notify IUGA members: off");
+      assert.equal(notifies(off.data.embeds[0]), `<@&${SWE_ROLE}>`);
+
+      await context.flow.handle(componentInteraction(officer(), `event-send:${draftId}`));
+      assert.deepEqual(context.models.DiscordEventSubmissions.docs[0].interestRoleIds, [SWE_ROLE]);
+    });
+
+    it("turns back on when the officer toggles twice", async () => {
+      const context = withRsoRole(setup());
+      const { draftId } = await previewEvent(context.flow);
+      await context.flow.handle(componentInteraction(officer(), `event-rso-ping:${draftId}`));
+
+      const on = await context.flow.handle(componentInteraction(officer(), `event-rso-ping:${draftId}`));
+      assert.equal(toggleLabel(on), "Notify IUGA members: on");
+      assert.equal(notifies(on.data.embeds[0]), `<@&${IUGA_MEMBERS}>`);
+    });
+
+    it("is left out, with a note for the board, when its role can't be mentioned", async () => {
+      const context = withRsoRole(setup(), { mentionable: false });
+      const { preview } = await previewEvent(context.flow);
+
+      assert.equal(notifies(preview.data.embeds[0]), "No role pings");
+      assert.equal(toggleLabel(preview), undefined);
+      assert.match(preview.data.content, /IUGA members can't be notified yet/);
+    });
+
+    it("adds nothing when the server has no members role for the RSO", async () => {
+      const context = withOnboarding(setup());
+      const { preview } = await previewEvent(context.flow);
+
+      assert.equal(notifies(preview.data.embeds[0]), "No role pings");
+      assert.equal(toggleLabel(preview), undefined);
+    });
+
+    it("refuses to toggle someone else's draft", async () => {
+      const context = withRsoRole(setup());
+      const { draftId } = await previewEvent(context.flow);
+
+      const response = await context.flow.handle(componentInteraction(multiOfficer(), `event-rso-ping:${draftId}`));
+      assert.match(response.data.content, /expired/);
+      assert.notEqual(context.models.DiscordEventDrafts.docs[0].skipRsoPing, true);
+    });
   });
 });
 
@@ -984,7 +1153,7 @@ describe("taking down a published Discord event", () => {
     assert.equal(models.Events.docs[0].eUnpublishedAt, undefined);
     for (let i = 0; i < 2; i++) {
       const response = await flow.handle(componentInteraction(mod(), action));
-      assert.match(response.data.content, /unpublished quietly/i);
+      assert.match(response.data.content, /event listing removed/i);
     }
     assert.deepEqual(removed, [submission.announcementMessageId, submission.scheduledEventId]);
     assert.equal(models.Events.docs.length, 1);

@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { logoForOrganizer } from "../../assets/data/ResourcesData";
 import { colorForLabels, formatEventDateTime } from "../../utils/calendar/calendar";
 import { primaryCategory } from "../../utils/eventCategory";
 import ContourCover from "../ContourCover";
@@ -26,6 +27,7 @@ function EventDetail({ event: listEvent, headingLevel = 3 }) {
               showParticipants: loaded.showParticipants ?? false,
           }
         : listEvent;
+    const organizerLogo = event.organizers ? logoForOrganizer(event.organizers) : undefined;
 
     return (
         <article className="detail">
@@ -66,7 +68,10 @@ function EventDetail({ event: listEvent, headingLevel = 3 }) {
                     {event.organizers && (
                         <div className="detail__pair">
                             <dt>Organizers</dt>
-                            <dd>{event.organizers}</dd>
+                            <dd>
+                                {organizerLogo && <img className="detail__organizerLogo" src={organizerLogo} alt="" />}
+                                {event.organizers}
+                            </dd>
                         </div>
                     )}
 

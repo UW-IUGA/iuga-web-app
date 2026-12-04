@@ -490,6 +490,75 @@
     }
 }
 
+.shopPage--fundraiser {
+    .shopPage__hero {
+        margin-bottom: $space-9;
+    }
+
+    .shopPage__heroIntro {
+        padding: $space-6 0 $space-2;
+
+        h1 {
+            margin: 0 0 $space-3;
+        }
+
+        p {
+            max-width: 44ch;
+            margin: 0;
+            line-height: 1.5;
+        }
+    }
+
+    .shopPage__catalogNotice {
+        justify-content: flex-start;
+
+        a {
+            color: theme(heading);
+            text-underline-offset: 0.2em;
+        }
+    }
+
+    .shopCard__imageWrap {
+        aspect-ratio: 13 / 6;
+    }
+
+    .shopCard__info {
+        text-align: start;
+
+        .shopCard__price {
+            margin-bottom: $space-3;
+            color: theme(heading);
+            font-weight: $font-weight-bold;
+        }
+    }
+
+    @include media("<tablet") {
+        padding-top: $space-7;
+
+        .shopPage__hero {
+            margin-bottom: $space-6;
+        }
+
+        .shopPage__heroTop {
+            padding-bottom: $space-2;
+        }
+
+        .shopPage__heroIntro {
+            padding: $space-4 0 0;
+        }
+
+        .shopPage__collectionHeader {
+            margin-bottom: $space-4;
+        }
+    }
+
+    @include media(">=tablet") {
+        .shopPage__grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+}
+
 .shopQuantity {
     display: inline-flex;
     min-height: 40px;
@@ -1017,7 +1086,8 @@
         // The base rule's right edge is the gutter here; the left one matches it.
         left: var(--site-gutter);
         width: auto;
-        height: min(440px, calc(100dvh - 84px));
+        height: auto;
+        max-height: min(440px, calc(100dvh - 84px));
     }
 }
 

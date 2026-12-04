@@ -1,0 +1,39 @@
+/*
+Purpose: Style the per-slide progress bars of an auto-advancing carousel.
+Expected Request Information: Classes emitted by ProgressSteps, drawn over a dark scrim.
+Expected Response Information: A row of thin white bars; the caller sets the row's width.
+*/
+@use "../abstracts" as *;
+
+.progressSteps {
+    display: flex;
+    gap: 6px;
+
+    > span {
+        flex: 1;
+        height: 3px;
+        overflow: hidden;
+        border-radius: $radius-pill;
+        background: rgba(255, 255, 255, 0.28);
+
+        &.isDone {
+            background: $color-white;
+        }
+    }
+}
+
+// Constant motion, so linear; transform keeps it on the compositor.
+.progressSteps__fill {
+    display: block;
+    height: 100%;
+    background: $color-white;
+    transform-origin: left;
+    animation-name: progressStepsFill;
+    animation-timing-function: linear;
+}
+
+@keyframes progressStepsFill {
+    from {
+        transform: scaleX(0);
+    }
+}

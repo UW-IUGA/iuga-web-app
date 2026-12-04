@@ -92,37 +92,7 @@
 }
 
 .homeMerchSteps {
-    display: flex;
     flex: 0 0 120px;
-    gap: 6px;
-
-    > span {
-        flex: 1;
-        height: 3px;
-        overflow: hidden;
-        border-radius: $radius-pill;
-        background: rgba(255, 255, 255, 0.28);
-
-        &.isDone {
-            background: $color-white;
-        }
-    }
-}
-
-// Constant motion, so linear; transform keeps it on the compositor.
-.homeMerchProgress {
-    display: block;
-    height: 100%;
-    background: $color-white;
-    transform-origin: left;
-    animation-name: homeMerchProgress;
-    animation-timing-function: linear;
-}
-
-@keyframes homeMerchProgress {
-    from {
-        transform: scaleX(0);
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -8,46 +8,20 @@ it, and visitors who prefer reduced motion see the first product without rotatio
 */
 
 import { Link } from "react-router-dom";
-import { useEffect, useRef, useState } from "react";
 import { shopProducts } from "../assets/data/ShopData";
-import useMediaQuery from "../hooks/useMediaQuery";
+import useAutoAdvance from "../hooks/useAutoAdvance";
+import ProgressSteps from "./ProgressSteps";
 
 const SLIDE_MS = 2600;
 
 export default function MerchCarousel({ playing, label, detail, cta, to }) {
-  const [index, setIndex] = useState(0);
-  const [hovered, setHovered] = useState(false);
-  const autoplay = !useMediaQuery("(prefers-reduced-motion: reduce)");
-  const remaining = useRef(SLIDE_MS);
-  const running = autoplay && playing && !hovered;
-
-  // A timer owns the slide change so the pace never depends on CSS events;
-  // pausing keeps the time left on the current slide.
-  useEffect(() => {
-    remaining.current = SLIDE_MS;
-  }, [index]);
-
-  useEffect(() => {
-    if (!running) return undefined;
-    const startedAt = performance.now();
-    const timer = setTimeout(() => {
-      setIndex((current) => (current + 1) % shopProducts.length);
-    }, remaining.current);
-    return () => {
-      clearTimeout(timer);
-      remaining.current = Math.max(
-        0,
-        remaining.current - (performance.now() - startedAt),
-      );
-    };
-  }, [running, index]);
+  const { index, running, autoplay, holdProps } = useAutoAdvance(
+    shopProducts.length,
+    { intervalMs: SLIDE_MS, playing, holdOnFocus: false },
+  );
 
   return (
-    <div
-      className="homeMerchCarousel"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-    >
+    <div className="homeMerchCarousel" {...holdProps}>
       {shopProducts.map((item, i) => (
         <img
           key={item.sku}
@@ -74,22 +48,14 @@ export default function MerchCarousel({ playing, label, detail, cta, to }) {
           <Link className="homePrimaryLink" to={to} tabIndex={-1}>
             {cta}
           </Link>
-          <span className="homeMerchSteps">
-            {shopProducts.map((item, i) => (
-              <span key={item.sku} className={i < index ? "isDone" : undefined}>
-                {i === index && autoplay && (
-                  <span
-                    key={index}
-                    className="homeMerchProgress"
-                    style={{
-                      animationDuration: `${SLIDE_MS}ms`,
-                      animationPlayState: running ? "running" : "paused",
-                    }}
-                  />
-                )}
-              </span>
-            ))}
-          </span>
+          <ProgressSteps
+            className="homeMerchSteps"
+            count={shopProducts.length}
+            index={index}
+            durationMs={SLIDE_MS}
+            running={running}
+            animated={autoplay}
+          />
         </div>
       </div>
     </div>

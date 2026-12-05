@@ -39,7 +39,7 @@ def cfg = [
 
 // Default dev finals sale window, used by the parameters and by the first build before Jenkins registers them.
 def devFinalsOpensAt = '2026-12-04T00:00:00-08:00'
-def devFinalsClosesAt = '2026-12-31T23:59:59-08:00'
+def devFinalsClosesAt = '2026-12-10T12:00:00-08:00'
 
 void setBuildStatus(String credential_id, String context, String state, String message) {
     def gitCommit = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()

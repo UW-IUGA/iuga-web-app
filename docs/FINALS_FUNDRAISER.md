@@ -11,7 +11,7 @@ Shop offers Tier 1 ($6) and Tier 2 ($11). Students browse without signing in, th
 
 ## Production launch
 
-The production Jenkins job is manual. Only after the release commit is on the deployed branch and launch is approved, select **Build with Parameters**, check `OPEN_FINALS_CHECKOUT`, and set `SHOP_FINALS_OPENS_AT` and `SHOP_FINALS_CLOSES_AT`. The first build after adding Jenkins parameters may only expose the form on subsequent runs. A default build leaves checkout closed. Missing, invalid, or backwards dates also leave it closed.
+The production Jenkins job is manual. Once the release commit is on `main`, a default build opens the finals sale: `OPEN_FINALS_CHECKOUT` is checked and the sale runs from `SHOP_FINALS_OPENS_AT` (December 4, 2026) to `SHOP_FINALS_CLOSES_AT` (December 10, 2026 at 12:00 PM Pacific), the defaults in `prod.jenkinsfile`. To build without the sale, use **Build with Parameters** and uncheck `OPEN_FINALS_CHECKOUT`. Missing, invalid, or backwards dates leave the sale closed.
 
 After deployment, check `/api/v1/shop/catalog` and `/shop` before promoting the link. Confirm the two prices and dates, and check that old orders still appear for officers. The sale window stops new holds at its closing time; unexpired fundraiser holds can still confirm under the existing hold rules. A rollback starts with checkout disabled so a pre-fundraiser image cannot reopen merch. Unchecking the flag closes new checkout and confirmations; preserve officer access for outstanding orders.
 

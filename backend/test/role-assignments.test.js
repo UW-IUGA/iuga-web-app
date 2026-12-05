@@ -16,7 +16,7 @@ function makeModels({
   updatedAssignment = null,
   permissions = ["users.roles.manage"],
 } = {}) {
-  calls = { find: [], sort: null };
+  calls = { find: [], count: [], sort: null };
   return {
     Users: {
       find(filter) {
@@ -32,7 +32,8 @@ function makeModels({
         };
         return query;
       },
-      async countDocuments() {
+      async countDocuments(filter) {
+        calls.count.push(filter);
         return users.length;
       },
       async findById(id) {
@@ -125,8 +126,8 @@ describe("role assignment API", () => {
     assert.equal(second.body.page, 2);
   });
 
-  it("matches a search against names and email, and treats a bad page as the first", async () => {
-    const response = await api.request("GET", "/api/v1/roles/users?search=a.b&page=nope");
+  it("matches a literal search against names and email", async () => {
+    const response = await api.request("GET", "/api/v1/roles/users?search=a.b");
     assert.equal(response.status, 200);
     assert.equal(response.body.page, 1);
     const fields = calls.find.at(-1).$or.map((clause) => Object.keys(clause)[0]);
@@ -137,6 +138,26 @@ describe("role assignment API", () => {
   it("rejects a search longer than 120 characters", async () => {
     const response = await api.request("GET", `/api/v1/roles/users?search=${"x".repeat(121)}`);
     assert.equal(response.status, 400);
+  });
+
+  it("rejects invalid member-list query values before querying for users", async () => {
+    const queries = [
+      "search=first&search=second",
+      "page=1&page=2",
+      "page=nope",
+      "page=2.5",
+      "page=0",
+      "page=1001",
+      "page=9999999999999999999999",
+    ];
+    for (const query of queries) {
+      const findCount = calls.find.length;
+      const countCount = calls.count.length;
+      const response = await api.request("GET", `/api/v1/roles/users?${query}`);
+      assert.equal(response.status, 400, query);
+      assert.equal(calls.find.length, findCount);
+      assert.equal(calls.count.length, countCount);
+    }
   });
 
   it("accepts a role that grants shop purchase review", async () => {

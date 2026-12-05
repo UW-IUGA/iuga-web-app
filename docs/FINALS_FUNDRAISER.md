@@ -5,7 +5,7 @@ Shop offers Tier 1 ($6) and Tier 2 ($11). Students browse without signing in, th
 ## Before opening sales
 
 - Confirm the pickup time and place, and publish those details before collecting payment.
-- Confirm stock for each tier. The current shop reserves at most 24 units per SKU; do not open if either tier has fewer than 24 units without an appropriate cap change.
+- Confirm stock for each tier. Checkout reserves at most 52 Tier 1 and 48 Tier 2 bags (`unitCapFor` in `backend/routes/api/v1/utils/shopHolds.js`); change those counts there if the bags on hand differ.
 - Set the approved opening and closing timestamps with a timezone, in ISO 8601 including seconds. Verify the configuration in a test environment that uses a MongoDB replica set.
 - Run one end-to-end test order in that environment and confirm it appears in Orders. Verify a concurrent last-unit attempt cannot oversell. Don't use a public preview for payment testing.
 

@@ -679,11 +679,11 @@ run("shop manual Venmo checkout against the real backend", () => {
     await assertLedgerBalanced();
   });
 
-  it("scenario 4: the 24-unit cap holds for one student and for five concurrent holds", async () => {
-    await seedCapacity(TIER_2, 23);
+  it("scenario 4: each tier's stock (52 Tier 1, 48 Tier 2) holds for one student and for five concurrent holds", async () => {
+    await seedCapacity(TIER_2, 47);
     const first = await signIn();
     expectHold(await requestHold(first, [item(TIER_2, ONE_SIZE)]));
-    assert.equal(await reservedUnits(TIER_2), 24);
+    assert.equal(await reservedUnits(TIER_2), 48);
 
     const second = await signIn();
     expectResponse(
@@ -691,9 +691,9 @@ run("shop manual Venmo checkout against the real backend", () => {
       409,
       "Not enough Finals Care Bag (Tier 2) left in this drop.",
     );
-    assert.equal(await reservedUnits(TIER_2), 24);
+    assert.equal(await reservedUnits(TIER_2), 48);
 
-    await seedCapacity(TIER_1, 23);
+    await seedCapacity(TIER_1, 51);
     const racers = await Promise.all(Array.from({ length: 5 }, () => signIn()));
     const results = await Promise.all(racers.map((racer) => requestHold(racer, [item(TIER_1, ONE_SIZE)])));
     assert.deepEqual(
@@ -706,7 +706,7 @@ run("shop manual Venmo checkout against the real backend", () => {
     for (const response of results.filter((result) => result.status === 200)) {
       expectHold(response);
     }
-    assert.equal(await reservedUnits(TIER_1), 24);
+    assert.equal(await reservedUnits(TIER_1), 52);
     assert.equal(await models.ShopHolds.countDocuments({ status: "active", "lines.sku": TIER_1 }), 1);
     await assertLedgerBalanced();
   });

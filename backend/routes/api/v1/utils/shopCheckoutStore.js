@@ -13,7 +13,7 @@ throwing inside a transaction would roll the release back.
 */
 
 import {
-  DROP_UNIT_CAP,
+  unitCapFor,
   holdExpiresAtMs,
   holdTotalCents,
   isHoldDeadlinePassed,
@@ -63,7 +63,7 @@ async function ensureCounter(Model, filter, defaults) {
 async function reserveLine(models, session, { userId, catalogId, line }) {
   const { sku, quantity } = line;
   const stock = await models.ShopCapacity.updateOne(
-    { catalogId, sku, reservedUnits: { $lte: DROP_UNIT_CAP - quantity } },
+    { catalogId, sku, reservedUnits: { $lte: unitCapFor(sku) - quantity } },
     { $inc: { reservedUnits: quantity } },
     { session },
   );

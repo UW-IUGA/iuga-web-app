@@ -5,6 +5,7 @@ import fairFriends from "../assets/gallery/past-events/fair-friends-small.webp";
 import accenturePanel from "../assets/gallery/past-events/accenture-panel-small.webp";
 import HomeEvents from "../components/HomeEvents";
 import HomeExplore from "../components/HomeExplore";
+import HomeShopPromo from "../components/HomeShopPromo";
 
 // One academic, one social, and one career event, so the first screen shows the
 // whole range of what IUGA runs rather than a single kind of event.
@@ -55,6 +56,7 @@ function HomePage() {
         </ul>
       </header>
 
+      <HomeShopPromo />
       <HomeEvents />
       <HomeExplore />
     </main>

@@ -41,6 +41,7 @@ frontend/src/
 │   ├── ResourceCard.jsx
 │   ├── RolePage.jsx
 │   ├── AdminBar.jsx           ← Officer admin bar: IUGA Admin brand, a link to each admin page, back to site, sign out
+│   ├── HomeShopPromo.jsx  ← Home page feature for the finals care bags while the sale is open
 │   └── ShopMaintenanceBanner.jsx ← Site-wide maintenance countdown for students with items in their cart
 ├── context/
 │   └── AuthContext.jsx   ← Authentication state (React Context)
@@ -231,7 +232,7 @@ Defined in `src/App.jsx`:
 
 | Path | Page Component | Data Source |
 |---|---|---|
-| `/` | `HomePage` | Mock data or `GET /api/v1/events/`, loaded by the `HomeEvents` section |
+| `/` | `HomePage` | Mock data or `GET /api/v1/events/`, loaded by the `HomeEvents` section; `GET /api/v1/shop/catalog` for the `HomeShopPromo` feature |
 | `/events` | `EventsPage` | Mock data or `GET /api/v1/events`; an event's details use `GET /api/v1/events/id/{eId}`, its RSVP posts to `POST /api/v1/events/rsvp`, and officers also call `/api/v1/event-requests`. See [EVENTS.md](./EVENTS.md) |
 | `/resources` | `ResourcesPage` | Static data from `assets/data/ResourcesData.js` |
 | `/student-voice` | `StudentVoicePage` | Archived from navigation and homepage; direct URL still requires UW sign-in. Existing forms come from `assets/data/StudentVoiceData.js`. See [STUDENT_VOICE.md](./STUDENT_VOICE.md). |
@@ -265,6 +266,8 @@ Checkout from the bag calls `POST /api/v1/shop/holds` and navigates to `/shop/ch
 ### Maintenance banner
 
 `ShopMaintenanceBanner` sits under the navigation on every page, inside `ShopCartProvider`. It shows only to a student with items in their cart: it reads `GET /api/v1/shop/status` on load and once a minute, and makes no request for an empty cart. With a maintenance time announced it shows that time and a countdown; once the time arrives, or while an officer has paused checkout, it says checkout is paused and the cart is saved. The checkout page's own timer already reflects the shorter hold.
+
+While the finals sale is open (the catalog says `open` and its closing time is ahead), the home page shows `HomeShopPromo` right under the introduction, with each bag's contents, the server's prices, the real closing date, and pickup details from `GET /api/v1/shop/pickup` when officers have set them. It disappears when the sale closes.
 
 ### Cart checkout and payment returns
 

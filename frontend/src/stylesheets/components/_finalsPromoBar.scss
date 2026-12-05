@@ -1,0 +1,103 @@
+@use "../abstracts" as *;
+
+// One line under the navigation while the finals sale is open. Inverted colors set it apart from the page.
+.finalsPromoBar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: $space-1 $space-4;
+    padding: 8px calc(#{$page-margin} + 32px) 8px $page-margin;
+    position: relative;
+    background: theme(ink);
+    color: theme(page);
+    font-size: $font-size-small;
+    line-height: 1.4;
+    text-align: center;
+    // The bar arrives once the catalog loads; a short fade keeps that from feeling like a jolt.
+    transition: opacity 200ms $ease-out;
+
+    @starting-style {
+        opacity: 0;
+    }
+
+    p {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0 $space-2;
+        margin: 0;
+    }
+
+    &__tag {
+        font-weight: $font-weight-bold;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+
+    &__ends {
+        font-variant-numeric: tabular-nums;
+        opacity: 0.8;
+    }
+
+    &__link {
+        display: inline-flex;
+        gap: 2px;
+        color: inherit;
+        font-weight: $font-weight-bold;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        white-space: nowrap;
+    }
+
+    &__dismiss {
+        position: absolute;
+        top: 50%;
+        right: $space-2;
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        border: 0;
+        border-radius: $radius-pill;
+        background: transparent;
+        color: inherit;
+        font-size: 20px;
+        line-height: 1;
+        cursor: pointer;
+        transform: translateY(-50%);
+        transition: transform 160ms $ease-out;
+
+        &:active {
+            transform: translateY(-50%) scale(0.97);
+        }
+    }
+
+    &__arrow {
+        transition: transform 200ms $ease-out;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        &__link:hover &__arrow {
+            transform: translateX(3px);
+        }
+
+        &__dismiss:hover {
+            opacity: 0.7;
+        }
+    }
+
+    a:focus-visible,
+    button:focus-visible {
+        outline: 2px solid currentcolor;
+        outline-offset: 3px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .finalsPromoBar__dismiss,
+    .finalsPromoBar__arrow {
+        transition: none;
+    }
+}

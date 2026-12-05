@@ -41,6 +41,7 @@ frontend/src/
 │   ├── ResourceCard.jsx
 │   ├── RolePage.jsx
 │   ├── AdminBar.jsx           ← Officer admin bar: IUGA Admin brand, a link to each admin page, back to site, sign out
+│   ├── FinalsPromoBar.jsx ← One-line bar under the navigation while the finals sale is open
 │   ├── HomeShopPromo.jsx  ← Home page feature for the finals care bags while the sale is open
 │   └── ShopMaintenanceBanner.jsx ← Site-wide maintenance countdown for students with items in their cart
 ├── context/
@@ -267,7 +268,7 @@ Checkout from the bag calls `POST /api/v1/shop/holds` and navigates to `/shop/ch
 
 `ShopMaintenanceBanner` sits under the navigation on every page, inside `ShopCartProvider`. It shows only to a student with items in their cart: it reads `GET /api/v1/shop/status` on load and once a minute, and makes no request for an empty cart. With a maintenance time announced it shows that time and a countdown; once the time arrives, or while an officer has paused checkout, it says checkout is paused and the cart is saved. The checkout page's own timer already reflects the shorter hold.
 
-While the finals sale is open (the catalog says `open` and its closing time is ahead), the home page shows `HomeShopPromo` right under the introduction, with each bag's contents, the server's prices, the real closing date, and pickup details from `GET /api/v1/shop/pickup` when officers have set them. It disappears when the sale closes.
+While the finals sale is open (the catalog says `open` and its closing time is ahead), the home page shows `HomeShopPromo` right under the introduction, and `FinalsPromoBar` sits under the navigation on every page except shop and admin pages. `HomeShopPromo` also shows each bag's contents and pickup details from `GET /api/v1/shop/pickup` when officers have set them. Both use the server's prices and real closing date ("Ends today" or "Ends tomorrow" only when true in Pacific time) and disappear when the sale closes. A student can dismiss the bar for the rest of the visit.
 
 ### Cart checkout and payment returns
 

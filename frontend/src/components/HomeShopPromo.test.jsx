@@ -9,7 +9,7 @@ const openSale = {
     catalogId: "finals-care-bags-2026",
     catalogVersion: "finals-care-bags-2026-v1",
     saleState: "open",
-    closesAt: "2099-12-11T23:59:59-08:00",
+    closesAt: "2099-12-10T12:00:00-08:00",
     items: [
         { sku: "finals-care-bag-tier-1", unitPriceCents: 600 },
         { sku: "finals-care-bag-tier-2", unitPriceCents: 1100 },
@@ -46,7 +46,7 @@ describe("HomeShopPromo", () => {
         const section = screen.getByRole("region", { name: "Finals Week Survival Kits" });
         expect(within(section).getByText("Limited time")).toBeInTheDocument();
         expect(within(section).getByText("IUGA fundraiser")).toBeInTheDocument();
-        expect(within(section).getByText(/Ends \w{3}, Dec 11 or while supplies last\./)).toBeInTheDocument();
+        expect(within(section).getByText(/Ends \w{3}, Dec 10 at 12 PM or while supplies last\./)).toBeInTheDocument();
         const tierOne = within(section).getByRole("link", { name: /Finals Care Bag \(Tier 1\).*\$6\.00/ });
         expect(tierOne).toHaveAttribute("href", "/shop");
         expect(tierOne).toHaveTextContent("Celsius, ramen, two tea bags, chips, and a pop-it keychain.");

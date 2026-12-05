@@ -26,13 +26,28 @@ export function openFinalsSale(catalog, nowMs = Date.now()) {
 const PACIFIC_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" });
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-// "Ends today" and "Ends tomorrow" only when true in Pacific time; otherwise the date itself.
+const PACIFIC_PARTS = new Intl.DateTimeFormat("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    hourCycle: "h12",
+    timeZone: "America/Los_Angeles",
+});
+
+// "12 PM", or "11:59 PM" when the minutes matter.
+function closingTime(date) {
+    const parts = Object.fromEntries(PACIFIC_PARTS.formatToParts(date).map(({ type, value }) => [type, value]));
+    const minutes = parts.minute === "00" ? "" : `:${parts.minute}`;
+    return `${parts.hour}${minutes} ${parts.dayPeriod.toUpperCase()}`;
+}
+
+// The real closing day and time in Pacific time. "today" and "tomorrow" only when true.
 export function saleEndsText(closesAt, nowMs = Date.now()) {
     const closes = new Date(closesAt);
     const closingDay = PACIFIC_DAY.format(closes);
-    if (closingDay === PACIFIC_DAY.format(new Date(nowMs))) return "Ends today";
-    if (closingDay === PACIFIC_DAY.format(new Date(nowMs + DAY_MS))) return "Ends tomorrow";
-    return `Ends ${PROMO_DATE.format(closes)}`;
+    const at = `at ${closingTime(closes)}`;
+    if (closingDay === PACIFIC_DAY.format(new Date(nowMs))) return `Ends today ${at}`;
+    if (closingDay === PACIFIC_DAY.format(new Date(nowMs + DAY_MS))) return `Ends tomorrow ${at}`;
+    return `Ends ${PROMO_DATE.format(closes)} ${at}`;
 }
 
 // "$6 & $11", from the server's prices, cheapest first.

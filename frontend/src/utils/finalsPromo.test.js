@@ -19,9 +19,11 @@ describe("finals sale promotion", () => {
     });
 
     it("words the real deadline in Pacific time and the server's prices cheapest first", () => {
-        expect(saleEndsText(sale.closesAt, NOW)).toBe("Ends Fri, Dec 11");
-        expect(saleEndsText(sale.closesAt, Date.parse("2026-12-10T09:00:00-08:00"))).toBe("Ends tomorrow");
-        expect(saleEndsText(sale.closesAt, Date.parse("2026-12-11T08:00:00-08:00"))).toBe("Ends today");
+        const closesAt = "2026-12-10T12:00:00-08:00";
+        expect(saleEndsText(closesAt, NOW)).toBe("Ends Thu, Dec 10 at 12 PM");
+        expect(saleEndsText(closesAt, Date.parse("2026-12-09T09:00:00-08:00"))).toBe("Ends tomorrow at 12 PM");
+        expect(saleEndsText(closesAt, Date.parse("2026-12-10T08:00:00-08:00"))).toBe("Ends today at 12 PM");
+        expect(saleEndsText("2026-12-11T23:59:59-08:00", NOW)).toBe("Ends Fri, Dec 11 at 11:59 PM");
         expect(salePricesText(sale)).toBe("$6 & $11");
     });
 });

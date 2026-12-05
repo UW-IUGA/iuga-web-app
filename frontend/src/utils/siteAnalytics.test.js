@@ -33,15 +33,21 @@ it("sends only allowlisted page views and shop events without query strings or c
   analytics.updateAnalytics("/shop", "yes");
   analytics.updateAnalytics("/shop", "yes");
   analytics.trackProductView("bag");
+  analytics.trackCheckoutStart();
   analytics.updateAnalytics("/shop/checkout/private-hold", "yes");
   expect(window["ga-disable-G-R1KY8FTRQE"]).toBe(true);
   analytics.updateAnalytics("/student-voice", "yes");
   analytics.updateAnalytics("/admin", "yes");
   analytics.updateAnalytics("/shop", "no");
+  analytics.trackCheckoutStart();
   const events = window.dataLayer
     .map((args) => Array.from(args))
     .filter(([type]) => type === "event");
-  expect(events.map(([, name]) => name)).toEqual(["page_view", "view_item"]);
+  expect(events.map(([, name]) => name)).toEqual([
+    "page_view",
+    "view_item",
+    "begin_checkout",
+  ]);
   expect(
     events.every(
       ([, , payload]) =>

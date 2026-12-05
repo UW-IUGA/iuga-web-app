@@ -95,3 +95,7 @@ function trackShopEvent(name, parameters = {}) {
 export function trackProductView(sku) {
   return trackShopEvent("view_item", { items: [{ item_id: sku }] });
 }
+
+export function trackCheckoutStart() {
+  trackShopEvent("begin_checkout");
+}

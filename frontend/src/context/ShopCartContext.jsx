@@ -33,6 +33,7 @@ import {
   capLineQuantity,
 } from "../utils/shopCart";
 import { CartTrigger, ShopCartDropdown } from "../components/ShopCart";
+import { trackCheckoutStart } from "../utils/siteAnalytics";
 
 const CART_STORAGE_KEY = "iuga_shop_cart";
 const CATALOG_CACHE_KEY = "iuga_shop_catalog";
@@ -560,6 +561,7 @@ export function ShopCartProvider({ children }) {
   }, []);
 
   const startCheckout = useCallback(() => {
+    trackCheckoutStart();
     handleCheckout();
   }, [handleCheckout]);
 

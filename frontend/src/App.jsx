@@ -12,6 +12,7 @@ import MemberRolesPage from "./pages/MemberRoles";
 import ShopOrdersPage from "./pages/ShopOrders";
 import ShopPickupPage from "./pages/ShopPickup";
 import ShopInsightsPage from "./pages/ShopInsights";
+import ShopSchedulePage from "./pages/ShopSchedule";
 import { ToastContainer, Bounce } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
@@ -19,6 +20,7 @@ import ScrollToTop from "./components/ScrollToTop";
 import Navbar from "./layouts/Navbar";
 import { ShopCartProvider } from "./context/ShopCartContext";
 import ShopMaintenanceBanner from "./components/ShopMaintenanceBanner";
+import FinalsPromoBar from "./components/FinalsPromoBar";
 import { resources } from "./assets/data/ResourcesData";
 import { iugaCandidates } from "./assets/data/CandidateData";
 import { electionFAQ } from "./assets/data/ElectionFAQData";
@@ -35,6 +37,7 @@ const ADMIN_PAGES = {
     "/admin/shop/orders": ShopOrdersPage,
     "/admin/shop/pickup": ShopPickupPage,
     "/admin/shop/insights": ShopInsightsPage,
+    "/admin/shop/schedule": ShopSchedulePage,
 };
 
 function App() {
@@ -62,6 +65,7 @@ function App() {
             />
             {showSiteChrome && <Navbar signIn={signIn} signOut={signOut} />}
             <ShopCartProvider>
+            {showSiteChrome && <FinalsPromoBar />}
             {showSiteChrome && <ShopMaintenanceBanner />}
             <Routes>
                 <Route path="/" element={<HomePage />} />

@@ -13,7 +13,7 @@ throwing inside a transaction would roll the release back.
 */
 
 import {
-  DROP_UNIT_CAP,
+  unitCapFor,
   holdExpiresAtMs,
   holdTotalCents,
   isHoldDeadlinePassed,
@@ -63,7 +63,7 @@ async function ensureCounter(Model, filter, defaults) {
 async function reserveLine(models, session, { userId, catalogId, line }) {
   const { sku, quantity } = line;
   const stock = await models.ShopCapacity.updateOne(
-    { catalogId, sku, reservedUnits: { $lte: DROP_UNIT_CAP - quantity } },
+    { catalogId, sku, reservedUnits: { $lte: unitCapFor(sku) - quantity } },
     { $inc: { reservedUnits: quantity } },
     { session },
   );
@@ -108,8 +108,11 @@ async function closeActiveHold(models, session, holdId, status, changes = {}) {
   ).lean();
 }
 
-async function loadOwnedHold(models, session, holdId, userId) {
-  return models.ShopHolds.findOne({ _id: holdId, userId }, null, { session }).lean();
+async function loadOwnedHold(models, session, { holdId, userId, catalogId }) {
+  if (typeof catalogId !== "string" || !catalogId) {
+    throw new TypeError("The active catalog ID is required to open a hold.");
+  }
+  return models.ShopHolds.findOne({ _id: holdId, userId, catalogId }, null, { session }).lean();
 }
 
 // Releases an active hold whose deadline has passed. Must be called inside a transaction that commits.
@@ -122,8 +125,8 @@ async function expireInTransaction(models, session, hold) {
 
 // Returns { hold } when the hold is active and in time. Otherwise returns { error } and commits any
 // expiry it found, so the caller must commit before throwing the error.
-async function activeHoldOrError(models, session, { holdId, userId, nowMs }) {
-  const hold = await loadOwnedHold(models, session, holdId, userId);
+async function activeHoldOrError(models, session, { holdId, userId, catalogId, nowMs }) {
+  const hold = await loadOwnedHold(models, session, { holdId, userId, catalogId });
   if (!hold) {
     return { error: new ShopHoldError(404, "Hold not found.") };
   }
@@ -155,7 +158,7 @@ export async function sweepExpiredHolds(models, nowMs) {
 }
 
 /*
- * @behavior Reserve every cart line or none. Sweeps expired holds first. A student has one active hold:
+ * @behavior Reserve every cart line or none. Sweeps expired holds first. A student has one active hold per drop:
  *           a new hold cancels the student's earlier active hold in the same transaction, so a student
  *           who left the checkout page can check out again. A refused hold leaves the earlier one active.
  * @param userId — signed-in student's user id
@@ -179,7 +182,7 @@ export async function createHold(models, { userId, catalogId, catalogVersion, li
   return withTransaction(models, async (session) => {
     // Write before reading active holds: disjoint carts must still conflict for the same student.
     await models.ShopStudentCheckouts.updateOne({ _id: userId }, { $inc: { revision: 1 } }, { session });
-    const earlierHolds = await models.ShopHolds.find({ userId, status: "active" }, { _id: 1 }, { session }).lean();
+    const earlierHolds = await models.ShopHolds.find({ userId, catalogId, status: "active" }, { _id: 1 }, { session }).lean();
     for (const { _id } of earlierHolds) {
       const closed = await closeActiveHold(models, session, _id, "cancelled");
       if (closed) {
@@ -207,11 +210,11 @@ export async function createHold(models, { userId, catalogId, catalogVersion, li
 /*
  * @behavior Load one of the student's holds for the checkout page. Expires it first if its deadline has passed.
  * @returns the hold document, with status "expired" when the deadline has passed
- * @throws ShopHoldError 404 when the hold does not exist or belongs to another student
+ * @throws ShopHoldError 404 when the hold is outside this drop or is not owned by this student
  */
-export async function getHold(models, { holdId, userId, nowMs }) {
+export async function getHold(models, { holdId, userId, catalogId, nowMs }) {
   return withTransaction(models, async (session) => {
-    const hold = await loadOwnedHold(models, session, holdId, userId);
+    const hold = await loadOwnedHold(models, session, { holdId, userId, catalogId });
     if (!hold) {
       throw new ShopHoldError(404, "Hold not found.");
     }
@@ -227,9 +230,9 @@ export async function getHold(models, { holdId, userId, nowMs }) {
  * @behavior Cancel an active hold and release its units.
  * @throws ShopHoldError 404 when the hold is not found, 409 when it is not active or has expired
  */
-export async function cancelHold(models, { holdId, userId, nowMs }) {
+export async function cancelHold(models, { holdId, userId, catalogId, nowMs }) {
   const outcome = await withTransaction(models, async (session) => {
-    const checked = await activeHoldOrError(models, session, { holdId, userId, nowMs });
+    const checked = await activeHoldOrError(models, session, { holdId, userId, catalogId, nowMs });
     if (checked.error) {
       return checked;
     }
@@ -251,9 +254,9 @@ export async function cancelHold(models, { holdId, userId, nowMs }) {
  *           Removing the last line cancels the hold.
  * @throws ShopHoldError 404 when the hold or line is not found, 409 when the hold is not active or has expired
  */
-export async function removeLineFromHold(models, { holdId, userId, sku, size, nowMs }) {
+export async function removeLineFromHold(models, { holdId, userId, catalogId, sku, size, nowMs }) {
   const outcome = await withTransaction(models, async (session) => {
-    const checked = await activeHoldOrError(models, session, { holdId, userId, nowMs });
+    const checked = await activeHoldOrError(models, session, { holdId, userId, catalogId, nowMs });
     if (checked.error) {
       return checked;
     }
@@ -301,9 +304,9 @@ export async function findSavedVenmoUsername(models, userId, session = null) {
  * @throws ShopHoldError 404 when the hold is not found, 409 when it is not active, has expired,
  *         or the Venmo username differs from the saved one
  */
-export async function confirmHold(models, { holdId, userId, venmoUsername, phoneNumber, referral = null, heardFrom = null, nowMs }) {
+export async function confirmHold(models, { holdId, userId, catalogId, venmoUsername, phoneNumber, referral = null, heardFrom = null, nowMs }) {
   const outcome = await withTransaction(models, async (session) => {
-    const checked = await activeHoldOrError(models, session, { holdId, userId, nowMs });
+    const checked = await activeHoldOrError(models, session, { holdId, userId, catalogId, nowMs });
     if (checked.error) {
       return checked;
     }

@@ -57,7 +57,7 @@ test.each(["/", "/events", "/resources", "/shop"])("the navbar opens the real ba
     fireEvent.click(await screen.findByRole("button", { name: "Cart, 2 items" }));
     const bag = screen.getByRole("dialog", { name: "Your cart (2)" });
     expect(await within(bag).findByText("Campus shirt")).toBeInTheDocument();
-    expect(within(bag).getByText("Subtotal: $50.00")).toBeInTheDocument();
+    expect(within(bag).getByText("Subtotal").parentElement).toHaveTextContent("Subtotal$50.00");
     fireEvent.click(within(bag).getByRole("button", { name: "Close cart" }));
 
     fireEvent.click(screen.getByRole("link", { name: "About" }));
@@ -65,7 +65,7 @@ test.each(["/", "/events", "/resources", "/shop"])("the navbar opens the real ba
     fireEvent.click(screen.getByRole("button", { name: "Cart, 2 items" }));
     fireEvent.click(within(screen.getByRole("dialog", { name: "Your cart (2)" })).getByRole("button", { name: "Increase Campus shirt M" }));
     expect(screen.getByRole("button", { name: "Cart, 3 items" })).toBeInTheDocument();
-    expect(within(screen.getByRole("dialog", { name: "Your cart (3)" })).getByText("Subtotal: $75.00")).toBeInTheDocument();
+    expect(within(screen.getByRole("dialog", { name: "Your cart (3)" })).getByText("Subtotal").parentElement).toHaveTextContent("Subtotal$75.00");
 });
 
 test("mobile menu and account controls still work while the global bag survives route changes", async () => {

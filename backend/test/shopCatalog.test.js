@@ -5,11 +5,12 @@ import {
   publicCatalog,
   resolveCartLines,
   saleStateAt,
-  shopCatalog,
 } from "../routes/api/v1/utils/shopCatalog.js";
 
+import { shopCatalog } from "./shopCatalogFixture.js";
+
 describe("shopCatalog data integrity", () => {
-  it("proves the shipped catalog is internally valid and conforms to expected structure", () => {
+  it("proves the fixture catalog is internally valid and conforms to expected structure", () => {
     assert.equal(typeof shopCatalog.catalogId, "string");
     assert.ok(shopCatalog.catalogId.length > 0);
     assert.equal(Object.hasOwn(shopCatalog, "dropId"), false);

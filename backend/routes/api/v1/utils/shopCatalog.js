@@ -1,5 +1,5 @@
 /*
-Purpose: Define the merchandise catalog for IUGA apparel drops and provide pure
+Purpose: Define the active catalog for IUGA shop drops and provide pure
          helpers for sale state calculation, public catalog projection, cart validation,
          and checkout session expiration.
 
@@ -9,49 +9,55 @@ Expected Request Information: N/A
 Expected Response Information: N/A
 
 Note on Pricing & Sale Window:
-Unit prices are the confirmed full amounts due from students, with no added tax. The sale
-closes at the end of December 31, 2026, Pacific time. This module is the single source of
-truth for pricing and allowed sizes; callers must never re-derive or accept client-supplied
-prices.
+Unit prices are the full amounts due, with no added tax. A validated launch window is
+required before checkout can open. Buyers never supply prices.
 */
 
 import { DEFAULT_PER_STUDENT_LIMIT } from "./shopHolds.js";
 import { limitFor } from "./shopLimits.js";
 
-export const shopCatalog = Object.freeze({
-  catalogId: "fall-2026",
-  catalogVersion: "fall-2026-v1",
-  currency: "usd",
-  opensAt: "2026-09-01T00:00:00.000Z",
-  // 11:59:59 PM Pacific on December 31, 2026.
-  closesAt: "2027-01-01T07:59:59.000Z",
-  items: Object.freeze([
-    Object.freeze({
-      sku: "info-hoodie",
-      name: "Hoodie",
-      sizes: Object.freeze(["XS", "S", "M", "L", "XL", "2XL"]),
-      unitPriceCents: 3200,
-    }),
-    Object.freeze({
-      sku: "info-crewneck",
-      name: "Crewneck",
-      sizes: Object.freeze(["XS", "S", "M", "L", "XL", "2XL"]),
-      unitPriceCents: 3000,
-    }),
-    Object.freeze({
-      sku: "info-baseball-tee",
-      name: "Baseball Tee",
-      sizes: Object.freeze(["XS", "S", "M", "L", "XL", "2XL"]),
-      unitPriceCents: 2200,
-    }),
-    Object.freeze({
-      sku: "info-tote-bag",
-      name: "Tote Bag",
-      sizes: Object.freeze(["One Size"]),
-      unitPriceCents: 2000,
-    }),
-  ]),
-});
+const FUNDRAISER_ITEMS = Object.freeze([
+  Object.freeze({
+    sku: "finals-care-bag-tier-1",
+    name: "Finals Care Bag (Tier 1)",
+    sizes: Object.freeze(["One Size"]),
+    unitPriceCents: 600,
+  }),
+  Object.freeze({
+    sku: "finals-care-bag-tier-2",
+    name: "Finals Care Bag (Tier 2)",
+    sizes: Object.freeze(["One Size"]),
+    unitPriceCents: 1100,
+  }),
+]);
+
+// Require a timezone so the deployed clock cannot move a sale between environments.
+function configuredTime(value) {
+  if (!/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(value ?? "")) {
+    return null;
+  }
+  const day = value.slice(0, 10);
+  const midnight = new Date(`${day}T00:00:00Z`);
+  if (!Number.isFinite(midnight.valueOf()) || midnight.toISOString().slice(0, 10) !== day) {
+    return null;
+  }
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) ? new Date(timestamp).toISOString() : null;
+}
+
+export function loadFundraiserCatalog(env = process.env) {
+  const opensAt = configuredTime(env.SHOP_FINALS_OPENS_AT);
+  const closesAt = configuredTime(env.SHOP_FINALS_CLOSES_AT);
+  const hasSaleWindow = opensAt && closesAt && opensAt < closesAt;
+  return Object.freeze({
+    catalogId: "finals-care-bags-2026",
+    catalogVersion: "finals-care-bags-2026-v1",
+    currency: "usd",
+    opensAt: hasSaleWindow ? opensAt : null,
+    closesAt: hasSaleWindow ? closesAt : null,
+    items: FUNDRAISER_ITEMS,
+  });
+}
 
 /*
  * @behavior Determine whether the catalog sale window is scheduled, open, or closed.
@@ -62,6 +68,9 @@ export const shopCatalog = Object.freeze({
 export function saleStateAt(catalog, nowMs) {
   const opensAt = Date.parse(catalog.opensAt);
   const closesAt = Date.parse(catalog.closesAt);
+  if (!Number.isFinite(opensAt) || !Number.isFinite(closesAt) || closesAt <= opensAt) {
+    return "closed";
+  }
   if (nowMs < opensAt) {
     return "scheduled";
   }

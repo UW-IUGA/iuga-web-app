@@ -20,6 +20,7 @@ export const SPA_ROUTES = [
   "/admin/shop/orders",
   "/admin/shop/pickup",
   "/admin/shop/insights",
+  "/admin/shop/schedule",
   "/admin/members/roles",
   "/elections",
   "/electionfaq",

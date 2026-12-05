@@ -1,15 +1,17 @@
 /*
 Purpose: Venmo checkout page for one held cart. Shows the IUGA Venmo handle, each line, the exact total,
-         and a countdown. The student enters a Venmo username, then confirms or cancels.
+         a countdown, and the pickup schedule officers set. The student enters a Venmo username, then confirms
+         or cancels. A confirmed order shows a confirmation with its status, next steps, and pickup details,
+         and this page shows it again when the student comes back to the same link.
 Authentication/Authorization Requirements: Logged in. The hold must belong to the signed-in student.
 Expected Request Information: URL parameter holdId. Calls GET, PATCH, and DELETE /api/v1/shop/holds/:holdId
   and POST /api/v1/shop/holds/:holdId/confirm, which also carries the tracked link the student arrived by
-  and their optional answer to how they heard about the sale.
+  and their optional answer to how they heard about the sale. Reads GET /api/v1/shop/pickup for pickup details.
 Expected Response Information: Hold details, the pending purchase, or a clear notice for expired,
   missing, closed, or failed holds.
 */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuthContext } from "../context/AuthContext";
 import { useShopCart } from "../context/ShopCartContext";
@@ -17,6 +19,8 @@ import { formatCents } from "../utils/shopFormat";
 import { HEARD_FROM_CHOICES, readReferral } from "../utils/shopReferral";
 import venmoQrCode from "../assets/shop/venmo-qr.webp";
 import EmailContactDialog from "../components/EmailContactDialog";
+import ShopPickupDetails from "../components/ShopPickupDetails";
+import { PICKUP_API } from "../utils/shopPickup";
 
 const VENMO_HANDLE = "IUGA-UW";
 const IUGA_CONTACT_EMAIL = "iuga@uw.edu";
@@ -106,6 +110,149 @@ function paymentEmailDraft(hold) {
     };
 }
 
+/**
+ * @behavior The pickup schedule for checkout, or null while it loads or when it can't be read, so a failed
+ *           read hides the card instead of claiming no days are set.
+ */
+function usePickupSchedule() {
+    const [pickup, setPickup] = useState(null);
+    useEffect(() => {
+        let active = true;
+        Promise.resolve()
+            .then(() => fetch(PICKUP_API))
+            .then(async (response) => {
+                if (!response?.ok) return;
+                const body = await response.json();
+                if (active && body?.pickup) setPickup(body.pickup);
+            })
+            .catch(() => {});
+        return () => {
+            active = false;
+        };
+    }, []);
+    return pickup;
+}
+
+// Officers see orders by the last four characters of their id, so the buyer sees the same reference.
+function orderReference(id) {
+    return `…${String(id).slice(-4)}`;
+}
+
+function OrderLines({ lines, onRemove, disabled }) {
+    return (
+        <ul className="shopCheckout__lines">
+            {lines.map((line) => (
+                <li key={`${line.sku}:${line.size}`} className="shopCheckout__line">
+                    <span className="shopCheckout__lineQty" aria-hidden="true">{line.quantity}</span>
+                    <span className="shopCheckout__lineName">{line.quantity} × {line.name}, size {line.size}</span>
+                    <span className="shopCheckout__linePrice">{formatCents(line.unitPriceCents * line.quantity)}</span>
+                    {onRemove && (
+                        <button
+                            type="button"
+                            className="shopCheckout__lineRemove"
+                            onClick={() => onRemove(line)}
+                            disabled={disabled}
+                            aria-label={`Remove ${line.name}, size ${line.size}`}
+                        >
+                            Remove
+                        </button>
+                    )}
+                </li>
+            ))}
+        </ul>
+    );
+}
+
+const PROGRESS_STEPS = ["Order received", "Payment checked", "Picked up"];
+
+/**
+ * @behavior The page a student sees once their order goes through, and again when they reopen the link.
+ *           Payment is checked by hand, so it says the order is received, not paid.
+ */
+function OrderConfirmation({ hold, purchase, pickup }) {
+    const headingRef = useRef(null);
+    useEffect(() => {
+        window.scrollTo({ top: 0 });
+        headingRef.current?.focus();
+    }, []);
+    const totalCents = purchase?.totalCents ?? hold.totalCents;
+
+    return (
+        <main className="shopConfirm baseContainer">
+            <header className="shopConfirm__header">
+                <svg className="shopConfirm__check" viewBox="0 0 52 52" aria-hidden="true">
+                    <circle className="shopConfirm__checkRing" cx="26" cy="26" r="24" />
+                    <path className="shopConfirm__checkMark" d="M15 27l7.5 7.5L37 19" />
+                </svg>
+                <p className="shopConfirm__kicker">{purchase ? `Order ${orderReference(purchase.id)}` : "Your order"}</p>
+                <h1 ref={headingRef} tabIndex={-1}>Order received</h1>
+                <p className="shopConfirm__lede">
+                    {purchase
+                        ? "Thanks for supporting IUGA. Your order went through and your items are set aside for you."
+                        : "This order is confirmed. Its payment is pending review."}
+                </p>
+            </header>
+
+            <ol className="shopConfirm__progress" aria-label="Order status">
+                {PROGRESS_STEPS.map((step, index) => {
+                    const state = index === 0 ? "done" : index === 1 ? "current" : "upcoming";
+                    return (
+                        <li key={step} className="shopConfirm__step" data-state={state}>
+                            <span className="shopConfirm__stepDot" aria-hidden="true" />
+                            <span>{step}</span>
+                            <span className="sr-only">
+                                {state === "done" ? " (done)" : state === "current" ? " (next)" : ""}
+                            </span>
+                        </li>
+                    );
+                })}
+            </ol>
+
+            <div className="shopConfirm__grid">
+                <section className="shopConfirm__card" aria-labelledby="shopConfirmNextTitle">
+                    <h2 id="shopConfirmNextTitle">What happens next</h2>
+                    <ol className="shopConfirm__next">
+                        <li>
+                            <strong>Send your payment</strong>
+                            <span>
+                                If you haven’t sent <strong>{formatCents(totalCents)}</strong> to{" "}
+                                <strong>@{VENMO_HANDLE}</strong> on Venmo yet, send it now.
+                            </span>
+                        </li>
+                        <li>
+                            <strong>We check it</strong>
+                            <span>
+                                An IUGA officer matches your payment
+                                {purchase ? <> to <strong>@{purchase.venmoUsername}</strong></> : null}.
+                            </span>
+                        </li>
+                        <li>
+                            <strong>Pick up your order</strong>
+                            <span>Come by during pickup hours with your Husky Card.</span>
+                        </li>
+                    </ol>
+                </section>
+
+                {pickup && <ShopPickupDetails pickup={pickup} title="Pickup" />}
+
+                <section className="shopConfirm__card" aria-labelledby="shopConfirmSummaryTitle">
+                    <h2 id="shopConfirmSummaryTitle">Order summary</h2>
+                    <OrderLines lines={hold.lines} />
+                    <p className="shopCheckout__total">
+                        <span>Total</span>
+                        <strong>{formatCents(totalCents)}</strong>
+                    </p>
+                </section>
+            </div>
+
+            <div className="shopConfirm__actions">
+                <Link className="shopCheckout__button" to="/shop">Back to the shop</Link>
+                <p>Screenshot this page or keep its link to find your order again.</p>
+            </div>
+        </main>
+    );
+}
+
 async function readJson(response) {
     return response.json().catch(() => null);
 }
@@ -113,7 +260,7 @@ async function readJson(response) {
 export default function ShopCheckoutPage() {
     const { holdId } = useParams();
     const navigate = useNavigate();
-    const { signIn } = useAuthContext();
+    const { signIn, authLoading, isAuthenticated } = useAuthContext();
     const { clearCart, removeItem } = useShopCart();
 
     const [loadState, setLoadState] = useState("loading");
@@ -130,6 +277,7 @@ export default function ShopCheckoutPage() {
     const [notice, setNotice] = useState(null);
     const [isBusy, setIsBusy] = useState(false);
     const [nowMs, setNowMs] = useState(() => Date.now());
+    const pickup = usePickupSchedule();
 
     const loadHold = useCallback(async () => {
         setLoadState("loading");
@@ -166,9 +314,11 @@ export default function ShopCheckoutPage() {
         }
     }, [holdId]);
 
+    // Wait for sign-in to be restored before loading, and load again when it changes.
     useEffect(() => {
+        if (authLoading) return;
         loadHold();
-    }, [loadHold]);
+    }, [loadHold, authLoading, isAuthenticated]);
 
     useEffect(() => {
         if (!hold || hold.status !== "active") return undefined;
@@ -288,7 +438,7 @@ export default function ShopCheckoutPage() {
 
     if (loadState === "signin") {
         return (
-            <main className="shopCheckout baseContainer">
+            <main className="shopCheckout shopCheckout--message baseContainer">
                 <h1>Sign in to continue</h1>
                 <p>Sign in to see your held items and finish your purchase.</p>
                 <button type="button" className="shopCheckout__button" onClick={async () => {
@@ -303,7 +453,7 @@ export default function ShopCheckoutPage() {
 
     if (loadState === "missing") {
         return (
-            <main className="shopCheckout baseContainer">
+            <main className="shopCheckout shopCheckout--message baseContainer">
                 <h1>We couldn’t find this checkout</h1>
                 <p><Link to="/shop">Return to the shop</Link></p>
             </main>
@@ -312,7 +462,7 @@ export default function ShopCheckoutPage() {
 
     if (loadState === "closed") {
         return (
-            <main className="shopCheckout baseContainer">
+            <main className="shopCheckout shopCheckout--message baseContainer">
                 <h1>Checkout is unavailable</h1>
                 <p>{loadMessage ?? "Online checkout is temporarily unavailable. Your cart has not changed; please check back later."}</p>
                 <p><Link to="/shop">Return to the shop</Link></p>
@@ -322,7 +472,7 @@ export default function ShopCheckoutPage() {
 
     if (loadState === "error") {
         return (
-            <main className="shopCheckout baseContainer">
+            <main className="shopCheckout shopCheckout--message baseContainer">
                 <h1>Checkout could not load</h1>
                 <p>{GENERIC_FAILURE}</p>
                 <button type="button" className="shopCheckout__button" onClick={loadHold}>Try again</button>
@@ -330,43 +480,35 @@ export default function ShopCheckoutPage() {
         );
     }
 
-    if (purchase) {
-        return (
-            <main className="shopCheckout baseContainer">
-                <h1>Your purchase is submitted</h1>
-                <section className="shopCheckout__submitted" aria-labelledby="shopCheckoutSubmittedTitle">
-                    <h2 id="shopCheckoutSubmittedTitle">Thanks for buying Informatics merch!</h2>
-                    <p>We’ll contact you when your merch is ready for pickup.</p>
-                    <p className="shopCheckout__submittedNote">
-                        If you haven’t sent{" "}
-                        <strong>{formatCents(purchase.totalCents)}</strong> to <strong>@{VENMO_HANDLE}</strong> yet,
-                        send it now.
-                    </p>
-                    <Link className="shopCard__addToCart shopCheckout__pillLink" to="/shop">Back to the shop</Link>
-                </section>
-            </main>
-        );
+    if (purchase || hold.status === "confirmed") {
+        return <OrderConfirmation hold={hold} purchase={purchase} pickup={pickup} />;
     }
 
     const secondsLeft = formatCountdown(remainingMs);
 
     return (
         <main className="shopCheckout baseContainer">
-            <div className="shopCheckout__header">
-                <h1>Checkout</h1>
+            <header className="shopCheckout__header">
+                <div>
+                    <p className="shopCheckout__kicker">Campus pickup</p>
+                    <h1>Checkout</h1>
+                </div>
                 {isOpen && (
-                    <p className={`shopCheckout__timer${remainingMs <= 60000 ? " shopCheckout__timer--urgent" : ""}`}>
+                    <p
+                        className="shopCheckout__timer"
+                        data-urgent={remainingMs <= 60000 ? "true" : undefined}
+                    >
                         <span>Time remaining</span>
                         <strong>{secondsLeft}</strong>
                     </p>
                 )}
-            </div>
+            </header>
 
             {isExpired && (
-                <section className="shopCheckout__expired" role="alert" aria-labelledby="shopCheckoutExpiredTitle">
+                <section className="shopCheckout__notice shopCheckout__expired" role="alert" aria-labelledby="shopCheckoutExpiredTitle">
                     <h2 id="shopCheckoutExpiredTitle">Your checkout timed out</h2>
                     <p>Your hold ended, so these items were released. Your cart is still saved.</p>
-                    <Link className="shopCard__addToCart shopCheckout__pillLink" to="/shop">
+                    <Link className="shopCheckout__button" to="/shop">
                         Start again from the shop
                     </Link>
                     <div className="shopCheckout__expiredPaid">
@@ -381,163 +523,167 @@ export default function ShopCheckoutPage() {
                     </div>
                 </section>
             )}
-            {hold.status === "confirmed" && <p>This checkout is confirmed. Your purchase is pending review.</p>}
             {isCancelled && (
-                <>
+                <section className="shopCheckout__notice">
                     <p>This checkout was cancelled. Your items were released.</p>
                     <p>
                         Returning you to the shop in {returnInSeconds} {returnInSeconds === 1 ? "second" : "seconds"}.{" "}
                         <Link to="/shop">Go to the shop now</Link>
                     </p>
-                </>
-            )}
-
-            <ul className="shopCheckout__lines">
-                {hold.lines.map((line) => (
-                    <li key={`${line.sku}:${line.size}`} className="shopCheckout__line">
-                        <span>{line.quantity} × {line.name}, size {line.size}</span>
-                        <span>{formatCents(line.unitPriceCents * line.quantity)}</span>
-                        {isOpen && (
-                            <button
-                                type="button"
-                                className="shopCheckout__button shopCheckout__button--quiet"
-                                onClick={() => handleRemoveLine(line)}
-                                disabled={isBusy}
-                                aria-label={`Remove ${line.name}, size ${line.size}`}
-                            >
-                                Remove
-                            </button>
-                        )}
-                    </li>
-                ))}
-            </ul>
-
-            <p className="shopCheckout__total">
-                Total due: <strong>{formatCents(hold.totalCents)}</strong>
-            </p>
-
-            {isOpen && (
-                <section className="shopCheckout__pay" aria-labelledby="shopCheckoutPayTitle">
-                    <h2 id="shopCheckoutPayTitle">Pay with Venmo</h2>
-                    <div className="shopCheckout__payBody">
-                        <figure className="shopCheckout__qr">
-                            <img
-                                src={venmoQrCode}
-                                alt="Venmo QR code for IUGA UW, @iuga-uw"
-                                width={1079}
-                                height={1236}
-                            />
-                        </figure>
-                        <div>
-                            <p className="shopCheckout__payTo">
-                                Pay <strong>@{VENMO_HANDLE}</strong> on Venmo
-                            </p>
-                            <ol className="shopCheckout__steps">
-                                <li>Scan the code with the Venmo app, or search for @{VENMO_HANDLE}.</li>
-                                <li>Send the exact amount shown above.</li>
-                                <li>Add your Venmo username below, then confirm before your hold ends.</li>
-                            </ol>
-                        </div>
-                    </div>
                 </section>
             )}
 
-            {isOpen && (
-                <form onSubmit={handleConfirm} noValidate>
-                    <div className="shopCheckout__fieldHeader">
-                        <label htmlFor="shopCheckoutVenmo" className="shopCheckout__required">Venmo username</label>
-                        <p className="shopCheckout__requiredNote" aria-hidden="true"><span>*</span> Required</p>
-                    </div>
-                    <input
-                        id="shopCheckoutVenmo"
-                        type="text"
-                        autoComplete="off"
-                        value={venmoUsername}
-                        onChange={(event) => setVenmoUsername(event.target.value)}
-                        onBlur={() => setTouched((previous) => ({ ...previous, username: true }))}
-                        required
-                        aria-invalid={usernameError || usernameMismatch ? "true" : undefined}
-                        aria-describedby={usernameError || usernameMismatch ? "shopCheckoutVenmoError" : undefined}
-                        disabled={isBusy}
-                    />
-                    {usernameMismatch && (
-                        <>
-                            <p id="shopCheckoutVenmoError" className="shopCheckout__fieldError" role="alert">
-                                <span className="shopCheckout__errorIcon" aria-hidden="true">!</span>
-                                This doesn’t match the Venmo username on your account.
-                            </p>
-                            <div>
-                                <EmailContactDialog
-                                    draft={usernameChangeEmailDraft(savedVenmoUsername, normalizeUsername(venmoUsername))}
-                                    contextLabel="IUGA Shop"
-                                    title="Email IUGA to change your Venmo username"
-                                    triggerLabel="Email IUGA"
-                                />
-                            </div>
-                        </>
-                    )}
-                    {usernameError && (
-                        <p id="shopCheckoutVenmoError" className="shopCheckout__fieldError">
-                            <span className="shopCheckout__errorIcon" aria-hidden="true">!</span>
-                            {usernameError}
+            <div className="shopCheckout__layout" data-open={isOpen ? "true" : undefined}>
+                <aside className="shopCheckout__summary" aria-label="Order summary">
+                    <section className="shopCheckout__card">
+                        <h2 className="shopCheckout__cardTitle">Your order</h2>
+                        <OrderLines lines={hold.lines} onRemove={isOpen ? handleRemoveLine : null} disabled={isBusy} />
+                        <p className="shopCheckout__total">
+                            Total due: <strong>{formatCents(hold.totalCents)}</strong>
                         </p>
-                    )}
-                    <label htmlFor="shopCheckoutPhone" className="shopCheckout__required">Phone number</label>
-                    <input
-                        id="shopCheckoutPhone"
-                        type="tel"
-                        inputMode="tel"
-                        autoComplete="tel"
-                        value={phoneNumber}
-                        onChange={(event) => setPhoneNumber(event.target.value)}
-                        onBlur={() => setTouched((previous) => ({ ...previous, phone: true }))}
-                        placeholder="206-555-0123"
-                        required
-                        aria-invalid={phoneError ? "true" : undefined}
-                        aria-describedby={phoneError ? "shopCheckoutPhoneError" : undefined}
-                        disabled={isBusy}
-                    />
-                    {phoneError && (
-                        <p id="shopCheckoutPhoneError" className="shopCheckout__fieldError">
-                            <span className="shopCheckout__errorIcon" aria-hidden="true">!</span>
-                            {phoneError}
-                        </p>
-                    )}
-                    <label htmlFor="shopCheckoutHeardFrom">
-                        How did you hear about this sale? <span className="shopCheckout__optional">(optional)</span>
-                    </label>
-                    <select
-                        id="shopCheckoutHeardFrom"
-                        value={heardFrom}
-                        onChange={(event) => setHeardFrom(event.target.value)}
-                        disabled={isBusy}
-                    >
-                        <option value="">Choose one</option>
-                        {HEARD_FROM_CHOICES.map((choice) => (
-                            <option key={choice.value} value={choice.value}>{choice.label}</option>
-                        ))}
-                    </select>
-                    <div className="shopCheckout__actions">
-                        <button
-                            type="submit"
-                            className="shopCheckout__button"
-                            disabled={!canConfirm || isBusy}
-                        >
-                            Confirm purchase
-                        </button>
-                        <button
-                            type="button"
-                            className="shopCheckout__button shopCheckout__button--quiet"
-                            onClick={handleCancel}
-                            disabled={isBusy}
-                        >
-                            Cancel
-                        </button>
-                    </div>
-                </form>
-            )}
+                    </section>
+                    {isOpen && pickup && <ShopPickupDetails pickup={pickup} title="Pickup" />}
+                </aside>
 
-            {notice && <p role="status" className="shopCheckout__error">{notice}</p>}
+                {isOpen && (
+                    <div className="shopCheckout__steps">
+                        <section className="shopCheckout__card shopCheckout__pay" aria-labelledby="shopCheckoutPayTitle">
+                            <p className="shopCheckout__stepNumber" aria-hidden="true">1</p>
+                            <h2 id="shopCheckoutPayTitle" className="shopCheckout__cardTitle">Pay with Venmo</h2>
+                            <div className="shopCheckout__payBody">
+                                <figure className="shopCheckout__qr">
+                                    <img
+                                        src={venmoQrCode}
+                                        alt="Venmo QR code for IUGA UW, @iuga-uw"
+                                        width={1079}
+                                        height={1236}
+                                    />
+                                </figure>
+                                <div>
+                                    <p className="shopCheckout__payTo">
+                                        Send <strong>{formatCents(hold.totalCents)}</strong> to <strong>@{VENMO_HANDLE}</strong>
+                                    </p>
+                                    <ol className="shopCheckout__howTo">
+                                        <li>Scan the code with the Venmo app, or search for @{VENMO_HANDLE}.</li>
+                                        <li>Send the exact amount shown above.</li>
+                                        <li>Add your Venmo username below, then confirm before your hold ends.</li>
+                                    </ol>
+                                </div>
+                            </div>
+                        </section>
+
+                        <form className="shopCheckout__card shopCheckout__form" onSubmit={handleConfirm} noValidate aria-labelledby="shopCheckoutDetailsTitle">
+                            <p className="shopCheckout__stepNumber" aria-hidden="true">2</p>
+                            <div className="shopCheckout__fieldHeader">
+                                <h2 id="shopCheckoutDetailsTitle" className="shopCheckout__cardTitle">Confirm your order</h2>
+                                <p className="shopCheckout__requiredNote" aria-hidden="true"><span>*</span> Required</p>
+                            </div>
+                            <div className="shopCheckout__field">
+                                <label htmlFor="shopCheckoutVenmo" className="shopCheckout__required">Venmo username</label>
+                                <div className="shopCheckout__inputWrap">
+                                    <span className="shopCheckout__inputPrefix" aria-hidden="true">@</span>
+                                    <input
+                                        id="shopCheckoutVenmo"
+                                        type="text"
+                                        autoComplete="off"
+                                        autoCapitalize="none"
+                                        spellCheck={false}
+                                        value={venmoUsername}
+                                        onChange={(event) => setVenmoUsername(event.target.value)}
+                                        onBlur={() => setTouched((previous) => ({ ...previous, username: true }))}
+                                        required
+                                        aria-invalid={usernameError || usernameMismatch ? "true" : undefined}
+                                        aria-describedby={usernameError || usernameMismatch ? "shopCheckoutVenmoError" : undefined}
+                                        disabled={isBusy}
+                                    />
+                                </div>
+                                {usernameMismatch && (
+                                    <>
+                                        <p id="shopCheckoutVenmoError" className="shopCheckout__fieldError" role="alert">
+                                            <span className="shopCheckout__errorIcon" aria-hidden="true">!</span>
+                                            This doesn’t match the Venmo username on your account.
+                                        </p>
+                                        <div>
+                                            <EmailContactDialog
+                                                draft={usernameChangeEmailDraft(savedVenmoUsername, normalizeUsername(venmoUsername))}
+                                                contextLabel="IUGA Shop"
+                                                title="Email IUGA to change your Venmo username"
+                                                triggerLabel="Email IUGA"
+                                            />
+                                        </div>
+                                    </>
+                                )}
+                                {usernameError && (
+                                    <p id="shopCheckoutVenmoError" className="shopCheckout__fieldError">
+                                        <span className="shopCheckout__errorIcon" aria-hidden="true">!</span>
+                                        {usernameError}
+                                    </p>
+                                )}
+                            </div>
+                            <div className="shopCheckout__field">
+                                <label htmlFor="shopCheckoutPhone" className="shopCheckout__required">Phone number</label>
+                                <input
+                                    id="shopCheckoutPhone"
+                                    type="tel"
+                                    inputMode="tel"
+                                    autoComplete="tel"
+                                    value={phoneNumber}
+                                    onChange={(event) => setPhoneNumber(event.target.value)}
+                                    onBlur={() => setTouched((previous) => ({ ...previous, phone: true }))}
+                                    placeholder="206-555-0123"
+                                    required
+                                    aria-invalid={phoneError ? "true" : undefined}
+                                    aria-describedby={phoneError ? "shopCheckoutPhoneError" : undefined}
+                                    disabled={isBusy}
+                                />
+                                {phoneError && (
+                                    <p id="shopCheckoutPhoneError" className="shopCheckout__fieldError">
+                                        <span className="shopCheckout__errorIcon" aria-hidden="true">!</span>
+                                        {phoneError}
+                                    </p>
+                                )}
+                            </div>
+                            <div className="shopCheckout__field">
+                                <label htmlFor="shopCheckoutHeardFrom">
+                                    How did you hear about this sale? <span className="shopCheckout__optional">(optional)</span>
+                                </label>
+                                <select
+                                    id="shopCheckoutHeardFrom"
+                                    value={heardFrom}
+                                    onChange={(event) => setHeardFrom(event.target.value)}
+                                    disabled={isBusy}
+                                >
+                                    <option value="">Choose one</option>
+                                    {HEARD_FROM_CHOICES.map((choice) => (
+                                        <option key={choice.value} value={choice.value}>{choice.label}</option>
+                                    ))}
+                                </select>
+                            </div>
+                            {notice && <p role="status" className="shopCheckout__error">{notice}</p>}
+                            <div className="shopCheckout__actions">
+                                <button
+                                    type="submit"
+                                    className="shopCheckout__button shopCheckout__button--primary"
+                                    disabled={!canConfirm || isBusy}
+                                    aria-busy={isBusy ? "true" : undefined}
+                                >
+                                    Confirm purchase
+                                </button>
+                                <button
+                                    type="button"
+                                    className="shopCheckout__button shopCheckout__button--quiet"
+                                    onClick={handleCancel}
+                                    disabled={isBusy}
+                                >
+                                    Cancel
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                )}
+            </div>
+
+            {notice && !isOpen && <p role="status" className="shopCheckout__error">{notice}</p>}
         </main>
     );
 }

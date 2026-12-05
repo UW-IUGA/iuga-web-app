@@ -32,6 +32,9 @@
 @use "components/resourceCard";
 @use "components/rolePage";
 @use "components/shopMaintenanceBanner";
+@use "components/finalsPromoBar";
+@use "components/homeShopPromo";
+@use "components/shopPickupDetails";
 @use "components/studentProfileCard";
 @use "components/sidebar";
 @use "components/themeToggle";
@@ -51,5 +54,6 @@
 @use "pages/shop-orders";
 @use "pages/shop-pickup";
 @use "pages/shop-insights";
+@use "pages/shop-schedule";
 @use "pages/member-roles";
 @use "pages/studentVoice";

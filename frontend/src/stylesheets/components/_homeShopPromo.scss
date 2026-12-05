@@ -1,0 +1,215 @@
+@use "../abstracts" as *;
+
+// The home page's finals sale feature, right under the introduction. The heading borrows the campus
+// poster's heavy uppercase type so students recognise the flyer they have already seen.
+.homeShopPromo {
+    --promo-display: "Helvetica Neue", helvetica, arial, sans-serif;
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: $space-8;
+    align-items: center;
+    margin-top: $space-9;
+    padding: $space-8;
+    border: 1px solid theme(border-subtle);
+    border-radius: $radius-card;
+    background: theme(surface);
+
+    @include media("<tablet") {
+        grid-template-columns: minmax(0, 1fr);
+        gap: $space-6;
+        padding: $space-6 $space-5;
+    }
+
+    &__copy {
+        display: grid;
+        gap: $space-4;
+        justify-items: start;
+    }
+
+    &__kicker {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: $space-2;
+        color: theme(ink);
+        font-size: $font-size-small;
+        font-weight: $font-weight-medium;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    &__tag {
+        padding: 3px 10px;
+        border-radius: $radius-pill;
+        background: theme(ink);
+        color: theme(page);
+        font-size: $font-size-label;
+        font-weight: $font-weight-bold;
+        letter-spacing: 0.06em;
+    }
+
+    &__title {
+        color: theme(heading);
+        font-family: var(--promo-display);
+        font-size: clamp(2rem, 1.4rem + 2.4vw, 3.25rem);
+        font-weight: 900;
+        letter-spacing: -0.02em;
+        line-height: 0.95;
+        text-transform: uppercase;
+        text-wrap: balance;
+    }
+
+    &__lede {
+        max-width: 42ch;
+        text-wrap: pretty;
+    }
+
+    &__pickup {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: $space-3;
+        color: theme(ink);
+        font-size: $font-size-small;
+    }
+
+    &__label {
+        font-weight: $font-weight-bold;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+
+    &__when {
+        display: block;
+        font-variant-numeric: tabular-nums;
+    }
+
+    &__action {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: $space-3 $space-4;
+        margin-top: $space-2;
+    }
+
+    // Two classes so the button's text colour outranks the home page's link reset.
+    & &__cta {
+        display: inline-flex;
+        gap: $space-2;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 $space-6;
+        border-radius: $radius-pill;
+        background: theme(ink);
+        color: theme(page);
+        font-weight: $font-weight-bold;
+        transition: transform 160ms $ease-out;
+
+        &:active {
+            transform: scale(0.97);
+        }
+    }
+
+    &__arrow {
+        transition: transform 200ms $ease-out;
+    }
+
+    &__ends {
+        color: theme(ink);
+        font-size: $font-size-small;
+        font-weight: $font-weight-medium;
+        font-variant-numeric: tabular-nums;
+    }
+
+    &__bags {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: $space-4;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        > li {
+            transition: opacity 300ms $ease-out, transform 300ms $ease-out;
+
+            @starting-style {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+        }
+
+        > li:nth-child(2) {
+            transition-delay: 70ms;
+        }
+    }
+
+    &__bag {
+        display: grid;
+        gap: $space-1;
+        transition: transform 160ms $ease-out;
+
+        img {
+            aspect-ratio: 1;
+            border-radius: $radius-card-media;
+            background: theme(surface-gray);
+            transition: transform 200ms $ease-out;
+        }
+
+        &:active {
+            transform: scale(0.98);
+        }
+    }
+
+    &__bagHead {
+        display: flex;
+        gap: $space-2;
+        align-items: baseline;
+        justify-content: space-between;
+        margin-top: $space-2;
+    }
+
+    &__bagName {
+        color: theme(heading);
+        font-weight: $font-weight-medium;
+    }
+
+    &__bagPrice {
+        color: theme(heading);
+        font-weight: $font-weight-bold;
+        font-variant-numeric: tabular-nums;
+    }
+
+    &__bagContents {
+        color: theme(text-muted);
+        font-size: $font-size-small;
+        line-height: 1.45;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        &__cta:hover &__arrow {
+            transform: translateX(3px);
+        }
+
+        &__bag:hover img {
+            transform: scale(1.02);
+        }
+    }
+}
+
+// Reduced motion keeps the fade, drops the movement.
+@media (prefers-reduced-motion: reduce) {
+    .homeShopPromo__bags > li {
+        transition: opacity 200ms ease;
+
+        @starting-style {
+            transform: none;
+        }
+    }
+
+    .homeShopPromo__cta,
+    .homeShopPromo__arrow,
+    .homeShopPromo__bag,
+    .homeShopPromo__bag img {
+        transition: none;
+    }
+}

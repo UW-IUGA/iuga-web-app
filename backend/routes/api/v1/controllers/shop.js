@@ -9,6 +9,7 @@ Authentication/Authorization Requirements:
 - /holds routes (manual Venmo checkout): Logged in; every route returns 503 unless manualCheckoutExposed is true
 - /purchases routes (officer order review): see shopReview.js; available whether or not checkout is exposed
 - /insights routes (orders per day beside logged social posts): see shopInsights.js
+- /pickup routes (where and when buyers pick up orders): see shopPickup.js
 
 Expected Request Information:
 - GET /catalog: None
@@ -38,6 +39,7 @@ import * as defaultCheckoutStore from "../utils/shopCheckoutStore.js";
 import { ShopHoldError } from "../utils/shopCheckoutStore.js";
 import { createShopReviewRouter } from "./shopReview.js";
 import { createShopInsightsRouter } from "./shopInsights.js";
+import { createShopPickupRouter } from "./shopPickup.js";
 import { normalizeHeardFrom, normalizeReferral } from "../utils/shopOrderSource.js";
 import { checkoutStatusAt, holdTotalCents, normalizePhoneNumber, normalizeVenmoUsername } from "../utils/shopHolds.js";
 
@@ -90,6 +92,7 @@ function sendHoldFailure(res, error) {
  * @param options.checkoutStore — checkout persistence functions (holds, limits, saved Venmo username); defaults to the MongoDB-backed store
  * @param options.reviewStore — officer order review functions; defaults to the MongoDB-backed store
  * @param options.insightsStore — shop insights functions; defaults to the MongoDB-backed store
+ * @param options.pickupStore — pickup schedule functions; defaults to the MongoDB-backed store
  * @returns Express router instance
  */
 export function createShopRouter({
@@ -102,12 +105,14 @@ export function createShopRouter({
   checkoutStore = defaultCheckoutStore,
   reviewStore,
   insightsStore,
+  pickupStore,
 }) {
   const router = express.Router();
 
   // Accepted orders stay reviewable when new checkout is paused or not exposed.
   router.use(createShopReviewRouter({ reviewStore, now }));
   router.use(createShopInsightsRouter({ insightsStore, now }));
+  router.use(createShopPickupRouter({ pickupStore, now }));
 
   /*
   Purpose: Retrieve the public merchandise drop catalog and current sale window state.
@@ -417,6 +422,7 @@ export function createShopRouter({
       const hold = await checkoutStore.getHold(req.models, {
         holdId: req.params.holdId,
         userId: req.session.userId,
+        catalogId: catalog.catalogId,
         nowMs: now(),
       });
       const savedVenmoUsername = await checkoutStore.findSavedVenmoUsername(req.models, req.session.userId);
@@ -447,6 +453,7 @@ export function createShopRouter({
       const hold = await checkoutStore.cancelHold(req.models, {
         holdId: req.params.holdId,
         userId: req.session.userId,
+        catalogId: catalog.catalogId,
         nowMs: now(),
       });
       return sendSuccess(res, { hold: publicHold(hold) });
@@ -485,6 +492,7 @@ export function createShopRouter({
       const hold = await checkoutStore.removeLineFromHold(req.models, {
         holdId: req.params.holdId,
         userId: req.session.userId,
+        catalogId: catalog.catalogId,
         sku: body.sku,
         size: body.size,
         nowMs: now(),
@@ -536,6 +544,7 @@ export function createShopRouter({
       const purchase = await checkoutStore.confirmHold(req.models, {
         holdId: req.params.holdId,
         userId: req.session.userId,
+        catalogId: catalog.catalogId,
         venmoUsername,
         phoneNumber,
         referral: normalizeReferral(req.body?.referral),

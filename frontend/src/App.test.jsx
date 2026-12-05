@@ -23,6 +23,8 @@ vi.mock("./layouts/Footer", () => ({
 vi.mock("./components/ShopMaintenanceBanner", () => ({
   default: () => <p>Shop notice</p>,
 }));
+vi.mock("./components/FinalsPromoBar", () => ({ default: () => null }));
+vi.mock("./components/HomeShopPromo", () => ({ default: () => null }));
 vi.mock("./context/ShopCartContext", () => ({
   ShopCartProvider: ({ children }) => children,
 }));

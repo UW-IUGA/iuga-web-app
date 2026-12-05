@@ -42,6 +42,9 @@ const CATALOG_PATH = "/api/v1/shop/catalog";
 const LOGIN_PATH = "/api/v1/user/login";
 const USER_PATH = "/api/v1/user";
 const HOLDS_PATH = "/api/v1/shop/holds";
+const TIER_1 = "finals-care-bag-tier-1";
+const TIER_2 = "finals-care-bag-tier-2";
+const ONE_SIZE = "One Size";
 const CLOSED_MESSAGE =
   "Online checkout is temporarily unavailable. Your cart has not changed; please check back later.";
 const EXPIRED_MESSAGE = "This hold has expired. Its items have been released.";
@@ -232,6 +235,8 @@ run("shop manual Venmo checkout against the real backend", () => {
           `(opensAt ${catalog.opensAt}, closesAt ${catalog.closesAt}).`,
       );
     }
+    assert.equal(catalog.catalogId, "finals-care-bags-2026");
+    assert.deepEqual(catalog.items.map(({ sku, unitPriceCents }) => [sku, unitPriceCents]), [[TIER_1, 600], [TIER_2, 1100]]);
     catalogId = catalog.catalogId;
     catalogVersion = catalog.catalogVersion;
   });
@@ -339,6 +344,8 @@ run("shop manual Venmo checkout against the real backend", () => {
     };
     if (manualCheckoutExposed) {
       env.SHOP_MANUAL_CHECKOUT_EXPOSED = "true";
+      env.SHOP_FINALS_OPENS_AT = new Date(Date.now() - 24 * 60 * MINUTE_MS).toISOString();
+      env.SHOP_FINALS_CLOSES_AT = new Date(Date.now() + 24 * 60 * MINUTE_MS).toISOString();
     }
     return env;
   }
@@ -563,7 +570,7 @@ run("shop manual Venmo checkout against the real backend", () => {
       await send(primary, "POST", HOLDS_PATH, {
         student,
         cookie: null,
-        body: { catalogVersion, items: [item("info-hoodie", "M")] },
+        body: { catalogVersion, items: [item(TIER_1, ONE_SIZE)] },
       }),
       401,
       "Not authenticated",
@@ -574,10 +581,10 @@ run("shop manual Venmo checkout against the real backend", () => {
 
   it("scenario 2: a hold on two products is confirmed into one pending purchase", async () => {
     const student = await signIn();
-    const hold = expectHold(await requestHold(student, [item("info-hoodie", "M"), item("info-tote-bag", "One Size")]));
+    const hold = expectHold(await requestHold(student, [item(TIER_1, ONE_SIZE), item(TIER_2, ONE_SIZE)]));
     assert.equal(hold.status, "active");
     assert.equal(hold.lines.length, 2);
-    assert.equal(hold.totalCents, 5200);
+    assert.equal(hold.totalCents, 1700);
     const minutesLeft = (Date.parse(hold.expiresAt) - Date.now()) / MINUTE_MS;
     assert.ok(
       minutesLeft >= 14 && minutesLeft <= 16,
@@ -586,10 +593,10 @@ run("shop manual Venmo checkout against the real backend", () => {
 
     assert.equal(await models.ShopHolds.countDocuments({}), 1);
     assert.equal((await holdDocument(hold.id)).status, "active");
-    assert.equal(await reservedUnits("info-hoodie"), 1);
-    assert.equal(await reservedUnits("info-tote-bag"), 1);
-    assert.equal(await unitsFor(student, "info-hoodie"), 1);
-    assert.equal(await unitsFor(student, "info-tote-bag"), 1);
+    assert.equal(await reservedUnits(TIER_1), 1);
+    assert.equal(await reservedUnits(TIER_2), 1);
+    assert.equal(await unitsFor(student, TIER_1), 1);
+    assert.equal(await unitsFor(student, TIER_2), 1);
     assert.equal(await models.ShopPurchases.countDocuments({}), 0);
 
     const fetched = expectHold(await requestGetHold(student, hold.id));
@@ -598,7 +605,7 @@ run("shop manual Venmo checkout against the real backend", () => {
     const purchase = expectPurchase(await requestConfirm(student, hold.id, "@Jane.Doe"));
     assert.equal(purchase.status, "pending");
     assert.equal(purchase.venmoUsername, "jane.doe");
-    assert.equal(purchase.totalCents, 5200);
+    assert.equal(purchase.totalCents, 1700);
 
     const confirmedHold = await holdDocument(hold.id);
     assert.equal(confirmedHold.status, "confirmed");
@@ -609,40 +616,40 @@ run("shop manual Venmo checkout against the real backend", () => {
     assert.deepEqual(lineFields(purchases[0].lines), lineFields(confirmedHold.lines));
     assert.equal((await models.Users.findById(student.userId).select("+uVenmoUsername").lean()).uVenmoUsername, "jane.doe");
 
-    assert.equal(await reservedUnits("info-hoodie"), 1);
-    assert.equal(await reservedUnits("info-tote-bag"), 1);
-    assert.equal(await unitsFor(student, "info-hoodie"), 1);
-    assert.equal(await unitsFor(student, "info-tote-bag"), 1);
+    assert.equal(await reservedUnits(TIER_1), 1);
+    assert.equal(await reservedUnits(TIER_2), 1);
+    assert.equal(await unitsFor(student, TIER_1), 1);
+    assert.equal(await unitsFor(student, TIER_2), 1);
     await assertLedgerBalanced();
   });
 
   it("scenario 3: the per-student limit applies per product, and a refused cart holds nothing", async () => {
-    await seedPerStudentLimit("info-hoodie", 1);
+    await seedPerStudentLimit(TIER_1, 1);
     const holder = await signIn();
-    const bought = expectHold(await requestHold(holder, [item("info-hoodie", "M")]));
+    const bought = expectHold(await requestHold(holder, [item(TIER_1, ONE_SIZE)]));
     expectPurchase(await requestConfirm(holder, bought.id, "jane.doe"));
 
-    expectResponse(await requestHold(holder, [item("info-hoodie", "L")]), 409, "Hoodie is limited to 1 per student.");
-    assert.equal(await unitsFor(holder, "info-hoodie"), 1);
-    assert.equal(await reservedUnits("info-hoodie"), 1);
+    expectResponse(await requestHold(holder, [item(TIER_1, ONE_SIZE)]), 409, "Finals Care Bag (Tier 1) is limited to 1 per student.");
+    assert.equal(await unitsFor(holder, TIER_1), 1);
+    assert.equal(await reservedUnits(TIER_1), 1);
     assert.equal(await models.ShopHolds.countDocuments({ userId: holder.userId }), 1);
 
     const greedy = await signIn();
     expectResponse(
-      await requestHold(greedy, [item("info-hoodie", "M", 2)]),
+      await requestHold(greedy, [item(TIER_1, ONE_SIZE, 2)]),
       409,
-      "Hoodie is limited to 1 per student.",
+      "Finals Care Bag (Tier 1) is limited to 1 per student.",
     );
-    assert.equal(await unitsFor(greedy, "info-hoodie"), 0);
-    assert.equal(await reservedUnits("info-hoodie"), 1);
+    assert.equal(await unitsFor(greedy, TIER_1), 0);
+    assert.equal(await reservedUnits(TIER_1), 1);
 
     expectResponse(
-      await requestHold(holder, [item("info-crewneck", "M"), item("info-hoodie", "L")]),
+      await requestHold(holder, [item(TIER_2, ONE_SIZE), item(TIER_1, ONE_SIZE)]),
       409,
-      "Hoodie is limited to 1 per student.",
+      "Finals Care Bag (Tier 1) is limited to 1 per student.",
     );
-    assert.equal(await reservedUnits("info-crewneck"), 0);
-    assert.equal(await unitsFor(holder, "info-crewneck"), 0);
+    assert.equal(await reservedUnits(TIER_2), 0);
+    assert.equal(await unitsFor(holder, TIER_2), 0);
     assert.equal(
       await models.ShopHolds.countDocuments({ userId: holder.userId }),
       1,
@@ -651,164 +658,164 @@ run("shop manual Venmo checkout against the real backend", () => {
 
     const defaultLimit = await signIn();
     expectResponse(
-      await requestHold(defaultLimit, [item("info-crewneck", "M", 6)]),
+      await requestHold(defaultLimit, [item(TIER_2, ONE_SIZE, 6)]),
       409,
-      "Crewneck is limited to 5 per student.",
+      "Finals Care Bag (Tier 2) is limited to 5 per student.",
     );
-    assert.equal(await reservedUnits("info-crewneck"), 0);
+    assert.equal(await reservedUnits(TIER_2), 0);
 
-    await seedPerStudentLimit("info-baseball-tee", 2);
-    const teeFan = await signIn();
-    const teeHold = expectHold(await requestHold(teeFan, [item("info-baseball-tee", "M", 2)]));
-    assert.equal(teeHold.totalCents, 4400);
-    assert.equal(await unitsFor(teeFan, "info-baseball-tee"), 2);
-    expectPurchase(await requestConfirm(teeFan, teeHold.id, "tee.fan"));
+    await seedPerStudentLimit(TIER_2, 2);
+    const secondTierBuyer = await signIn();
+    const secondTierHold = expectHold(await requestHold(secondTierBuyer, [item(TIER_2, ONE_SIZE, 2)]));
+    assert.equal(secondTierHold.totalCents, 2200);
+    assert.equal(await unitsFor(secondTierBuyer, TIER_2), 2);
+    expectPurchase(await requestConfirm(secondTierBuyer, secondTierHold.id, "care.bag"));
     expectResponse(
-      await requestHold(teeFan, [item("info-baseball-tee", "L")]),
+      await requestHold(secondTierBuyer, [item(TIER_2, ONE_SIZE)]),
       409,
-      "Baseball Tee is limited to 2 per student.",
+      "Finals Care Bag (Tier 2) is limited to 2 per student.",
     );
-    assert.equal(await unitsFor(teeFan, "info-baseball-tee"), 2);
+    assert.equal(await unitsFor(secondTierBuyer, TIER_2), 2);
     await assertLedgerBalanced();
   });
 
-  it("scenario 4: the 24-unit cap holds for one student and for five concurrent holds", async () => {
-    await seedCapacity("info-tote-bag", 23);
+  it("scenario 4: each tier's stock (52 Tier 1, 48 Tier 2) holds for one student and for five concurrent holds", async () => {
+    await seedCapacity(TIER_2, 47);
     const first = await signIn();
-    expectHold(await requestHold(first, [item("info-tote-bag", "One Size")]));
-    assert.equal(await reservedUnits("info-tote-bag"), 24);
+    expectHold(await requestHold(first, [item(TIER_2, ONE_SIZE)]));
+    assert.equal(await reservedUnits(TIER_2), 48);
 
     const second = await signIn();
     expectResponse(
-      await requestHold(second, [item("info-tote-bag", "One Size")]),
+      await requestHold(second, [item(TIER_2, ONE_SIZE)]),
       409,
-      "Not enough Tote Bag left in this drop.",
+      "Not enough Finals Care Bag (Tier 2) left in this drop.",
     );
-    assert.equal(await reservedUnits("info-tote-bag"), 24);
+    assert.equal(await reservedUnits(TIER_2), 48);
 
-    await seedCapacity("info-crewneck", 23);
+    await seedCapacity(TIER_1, 51);
     const racers = await Promise.all(Array.from({ length: 5 }, () => signIn()));
-    const results = await Promise.all(racers.map((racer) => requestHold(racer, [item("info-crewneck", "M")])));
+    const results = await Promise.all(racers.map((racer) => requestHold(racer, [item(TIER_1, ONE_SIZE)])));
     assert.deepEqual(
       results.map((response) => response.status).sort((a, b) => a - b),
       [200, 409, 409, 409, 409],
     );
     for (const response of results.filter((result) => result.status === 409)) {
-      expectResponse(response, 409, "Not enough Crewneck left in this drop.");
+      expectResponse(response, 409, "Not enough Finals Care Bag (Tier 1) left in this drop.");
     }
     for (const response of results.filter((result) => result.status === 200)) {
       expectHold(response);
     }
-    assert.equal(await reservedUnits("info-crewneck"), 24);
-    assert.equal(await models.ShopHolds.countDocuments({ status: "active", "lines.sku": "info-crewneck" }), 1);
+    assert.equal(await reservedUnits(TIER_1), 52);
+    assert.equal(await models.ShopHolds.countDocuments({ status: "active", "lines.sku": TIER_1 }), 1);
     await assertLedgerBalanced();
   });
 
   it("scenario 5: removing a line releases only that line, and removing the last line cancels the hold", async () => {
     const student = await signIn();
     const created = expectHold(
-      await requestHold(student, [item("info-hoodie", "M"), item("info-tote-bag", "One Size")]),
+      await requestHold(student, [item(TIER_1, ONE_SIZE), item(TIER_2, ONE_SIZE)]),
     );
 
-    const trimmed = expectHold(await requestRemoveLine(student, created.id, "info-tote-bag", "One Size"));
+    const trimmed = expectHold(await requestRemoveLine(student, created.id, TIER_2, ONE_SIZE));
     assert.equal(trimmed.status, "active");
-    assert.deepEqual(trimmed.lines.map((line) => line.sku), ["info-hoodie"]);
+    assert.deepEqual(trimmed.lines.map((line) => line.sku), [TIER_1]);
     assert.equal(trimmed.expiresAt, created.expiresAt, "removing a line must not move the deadline");
-    assert.equal(await reservedUnits("info-tote-bag"), 0);
-    assert.equal(await unitsFor(student, "info-tote-bag"), 0);
-    assert.equal(await reservedUnits("info-hoodie"), 1);
-    assert.equal(await unitsFor(student, "info-hoodie"), 1);
+    assert.equal(await reservedUnits(TIER_2), 0);
+    assert.equal(await unitsFor(student, TIER_2), 0);
+    assert.equal(await reservedUnits(TIER_1), 1);
+    assert.equal(await unitsFor(student, TIER_1), 1);
 
     const storedTrimmed = await holdDocument(created.id);
     assert.equal(storedTrimmed.status, "active");
-    assert.deepEqual(lineFields(storedTrimmed.lines).map((line) => line.sku), ["info-hoodie"]);
+    assert.deepEqual(lineFields(storedTrimmed.lines).map((line) => line.sku), [TIER_1]);
     assert.equal(storedTrimmed.expiresAt.toISOString(), created.expiresAt);
 
     const beforeRejected = await readShopState();
     expectResponse(
-      await requestRemoveLine(student, created.id, "info-crewneck", "M"),
+      await requestRemoveLine(student, created.id, TIER_2, ONE_SIZE),
       404,
       "That line is not in this hold.",
     );
     assert.deepEqual(await readShopState(), beforeRejected, "a rejected line removal must not change storage");
 
-    const cancelled = expectHold(await requestRemoveLine(student, created.id, "info-hoodie", "M"));
+    const cancelled = expectHold(await requestRemoveLine(student, created.id, TIER_1, ONE_SIZE));
     assert.equal(cancelled.status, "cancelled");
     assert.deepEqual(cancelled.lines, []);
     const storedCancelled = await holdDocument(created.id);
     assert.equal(storedCancelled.status, "cancelled");
     assert.deepEqual(storedCancelled.lines, []);
-    assert.equal(await reservedUnits("info-hoodie"), 0);
-    assert.equal(await unitsFor(student, "info-hoodie"), 0);
-    assert.equal(await reservedUnits("info-tote-bag"), 0);
-    assert.equal(await unitsFor(student, "info-tote-bag"), 0);
+    assert.equal(await reservedUnits(TIER_1), 0);
+    assert.equal(await unitsFor(student, TIER_1), 0);
+    assert.equal(await reservedUnits(TIER_2), 0);
+    assert.equal(await unitsFor(student, TIER_2), 0);
     await assertLedgerBalanced();
   });
 
   it("scenario 6: cancelling a hold releases its units, and a second cancel is refused", async () => {
     const student = await signIn();
-    const created = expectHold(await requestHold(student, [item("info-hoodie", "M")]));
+    const created = expectHold(await requestHold(student, [item(TIER_1, ONE_SIZE)]));
 
     const cancelled = expectHold(await requestCancel(student, created.id));
     assert.equal(cancelled.status, "cancelled");
     assert.equal((await holdDocument(created.id)).status, "cancelled");
-    assert.equal(await reservedUnits("info-hoodie"), 0);
-    assert.equal(await unitsFor(student, "info-hoodie"), 0);
+    assert.equal(await reservedUnits(TIER_1), 0);
+    assert.equal(await unitsFor(student, TIER_1), 0);
 
     expectResponse(await requestCancel(student, created.id), 409, "This hold is cancelled.");
-    assert.equal(await reservedUnits("info-hoodie"), 0);
-    assert.equal(await unitsFor(student, "info-hoodie"), 0);
+    assert.equal(await reservedUnits(TIER_1), 0);
+    assert.equal(await unitsFor(student, TIER_1), 0);
     await assertLedgerBalanced();
   });
 
   it("scenario 7: an expired hold is refused on confirm and released by another student's hold", async () => {
     const owner = await signIn();
-    const late = expectHold(await requestHold(owner, [item("info-hoodie", "M")]));
+    const late = expectHold(await requestHold(owner, [item(TIER_1, ONE_SIZE)]));
     await backdateHold(late.id);
 
     expectResponse(await requestConfirm(owner, late.id, "jane.doe"), 409, EXPIRED_MESSAGE);
     assert.equal((await holdDocument(late.id)).status, "expired");
-    assert.equal(await reservedUnits("info-hoodie"), 0);
-    assert.equal(await unitsFor(owner, "info-hoodie"), 0);
+    assert.equal(await reservedUnits(TIER_1), 0);
+    assert.equal(await unitsFor(owner, TIER_1), 0);
     assert.equal(await models.ShopPurchases.countDocuments({}), 0);
 
-    const abandoned = expectHold(await requestHold(owner, [item("info-hoodie", "M")]));
+    const abandoned = expectHold(await requestHold(owner, [item(TIER_1, ONE_SIZE)]));
     await backdateHold(abandoned.id);
     const other = await signIn();
-    expectHold(await requestHold(other, [item("info-hoodie", "M")]));
+    expectHold(await requestHold(other, [item(TIER_1, ONE_SIZE)]));
 
     assert.equal(
       (await holdDocument(abandoned.id)).status,
       "expired",
       "the other student's request must expire the abandoned hold",
     );
-    assert.equal(await unitsFor(owner, "info-hoodie"), 0);
-    assert.equal(await unitsFor(other, "info-hoodie"), 1);
-    assert.equal(await reservedUnits("info-hoodie"), 1);
+    assert.equal(await unitsFor(owner, TIER_1), 0);
+    assert.equal(await unitsFor(other, TIER_1), 1);
+    assert.equal(await reservedUnits(TIER_1), 1);
     await assertLedgerBalanced();
   });
 
   it("scenario 8: a student cannot read or change another student's hold", async () => {
     const owner = await signIn();
     const other = await signIn();
-    const held = expectHold(await requestHold(owner, [item("info-hoodie", "M")]));
+    const held = expectHold(await requestHold(owner, [item(TIER_1, ONE_SIZE)]));
     const before = await readShopState();
 
     expectResponse(await requestGetHold(other, held.id), 404, "Hold not found.");
-    expectResponse(await requestRemoveLine(other, held.id, "info-hoodie", "M"), 404, "Hold not found.");
+    expectResponse(await requestRemoveLine(other, held.id, TIER_1, ONE_SIZE), 404, "Hold not found.");
     expectResponse(await requestCancel(other, held.id), 404, "Hold not found.");
     expectResponse(await requestConfirm(other, held.id, "jane.doe"), 404, "Hold not found.");
 
     assert.deepEqual(await readShopState(), before);
-    assert.equal(await reservedUnits("info-hoodie"), 1);
-    assert.equal(await unitsFor(owner, "info-hoodie"), 1);
-    assert.equal(await unitsFor(other, "info-hoodie"), 0);
+    assert.equal(await reservedUnits(TIER_1), 1);
+    assert.equal(await unitsFor(owner, TIER_1), 1);
+    assert.equal(await unitsFor(other, TIER_1), 0);
     await assertLedgerBalanced();
   });
 
   it("scenario 9: concurrent duplicate confirms have one winner, and concurrent duplicate holds leave one active hold", async () => {
     const buyer = await signIn();
-    const held = expectHold(await requestHold(buyer, [item("info-hoodie", "M")]));
+    const held = expectHold(await requestHold(buyer, [item(TIER_1, ONE_SIZE)]));
     const confirms = await Promise.all([
       requestConfirm(buyer, held.id, "jane.doe"),
       requestConfirm(buyer, held.id, "jane.doe"),
@@ -819,27 +826,27 @@ run("shop manual Venmo checkout against the real backend", () => {
 
     const racer = await signIn();
     const holds = await Promise.all([
-      requestHold(racer, [item("info-crewneck", "M")]),
-      requestHold(racer, [item("info-crewneck", "M")]),
+      requestHold(racer, [item(TIER_2, ONE_SIZE)]),
+      requestHold(racer, [item(TIER_2, ONE_SIZE)]),
     ]);
     // A new hold replaces the student's earlier one, so both requests succeed and one hold stays active.
     assert.deepEqual(holds.map((response) => response.status), [200, 200]);
     assert.equal(await models.ShopHolds.countDocuments({ userId: racer.userId, status: "active" }), 1);
     assert.equal(await models.ShopHolds.countDocuments({ userId: racer.userId, status: "cancelled" }), 1);
-    assert.equal(await unitsFor(racer, "info-crewneck"), 1);
+    assert.equal(await unitsFor(racer, TIER_2), 1);
     await assertLedgerBalanced();
   });
 
   it("scenario 10: bad input is refused and changes no stored document", async () => {
     const student = await signIn();
-    const held = expectHold(await requestHold(student, [item("info-hoodie", "M")]));
+    const held = expectHold(await requestHold(student, [item(TIER_1, ONE_SIZE)]));
     const before = await readShopState();
 
     expectResponse(await requestConfirm(student, held.id, "has spaces"), 400);
     expectResponse(
       await send(primary, "POST", HOLDS_PATH, {
         student,
-        body: { catalogVersion: "stale", items: [item("info-hoodie", "M")] },
+        body: { catalogVersion: "stale", items: [item(TIER_1, ONE_SIZE)] },
       }),
       409,
       "The shop was updated. Please review your cart and check out again.",
@@ -849,7 +856,7 @@ run("shop manual Venmo checkout against the real backend", () => {
       await send(primary, "POST", HOLDS_PATH, {
         student,
         origin: null,
-        body: { catalogVersion, items: [item("info-hoodie", "M")] },
+        body: { catalogVersion, items: [item(TIER_1, ONE_SIZE)] },
       }),
       403,
       "CSRF validation failed",
@@ -861,30 +868,44 @@ run("shop manual Venmo checkout against the real backend", () => {
 
   it("scenario 11: the ledger balances after a confirm, a cancel, a line removal, and an open hold", async () => {
     const confirmer = await signIn();
-    const confirmed = expectHold(await requestHold(confirmer, [item("info-hoodie", "M")]));
+    const confirmed = expectHold(await requestHold(confirmer, [item(TIER_1, ONE_SIZE)]));
     expectPurchase(await requestConfirm(confirmer, confirmed.id, "jane.doe"));
 
     const canceller = await signIn();
-    const cancelled = expectHold(await requestHold(canceller, [item("info-crewneck", "M")]));
+    const cancelled = expectHold(await requestHold(canceller, [item(TIER_2, ONE_SIZE)]));
     assert.equal(expectHold(await requestCancel(canceller, cancelled.id)).status, "cancelled");
 
     const trimmer = await signIn();
     const trimmed = expectHold(
-      await requestHold(trimmer, [item("info-baseball-tee", "M"), item("info-tote-bag", "One Size")]),
+      await requestHold(trimmer, [item(TIER_1, ONE_SIZE), item(TIER_2, ONE_SIZE)]),
     );
-    expectHold(await requestRemoveLine(trimmer, trimmed.id, "info-tote-bag", "One Size"));
+    expectHold(await requestRemoveLine(trimmer, trimmed.id, TIER_1, ONE_SIZE));
 
     const holder = await signIn();
-    expectHold(await requestHold(holder, [item("info-hoodie", "L")]));
+    expectHold(await requestHold(holder, [item(TIER_1, ONE_SIZE)]));
 
     assert.equal(await models.ShopHolds.countDocuments({ status: "confirmed" }), 1);
     assert.equal(await models.ShopHolds.countDocuments({ status: "cancelled" }), 1);
     assert.equal(await models.ShopHolds.countDocuments({ status: "active" }), 2);
-    assert.equal(await reservedUnits("info-hoodie"), 2);
-    assert.equal(await reservedUnits("info-crewneck"), 0);
-    assert.equal(await reservedUnits("info-baseball-tee"), 1);
-    assert.equal(await reservedUnits("info-tote-bag"), 0);
+    assert.equal(await reservedUnits(TIER_1), 2);
+    assert.equal(await reservedUnits(TIER_2), 1);
     await assertLedgerBalanced();
+  });
+
+  it("refuses to confirm a legacy drop hold and does not change it", async () => {
+    const student = await signIn();
+    const legacy = await models.ShopHolds.create({
+      catalogId: "fall-2026",
+      catalogVersion: "fall-2026-v1",
+      userId: student.userId,
+      status: "active",
+      expiresAt: new Date(Date.now() + MINUTE_MS),
+      lines: [{ sku: "info-hoodie", name: "Hoodie", size: "M", quantity: 1, unitPriceCents: 3200 }],
+    });
+
+    expectResponse(await requestConfirm(student, String(legacy._id), "care.bag"), 404, "Hold not found.");
+    assert.equal((await holdDocument(legacy._id)).status, "active");
+    assert.equal(await models.ShopPurchases.countDocuments({}), 0);
   });
 
   it("scenario 12: with manual checkout off, a signed-in hold request gets 503 and writes nothing", async () => {
@@ -893,7 +914,7 @@ run("shop manual Venmo checkout against the real backend", () => {
       const student = await signIn(closed);
       const response = await send(closed, "POST", HOLDS_PATH, {
         student,
-        body: { catalogVersion, items: [item("info-hoodie", "M")] },
+        body: { catalogVersion, items: [item(TIER_1, ONE_SIZE)] },
       });
       expectResponse(response, 503, CLOSED_MESSAGE);
       for (const name of SHOP_MODEL_NAMES) {

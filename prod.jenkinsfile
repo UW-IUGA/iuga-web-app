@@ -32,9 +32,13 @@ def cfg = [
     realPort:  8888,
     uploadsDir: '/var/lib/iuga-web-app/uploads/prod',
     network:   true,   // prod joins the shared docker network
-    shopManualCheckout: false,   // Merch sales are closed.
+    shopManualCheckout: false,   // Checkout opens only through OPEN_FINALS_CHECKOUT below.
     discordPublicKey: true,      // prod forwards the Discord public key so the interactions endpoint mounts
 ]
+
+// Default production finals sale window, used by the parameters and by the first build before Jenkins registers them.
+def prodFinalsOpensAt = '2026-12-04T00:00:00-08:00'
+def prodFinalsClosesAt = '2026-12-10T12:00:00-08:00'
 
 void setBuildStatus(String credential_id, String context, String state, String message) {
     def gitCommit = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
@@ -49,6 +53,16 @@ pipeline {
     agent any
     options {
         disableConcurrentBuilds()
+    }
+    parameters {
+        booleanParam(name: 'OPEN_FINALS_CHECKOUT', defaultValue: true, description: 'Enable new checkout for the finals fundraiser only.')
+        string(name: 'SHOP_FINALS_OPENS_AT', defaultValue: prodFinalsOpensAt, description: 'Finals sale start in ISO 8601 with a timezone.')
+        string(name: 'SHOP_FINALS_CLOSES_AT', defaultValue: prodFinalsClosesAt, description: 'Finals sale end in ISO 8601 with a timezone.')
+    }
+    // The first build after parameters change runs before Jenkins registers them, so fall back to the same defaults.
+    environment {
+        SHOP_FINALS_OPENS_AT = "${params.SHOP_FINALS_OPENS_AT ?: prodFinalsOpensAt}"
+        SHOP_FINALS_CLOSES_AT = "${params.SHOP_FINALS_CLOSES_AT ?: prodFinalsClosesAt}"
     }
     stages {
         stage('Checkout') {
@@ -105,7 +119,9 @@ pipeline {
                     string(credentialsId: 'DISCORD_RSO_APPROVAL_CHANNEL_ID', variable: 'DISCORD_RSO_APPROVAL_CHANNEL_ID'),
                     string(credentialsId: 'DISCORD_ANNOUNCEMENT_CHANNEL_ID', variable: 'DISCORD_ANNOUNCEMENT_CHANNEL_ID'),
                 ]) {
-                    script { deploy.healthGatedDeploy(cfg) }
+                    script {
+                        deploy.healthGatedDeploy(cfg + [shopManualCheckout: params.OPEN_FINALS_CHECKOUT != false])
+                    }
                 }
                 // Record this build as the known-good image, available for future rollbacks.
                 withCredentials([usernamePassword(credentialsId: 'dockerhub', usernameVariable: 'USERNAME', passwordVariable: 'PASSWORD')]) {

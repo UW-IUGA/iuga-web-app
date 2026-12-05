@@ -9,7 +9,7 @@ const openSale = {
     catalogId: "finals-care-bags-2026",
     catalogVersion: "finals-care-bags-2026-v1",
     saleState: "open",
-    closesAt: "2099-12-11T23:59:59-08:00",
+    closesAt: "2099-12-10T12:00:00-08:00",
     items: [{ unitPriceCents: 600 }, { unitPriceCents: 1100 }],
 };
 
@@ -31,7 +31,7 @@ describe("FinalsPromoBar", () => {
         const bar = screen.getByRole("complementary", { name: "Limited-time sale" });
         expect(bar).toHaveTextContent("Limited time");
         expect(bar).toHaveTextContent("Finals Care Bags, $6 & $11.");
-        expect(bar).toHaveTextContent(/Ends \w{3}, Dec 11/);
+        expect(bar).toHaveTextContent(/Ends \w{3}, Dec 10 at 12 PM\./);
         expect(screen.getByRole("link", { name: /Get yours/ })).toHaveAttribute("href", "/shop");
     });
 

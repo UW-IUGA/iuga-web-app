@@ -30,6 +30,15 @@ export function holdDurationMs(rawMinutes) {
 
 export const HOLD_DURATION_MS = holdDurationMs(process.env.SHOP_HOLD_MINUTES);
 export const DROP_UNIT_CAP = 24;
+// Units on hand for products stocked to a different count than DROP_UNIT_CAP.
+const STOCK_UNITS_BY_SKU = Object.freeze({
+  "finals-care-bag-tier-1": 52,
+  "finals-care-bag-tier-2": 48,
+});
+
+export function unitCapFor(sku) {
+  return STOCK_UNITS_BY_SKU[sku] ?? DROP_UNIT_CAP;
+}
 export const DEFAULT_PER_STUDENT_LIMIT = 5;
 
 const VENMO_USERNAME_PATTERN = /^[A-Za-z0-9._-]{1,30}$/;

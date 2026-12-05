@@ -14,6 +14,7 @@ import {
   usersSchema,
 } from "../schemas/schemas.js";
 import { setPaymentStatus } from "../routes/api/v1/utils/shopPurchaseReview.js";
+import { unitCapFor } from "../routes/api/v1/utils/shopHolds.js";
 
 // Runs only against a real replica set. Start one with
 // scripts/start-replica-set-mongodb.sh and pass SHOP_REPLSET_URI.
@@ -77,7 +78,6 @@ run("seed-shop-orders against a replica set", () => {
   const REAL_DROP = "fall-2026";
   const SKUS = ["info-hoodie", "info-crewneck", "info-baseball-tee", "info-tote-bag"];
   const HOLDING = ["pending", "paid"];
-  const DROP_UNIT_CAP = 24;
   const PER_STUDENT_LIMIT = 5;
   const officerId = new mongoose.Types.ObjectId();
 
@@ -405,7 +405,7 @@ run("seed-shop-orders against a replica set", () => {
     assert.equal(await count({ catalogId: REAL_DROP }), 0, "no seeded order is on the checkout drop");
     await assertCountersMatchHoldingOrders();
     for (const row of await shopCapacities().find({ catalogId: SEED_DROP }).toArray()) {
-      assert.ok(row.reservedUnits <= DROP_UNIT_CAP, `${row.sku} stays within the drop cap`);
+      assert.ok(row.reservedUnits <= unitCapFor(row.sku), `${row.sku} stays within its stock`);
     }
     for (const row of await studentUnits().find({ units: { $gt: 0 } }).toArray()) {
       assert.ok(row.units <= PER_STUDENT_LIMIT, `${row.sku} stays within the per-student limit`);

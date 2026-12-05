@@ -11,7 +11,7 @@ Requires a MongoDB replica set for payment decisions. Transactions are unavailab
 */
 
 import mongoose from "mongoose";
-import { DROP_UNIT_CAP } from "./shopHolds.js";
+import { unitCapFor } from "./shopHolds.js";
 import { currentLimits, limitFor } from "./shopLimits.js";
 import { withTransaction } from "./shopCheckoutStore.js";
 
@@ -475,12 +475,12 @@ async function releaseStock(models, session, purchase) {
   }
 }
 
-// Takes the order's units again, within the drop cap and the per-student limit checkout uses.
+// Takes the order's units again, within the product's stock and the per-student limit checkout uses.
 async function retakeStock(models, session, purchase) {
   const limits = await currentLimits(models);
   for (const [sku, { name, quantity }] of quantitiesBySku(purchase.lines)) {
     const stock = await models.ShopCapacity.updateOne(
-      { catalogId: purchase.catalogId, sku, reservedUnits: { $lte: DROP_UNIT_CAP - quantity } },
+      { catalogId: purchase.catalogId, sku, reservedUnits: { $lte: unitCapFor(sku) - quantity } },
       { $inc: { reservedUnits: quantity } },
       { session },
     );

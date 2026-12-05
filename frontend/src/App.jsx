@@ -29,82 +29,106 @@ import { useAuthContext } from "./context/AuthContext";
 import SignInRequired from "./components/SignInRequired";
 import Footer from "./layouts/Footer";
 import { useTheme } from "./utils/theme";
-import { ADMIN_ROOT_PATH, ADMIN_HOME_PATH, ADMIN_SECTIONS, isAdminPath, visibleAdminSections } from "./adminSections";
+import {
+  ADMIN_ROOT_PATH,
+  ADMIN_HOME_PATH,
+  ADMIN_SECTIONS,
+  isAdminPath,
+  visibleAdminSections,
+} from "./adminSections";
 
 // The page component for each admin path in ADMIN_SECTIONS. Routes come from that list.
 const ADMIN_PAGES = {
-    "/admin/members/roles": MemberRolesPage,
-    "/admin/shop/orders": ShopOrdersPage,
-    "/admin/shop/pickup": ShopPickupPage,
-    "/admin/shop/insights": ShopInsightsPage,
-    "/admin/shop/schedule": ShopSchedulePage,
+  "/admin/members/roles": MemberRolesPage,
+  "/admin/shop/orders": ShopOrdersPage,
+  "/admin/shop/pickup": ShopPickupPage,
+  "/admin/shop/insights": ShopInsightsPage,
+  "/admin/shop/schedule": ShopSchedulePage,
 };
 
 function App() {
-    const { signIn, signOut, can, authLoading, permissionsLoading } = useAuthContext();
-    const { pathname } = useLocation();
-    // Admin pages bring their own admin bar instead of the public site navbar and footer.
-    const showSiteChrome = !isAdminPath(pathname);
-    const { theme } = useTheme();
+  const { signIn, signOut, can, authLoading, permissionsLoading } =
+    useAuthContext();
+  const { pathname } = useLocation();
+  // Admin pages bring their own admin bar instead of the public site navbar and footer.
+  const showSiteChrome = !isAdminPath(pathname);
+  const { theme } = useTheme();
 
-    return (
-        <div id="rootContainer">
-            <ScrollToTop />
-            <ToastContainer
-                position="bottom-center"
-                autoClose={2000}
-                hideProgressBar={false}
-                newestOnTop={false}
-                closeOnClick
-                rtl={false}
-                pauseOnFocusLoss
-                draggable
-                pauseOnHover
-                theme={theme}
-                transition={Bounce}
-            />
-            {showSiteChrome && <Navbar signIn={signIn} signOut={signOut} />}
-            <ShopCartProvider>
-            {showSiteChrome && <FinalsPromoBar />}
-            {showSiteChrome && <ShopMaintenanceBanner />}
-            <Routes>
-                <Route path="/" element={<HomePage />} />
-                <Route path="/events" element={<EventsPage />} />
-                <Route path="/resources" element={<ResourcesPage resources={resources} />} />
-                <Route
-                    path="/student-voice"
-                    element={
-                        <SignInRequired>
-                            <StudentVoicePage />
-                        </SignInRequired>
-                    }
+  return (
+    <div id="rootContainer">
+      <ScrollToTop />
+      <ToastContainer
+        position="bottom-center"
+        autoClose={2000}
+        hideProgressBar={false}
+        newestOnTop={false}
+        closeOnClick
+        rtl={false}
+        pauseOnFocusLoss
+        draggable
+        pauseOnHover
+        theme={theme}
+        transition={Bounce}
+      />
+      {showSiteChrome && <Navbar signIn={signIn} signOut={signOut} />}
+      <ShopCartProvider>
+        {showSiteChrome && <FinalsPromoBar />}
+        {showSiteChrome && <ShopMaintenanceBanner />}
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/events" element={<EventsPage />} />
+          <Route
+            path="/resources"
+            element={<ResourcesPage resources={resources} />}
+          />
+          <Route
+            path="/student-voice"
+            element={
+              <SignInRequired>
+                <StudentVoicePage />
+              </SignInRequired>
+            }
+          />
+          <Route path="/shop" element={<ShopPage />} />
+          <Route path="/shop/checkout/:holdId" element={<ShopCheckoutPage />} />
+          {/* The admin home, plus any unknown admin address, opens the first admin page the user can use. */}
+          <Route
+            path={`${ADMIN_ROOT_PATH}/*`}
+            element={
+              authLoading || permissionsLoading ? (
+                <p role="status">Checking admin access…</p>
+              ) : (
+                <Navigate
+                  to={
+                    visibleAdminSections(can)[0]?.items[0].path ??
+                    ADMIN_HOME_PATH
+                  }
+                  replace
                 />
-                <Route path="/shop" element={<ShopPage />} />
-                <Route path="/shop/checkout/:holdId" element={<ShopCheckoutPage />} />
-                {/* The admin home, plus any unknown admin address, opens the first admin page the user can use. */}
-                <Route
-                    path={`${ADMIN_ROOT_PATH}/*`}
-                    element={
-                        authLoading || permissionsLoading ? (
-                            <p role="status">Checking admin access…</p>
-                        ) : (
-                            <Navigate to={visibleAdminSections(can)[0]?.items[0].path ?? ADMIN_HOME_PATH} replace />
-                        )
-                    }
-                />
-                {ADMIN_SECTIONS.flatMap((section) => section.items).map((item) => {
-                    const Page = ADMIN_PAGES[item.path];
-                    return <Route key={item.path} path={item.path} element={<Page />} />;
-                })}
-                <Route path="/elections" element={<ElectionPage candidates={iugaCandidates} />} />
-                <Route path="/electionfaq" element={<ElectionsFAQPage electionFAQ={electionFAQ} />} />
-                <Route path="/about" element={<AboutPage teams={iugaTeams} />} />
-                <Route path="/get-involved" element={<GetInvolvedPage />} />
-            </Routes>
-            </ShopCartProvider>
-            {showSiteChrome && <Footer />}
-        </div>
-    );
+              )
+            }
+          />
+          {ADMIN_SECTIONS.flatMap((section) => section.items).map((item) => {
+            const Page = ADMIN_PAGES[item.path];
+            return (
+              <Route key={item.path} path={item.path} element={<Page />} />
+            );
+          })}
+          <Route
+            path="/elections"
+            element={<ElectionPage candidates={iugaCandidates} />}
+          />
+          <Route
+            path="/electionfaq"
+            element={<ElectionsFAQPage electionFAQ={electionFAQ} />}
+          />
+          <Route path="/about" element={<AboutPage teams={iugaTeams} />} />
+          <Route path="/get-involved" element={<GetInvolvedPage />} />
+        </Routes>
+      </ShopCartProvider>
+      {showSiteChrome && <Footer />}
+    </div>
+  );
 }
 
 export default App;

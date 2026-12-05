@@ -78,6 +78,7 @@ function storedCart() {
 
 beforeEach(() => {
     auth.isAuthenticated = true;
+    auth.authLoading = false;
     auth.signIn.mockReset();
     vi.spyOn(window, "scrollTo").mockImplementation(() => {});
     storeCart([
@@ -388,6 +389,61 @@ describe("ShopCheckoutPage", () => {
         renderCheckout();
 
         expect(await screen.findByRole("button", { name: "Sign in" })).toBeInTheDocument();
+    });
+
+    it("waits for sign-in to be restored after a reload instead of asking to sign in", async () => {
+        auth.authLoading = true;
+        auth.isAuthenticated = false;
+        const holdUrl = `GET /api/v1/shop/holds/${holdId}`;
+        const api = mockApi({
+            [holdUrl]: () => (auth.isAuthenticated
+                ? response({ status: "success", hold: hold() })
+                : response({ status: "error" }, 401)),
+        });
+        const view = renderCheckout();
+        const holdCalls = () => api.mock.calls.filter(([url]) => url === `/api/v1/shop/holds/${holdId}`);
+
+        await waitFor(() => expect(api).toHaveBeenCalled());
+        expect(holdCalls()).toHaveLength(0);
+
+        auth.authLoading = false;
+        auth.isAuthenticated = true;
+        view.rerender(
+            <MemoryRouter initialEntries={[`/shop/checkout/${holdId}`]}>
+                <ShopCartProvider>
+                    <Routes>
+                        <Route path="/shop/checkout/:holdId" element={<ShopCheckoutPage />} />
+                    </Routes>
+                </ShopCartProvider>
+            </MemoryRouter>
+        );
+
+        expect(await screen.findByText("1 × Hoodie, size M")).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Sign in" })).not.toBeInTheDocument();
+    });
+
+    it("loads the checkout when sign-in finishes after a first refusal", async () => {
+        auth.isAuthenticated = false;
+        mockApi({
+            [`GET /api/v1/shop/holds/${holdId}`]: () => (auth.isAuthenticated
+                ? response({ status: "success", hold: hold() })
+                : response({ status: "error" }, 401)),
+        });
+        const view = renderCheckout();
+        expect(await screen.findByRole("button", { name: "Sign in" })).toBeInTheDocument();
+
+        auth.isAuthenticated = true;
+        view.rerender(
+            <MemoryRouter initialEntries={[`/shop/checkout/${holdId}`]}>
+                <ShopCartProvider>
+                    <Routes>
+                        <Route path="/shop/checkout/:holdId" element={<ShopCheckoutPage />} />
+                    </Routes>
+                </ShopCartProvider>
+            </MemoryRouter>
+        );
+
+        expect(await screen.findByText("1 × Hoodie, size M")).toBeInTheDocument();
     });
 
     it("shows the closed-checkout message when manual checkout is not open", async () => {

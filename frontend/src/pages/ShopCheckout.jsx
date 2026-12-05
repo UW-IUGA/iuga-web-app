@@ -260,7 +260,7 @@ async function readJson(response) {
 export default function ShopCheckoutPage() {
     const { holdId } = useParams();
     const navigate = useNavigate();
-    const { signIn } = useAuthContext();
+    const { signIn, authLoading, isAuthenticated } = useAuthContext();
     const { clearCart, removeItem } = useShopCart();
 
     const [loadState, setLoadState] = useState("loading");
@@ -314,9 +314,11 @@ export default function ShopCheckoutPage() {
         }
     }, [holdId]);
 
+    // Wait for sign-in to be restored before loading, and load again when it changes.
     useEffect(() => {
+        if (authLoading) return;
         loadHold();
-    }, [loadHold]);
+    }, [loadHold, authLoading, isAuthenticated]);
 
     useEffect(() => {
         if (!hold || hold.status !== "active") return undefined;

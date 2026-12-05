@@ -1,0 +1,129 @@
+@use "../abstracts/admin" as *;
+@use "../abstracts" as *;
+
+// Officer pickup Schedule page (ShopSchedule.jsx). Shares the admin frame, buttons, and panels from
+// pages/_shop-orders.scss; the preview is the buyer's card from components/_shopPickupDetails.scss.
+.shopSchedule {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr);
+    gap: $space-8;
+    align-items: start;
+
+    @include media("<tablet") {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    &__form {
+        display: grid;
+        gap: $space-6;
+    }
+
+    &__group {
+        display: grid;
+        gap: $space-3;
+        margin: 0;
+        padding: $space-5;
+        border: 1px solid $admin-border;
+        border-radius: $admin-radius;
+        background: $admin-surface;
+
+        legend {
+            padding: 0 $space-1;
+            color: $admin-heading;
+            font-size: $admin-font-size-heading;
+            font-weight: 600;
+        }
+    }
+
+    &__field {
+        display: flex;
+        flex-direction: column;
+        gap: $space-1;
+        color: $admin-text;
+        font-size: $admin-font-size-small;
+        font-weight: 600;
+
+        input {
+            height: $admin-control;
+            padding: 0 $space-3;
+            border: 1px solid $admin-border-strong;
+            border-radius: $admin-radius-small;
+            background: $admin-surface;
+            color: $admin-text;
+            font: inherit;
+            font-weight: 400;
+
+            &:focus-visible {
+                border-color: $admin-focus;
+                outline: none;
+                box-shadow: 0 0 0 3px $admin-accent-ring;
+            }
+        }
+    }
+
+    &__days {
+        display: grid;
+        gap: $space-3;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    &__day {
+        display: grid;
+        grid-template-columns: minmax(150px, 1.3fr) repeat(2, minmax(110px, 1fr)) auto;
+        gap: $space-3;
+        align-items: end;
+
+        @include media("<tablet") {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+
+            .shopSchedule__field:first-child {
+                grid-column: 1 / -1;
+            }
+        }
+    }
+
+    &__remove {
+        @include media("<tablet") {
+            grid-column: 1 / -1;
+        }
+    }
+
+    &__error {
+        margin: 0;
+        color: $admin-danger;
+        font-size: $admin-font-size-small;
+    }
+
+    &__status {
+        margin: 0;
+        color: $admin-success-text;
+        font-size: $admin-font-size-small;
+
+        &:empty {
+            display: none;
+        }
+    }
+
+    &__actions {
+        display: flex;
+        gap: $space-2;
+    }
+
+    &__preview {
+        position: sticky;
+        top: calc(#{$admin-bar-height} + #{$space-6});
+        display: grid;
+        gap: $space-2;
+
+        > p {
+            margin: 0;
+            font-size: $admin-font-size-small;
+        }
+
+        @include media("<tablet") {
+            position: static;
+        }
+    }
+}

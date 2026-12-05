@@ -20,6 +20,7 @@ export const ADMIN_SECTIONS = [
       { path: "/admin/shop/pickup", label: "Pickup" },
       { path: "/admin/shop/orders", label: "Orders" },
       { path: "/admin/shop/insights", label: "Insights" },
+      { path: "/admin/shop/schedule", label: "Schedule" },
     ],
   },
   {

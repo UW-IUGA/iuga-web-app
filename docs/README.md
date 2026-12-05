@@ -33,4 +33,3 @@ This directory contains the full documentation set for the **Informatics Undergr
 ## Related
 
 - [UW-IUGA/iuga-web-app](https://github.com/UW-IUGA/iuga-web-app) — Main repository on GitHub
-- [UW-IUGA/iuga-web-schemas](https://github.com/UW-IUGA/iuga-web-schemas) — Shared Mongoose schema definitions (git submodule)

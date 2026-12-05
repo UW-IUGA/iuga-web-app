@@ -1,4 +1,4 @@
-const measurementId = "G-R1KY8FTRQE";
+const measurementId = "G-ZJHJMRR21Y";
 const disableKey = `ga-disable-${measurementId}`;
 const storageKey = "iuga-analytics-consent";
 const publicPaths = new Set([

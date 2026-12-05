@@ -16,7 +16,7 @@
     "backend-debug": "cd backend && npm run debug",
     "seed:shop": "node backend/scripts/seed-shop-orders.mjs",
     "seed:roles": "node backend/scripts/seed-roles.mjs",
-    "setup": "npm ci && npm ci --prefix backend && npm ci --prefix frontend && git submodule update --init backend/schemas"
+    "setup": "npm ci && npm ci --prefix backend && npm ci --prefix frontend"
   },
   "devDependencies": {
     "concurrently": "^9.2.4"

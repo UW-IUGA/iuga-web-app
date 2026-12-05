@@ -10,7 +10,6 @@ import {
 export default function AnalyticsSettings({ showSettings }) {
   const { pathname } = useLocation();
   const [consent, setConsent] = useState(analyticsConsent);
-  const [open, setOpen] = useState(false);
 
   useLayoutEffect(() => {
     updateAnalytics(pathname, consent);
@@ -18,32 +17,23 @@ export default function AnalyticsSettings({ showSettings }) {
 
   if (!analyticsEnabled() || !showSettings) return null;
 
+  const tracking = consent !== "no";
+
   function choose(choice) {
     saveAnalyticsConsent(choice);
     setConsent(choice);
-    setOpen(false);
   }
 
   return (
     <section aria-label="Analytics settings">
-      {consent === null || open ? (
-        <>
-          <p>
-            Allow Google Analytics to measure public page visits and shop
-            activity? You can change your choice anytime.
-          </p>
-          <button type="button" onClick={() => choose("yes")}>
-            Allow analytics
-          </button>
-          <button type="button" onClick={() => choose("no")}>
-            Decline analytics
-          </button>
-        </>
-      ) : (
-        <button type="button" onClick={() => setOpen(true)}>
-          Analytics settings
-        </button>
-      )}
+      <p>
+        {tracking
+          ? "This site uses Google Analytics to count public page visits and shop activity."
+          : "Google Analytics is turned off for this browser."}
+      </p>
+      <button type="button" onClick={() => choose(tracking ? "no" : "yes")}>
+        {tracking ? "Turn off analytics" : "Turn on analytics"}
+      </button>
     </section>
   );
 }

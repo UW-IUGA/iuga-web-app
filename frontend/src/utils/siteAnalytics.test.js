@@ -19,8 +19,13 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-it("does not load Google before opt-in or when the deployment flag is disabled", () => {
-  analytics.updateAnalytics("/shop", null);
+it("loads Google for visitors who have not made a choice", () => {
+  analytics.updateAnalytics("/", null);
+  expect(document.getElementById("iuga-analytics-tag")).not.toBeNull();
+  expect(window["ga-disable-G-R1KY8FTRQE"]).toBe(false);
+});
+
+it("does not load Google after opt-out or when the deployment flag is disabled", () => {
   analytics.updateAnalytics("/shop", "no");
   vi.stubEnv("VITE_ENABLE_ANALYTICS", "false");
   analytics.updateAnalytics("/shop", "yes");

@@ -42,7 +42,7 @@ let lastPage;
 
 export function updateAnalytics(pathname, consent) {
   const allowed =
-    analyticsEnabled() && consent === "yes" && publicPaths.has(pathname);
+    analyticsEnabled() && consent !== "no" && publicPaths.has(pathname);
   window[disableKey] = !allowed;
   if (!allowed) {
     lastPage = undefined;

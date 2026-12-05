@@ -66,6 +66,10 @@ function runStartup(t, { envLines, seedExitCode = 0 }) {
     path.join(root, "backend/scripts/seed-shop-orders.mjs"),
     `console.log(\`SEED \${process.argv.slice(2).join(" ")} uri=\${process.env.DB_URI}\`);\nprocess.exit(${seedExitCode});\n`,
   );
+  writeFileSync(
+    path.join(root, "backend/scripts/seed-shop-insights.mjs"),
+    `console.log(\`INSIGHTS \${process.argv.slice(2).join(" ")} uri=\${process.env.DB_URI}\`);\n`,
+  );
   return spawnSync("/bin/bash", [path.join(root, "scripts/start-backend.sh"), envFile], {
     encoding: "utf8",
     env: { PATH: `${path.join(root, "bin")}:${process.env.PATH}` },
@@ -93,4 +97,12 @@ it("stops startup when seeding fails, so the error is not hidden", (t) => {
   const result = runStartup(t, { envLines: "SEED_SHOP=1", seedExitCode: 1 });
   assert.notEqual(result.status, 0);
   assert.ok(!result.stdout.includes("STARTED"), "server must not start after a failed seed");
+});
+
+it("seeds the Insights page before the server starts only when SEED_INSIGHTS=1", (t) => {
+  const seeded = runStartup(t, { envLines: "SEED_INSIGHTS=1" });
+  const lines = seeded.stdout.split("\n");
+  assert.ok(lines.includes("INSIGHTS --if-empty uri=mongodb://127.0.0.1/replica-set"), seeded.stdout);
+  assert.ok(lines.indexOf("INSIGHTS --if-empty uri=mongodb://127.0.0.1/replica-set") < lines.indexOf("STARTED"));
+  assert.ok(!runStartup(t, { envLines: "SEED_INSIGHTS=0" }).stdout.includes("INSIGHTS"));
 });

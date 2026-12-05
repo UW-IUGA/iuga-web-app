@@ -11,6 +11,7 @@ import {
   committeesSchema,
   shopHoldsSchema,
   shopPurchasesSchema,
+  shopPostsSchema,
   shopCapacitySchema,
   shopStudentUnitsSchema,
   shopStudentCheckoutsSchema,
@@ -47,6 +48,7 @@ async function connectToDatabase(){
   models.RoleAssignments = mongoose.model("RoleAssignments", roleAssignmentsSchema);
   models.ShopHolds = mongoose.model("ShopHolds", shopHoldsSchema);
   models.ShopPurchases = mongoose.model("ShopPurchases", shopPurchasesSchema);
+  models.ShopPosts = mongoose.model("ShopPosts", shopPostsSchema);
   models.ShopCapacity = mongoose.model("ShopCapacity", shopCapacitySchema);
   models.ShopStudentUnits = mongoose.model("ShopStudentUnits", shopStudentUnitsSchema);
   models.ShopStudentCheckouts = mongoose.model("ShopStudentCheckouts", shopStudentCheckoutsSchema);

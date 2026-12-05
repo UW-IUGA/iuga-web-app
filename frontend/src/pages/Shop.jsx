@@ -16,6 +16,7 @@ import { useShopCart } from "../context/ShopCartContext";
 import { QuantityInput } from "../components/ShopCart";
 import { isSkuAtLimit, limitForSku } from "../utils/shopCart";
 import { formatCents, formatDate } from "../utils/shopFormat";
+import { captureReferral } from "../utils/shopReferral";
 
 function ShopHeroCarousel() {
     const [{ currentIndex, outgoingIndex }, setSlide] = useState({ currentIndex: 0, outgoingIndex: null });
@@ -86,6 +87,11 @@ function ShopCard({ name, image, material, price, children }) {
 }
 
 function ShopPage() {
+    // A social post's tracked link (/shop?from=<code>) labels the order this visit leads to.
+    useEffect(() => {
+        captureReferral(window.location.search);
+    }, []);
+
     const auth = useAuthContext();
     const isAuthenticated = auth?.isAuthenticated || false;
     const {

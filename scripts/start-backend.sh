@@ -35,5 +35,10 @@ if [[ "${SEED_ROLES:-}" == "1" ]]; then
     node "$REPO_ROOT/backend/scripts/seed-roles.mjs" --if-empty
 fi
 
+# Opt-in local seed for the Insights page: 90 days of fictional orders and logged posts.
+if [[ "${SEED_INSIGHTS:-}" == "1" ]]; then
+    node "$REPO_ROOT/backend/scripts/seed-shop-insights.mjs" --if-empty
+fi
+
 cd "$REPO_ROOT/backend"
 exec node ./bin/www.cjs

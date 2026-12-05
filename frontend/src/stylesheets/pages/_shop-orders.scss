@@ -1,10 +1,9 @@
 // Officer Orders page (ShopOrders.jsx): a payments dashboard for matching orders to Venmo.
-// It deliberately leaves the public site theme: neutral white and cool gray surfaces, near-black text,
-// the system font, tabular figures, thin borders, a 6px radius, and one blue accent. The page brings its
+// It uses the admin palette (abstracts/admin): neutral graphite, near-black primary actions, colour only
+// for status, and the site's light/dark theme, at a dense working scale with tabular figures. The page brings its
 // admin bar (components/_adminBar.scss) above it. The site navbar and footer are hidden on admin pages.
 @use "../abstracts/admin" as *;
 @use "../abstracts" as *;
-@use "sass:color";
 @use "sass:list";
 
 // Button specificity: the shared rules in base/_elements.scss style every button purple, and between
@@ -12,7 +11,7 @@
 // Every button here is selected as `.shopAdmin button.<class>` (also 0,2,1). The page module loads after
 // base/_elements.scss, so these rules win at every width without editing the shared rule.
 
-// Each color means one thing on this page. Blue: what the officer chose (the current filter, checked
+// Each color means one thing on this page. Near-black accent: what the officer chose (the current filter, checked
 // orders, the order open in the drawer). Green: money that arrived. Amber: money still owed or an order
 // waiting on an officer. Red: actions that remove or return something. Gray: hover, closed orders, and
 // structure. Anything that marks no state stays neutral.
@@ -32,12 +31,12 @@
     --email-dialog-hover: #{$admin-hover};
     --email-dialog-accent: #{$admin-accent};
     --email-dialog-accent-hover: #{$admin-accent-hover};
-    --email-dialog-accent-text: #{$color-white};
+    --email-dialog-accent-text: #{$admin-on-accent};
     --email-dialog-radius: #{$admin-radius};
     --email-dialog-button-radius: #{$admin-radius};
     --email-dialog-font: #{$admin-font};
     --email-dialog-heading-font: #{$admin-font};
-    --email-dialog-focus: #{$admin-accent};
+    --email-dialog-focus: #{$admin-focus};
     --email-dialog-label: #{$admin-muted};
     --email-dialog-label-font: #{$admin-font};
     --email-dialog-shadow: #{$admin-shadow-raised};
@@ -46,14 +45,14 @@
     background: $admin-page;
     color: $admin-text;
     font-family: $admin-font;
-    font-size: 14px;
+    font-size: $admin-font-size-body;
     line-height: 1.45;
 
     h1,
     h2,
     h3 {
         font-family: $admin-font;
-        color: $admin-text;
+        color: $admin-heading;
         margin: 0;
     }
 
@@ -74,10 +73,22 @@
         transition:
             background-color 120ms ease,
             border-color 120ms ease,
-            color 120ms ease;
+            color 120ms ease,
+            transform 160ms $admin-ease-out;
 
         &::before {
             content: none;
+        }
+
+        // Press feedback, so the page shows it heard the click.
+        &:active:not(:disabled) {
+            transform: scale(0.97);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            &:active:not(:disabled) {
+                transform: none;
+            }
         }
     }
 }
@@ -93,22 +104,28 @@
 
 // ---------- Buttons ----------
 
+// The one button for every admin page (Orders, Pickup, Roles). Pick a style and, if needed, a size:
+//   style: (none) secondary, --primary, --danger, --ghost
+//   size:  (none) default, --small inside table rows, --large for counter mode's main action, --icon square
+// Each page adds only layout (width, margin) on top, never its own colours, heights, or type.
 .shopAdmin button.shopAdmin__button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 6px;
-    min-height: 32px;
-    padding: 6px $space-3;
+    min-height: $admin-control;
+    margin: 0;
+    padding: 0 14px;
     border: 1px solid $admin-border-strong;
     border-radius: $admin-radius;
     background: $admin-surface;
     color: $admin-text;
     box-shadow: $admin-shadow;
-    font-size: 13px;
-    font-weight: 600;
+    font-size: $admin-button-font-size;
+    font-weight: $admin-button-font-weight;
     line-height: 1.2;
     white-space: nowrap;
+    cursor: pointer;
 
     &:hover:not(:disabled) {
         background: $admin-hover;
@@ -127,7 +144,7 @@
 .shopAdmin button.shopAdmin__button--primary {
     background: $admin-accent;
     border-color: $admin-accent;
-    color: $color-white;
+    color: $admin-on-accent;
 
     &:hover:not(:disabled) {
         background: $admin-accent-hover;
@@ -138,11 +155,11 @@
 .shopAdmin button.shopAdmin__button--danger {
     background: $admin-danger;
     border-color: $admin-danger;
-    color: $color-white;
+    color: $admin-on-danger;
 
     &:hover:not(:disabled) {
-        background: color.adjust($admin-danger, $lightness: -6%);
-        border-color: color.adjust($admin-danger, $lightness: -6%);
+        background: $admin-danger-hover;
+        border-color: $admin-danger-hover;
     }
 }
 
@@ -150,18 +167,66 @@
     border-color: transparent;
     background: transparent;
     box-shadow: none;
+
+    &:hover:not(:disabled) {
+        border-color: transparent;
+    }
 }
 
 .shopAdmin button.shopAdmin__button--small {
-    min-height: 28px;
-    padding: $space-1 10px;
-    font-size: 12px;
+    min-height: $admin-control-small;
+    padding: 0 10px;
+    font-size: $admin-font-size-small;
+}
+
+.shopAdmin button.shopAdmin__button--large {
+    min-height: $admin-control-touch;
+    padding: 0 $space-6;
+    font-size: $admin-font-size-counter;
 }
 
 .shopAdmin button.shopAdmin__button--icon {
-    width: 32px;
-    min-height: 32px;
+    width: $admin-control;
     padding: 0;
+}
+
+.shopAdmin button.shopAdmin__button--large.shopAdmin__button--icon {
+    width: $admin-control-touch;
+}
+
+// A segmented control (two or three mutually exclusive choices) at the default control height.
+.shopAdmin__segmented {
+    display: inline-flex;
+    border: 1px solid $admin-border-strong;
+    border-radius: $admin-radius;
+    overflow: hidden;
+}
+
+.shopAdmin button.shopAdmin__segment {
+    min-height: calc(#{$admin-control} - 2px);
+    margin: 0;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 0;
+    background: $admin-surface;
+    color: $admin-muted;
+    font-size: $admin-button-font-size;
+    font-weight: 500;
+    cursor: pointer;
+
+    & + & {
+        border-left: 1px solid $admin-border-strong;
+    }
+
+    &:hover:not([aria-pressed="true"]) {
+        background: $admin-hover;
+    }
+
+    &[aria-pressed="true"] {
+        background: $admin-accent-soft;
+        color: $admin-accent;
+        font-weight: $admin-button-font-weight;
+    }
 }
 
 .shopAdmin button.shopAdmin__textButton {
@@ -170,8 +235,8 @@
     border: 0;
     background: none;
     color: $admin-accent;
-    font-size: 13px;
-    font-weight: 600;
+    font-size: $admin-button-font-size;
+    font-weight: $admin-button-font-weight;
 
     &:hover {
         text-decoration: underline;
@@ -206,7 +271,7 @@
 }
 
 .shopAdmin__title {
-    font-size: 28px;
+    font-size: $admin-font-size-title;
     font-weight: 700;
     letter-spacing: -0.01em;
 }
@@ -222,7 +287,7 @@
     gap: $space-3;
 
     h2 {
-        font-size: 17px;
+        font-size: $admin-font-size-heading;
     }
 }
 
@@ -318,7 +383,7 @@
     gap: $space-3 $space-6;
 }
 
-// Filter tabs on one gray line; the current filter is the only blue thing in the row. The line is an
+// Filter tabs on one gray line; the current filter is the only accent-colored thing in the row. The line is an
 // inset shadow, so each tab's underline paints over it and scrolling the row never clips the underline.
 .shopAdmin__filters {
     display: flex;
@@ -339,7 +404,7 @@
     border-radius: 0;
     background: transparent;
     color: $admin-muted;
-    font-size: 14px;
+    font-size: $admin-button-font-size;
     font-weight: 600;
     white-space: nowrap;
 
@@ -397,14 +462,14 @@
     color: $admin-muted;
 
     &:focus-within {
-        border-color: $admin-accent;
-        box-shadow: 0 0 0 3px rgba($admin-accent, 0.2);
+        border-color: $admin-focus;
+        box-shadow: 0 0 0 3px $admin-accent-ring;
     }
 
     input {
         flex: 1;
         min-width: 0;
-        height: 32px;
+        height: calc(#{$admin-control} - 2px);
         border: 0;
         background: transparent;
         color: $admin-text;
@@ -435,14 +500,29 @@
     width: 100%;
     border-collapse: collapse;
 
-    th {
-        padding: 10px $space-3;
+    // Column headers: a tinted band that stays under the admin bar while the list scrolls, so the officer
+    // always knows which column is which. Quiet type, so the orders stay the loudest thing on the page.
+    thead th {
+        position: sticky;
+        top: var(--admin-bar-offset);
+        z-index: 1;
+        height: $admin-control;
+        padding: 0 $space-3;
         border-bottom: 1px solid $admin-border;
+        background: $admin-page;
         color: $admin-muted;
-        font-size: 12px;
-        font-weight: 600;
+        font-size: $admin-font-size-small;
+        font-weight: 500;
         text-align: left;
         white-space: nowrap;
+
+        &:first-child {
+            border-top-left-radius: $admin-radius;
+        }
+
+        &:last-child {
+            border-top-right-radius: $admin-radius;
+        }
     }
 
     td {
@@ -464,7 +544,7 @@
     }
 }
 
-// Checked orders are tinted blue, so the officer sees which ones the selection bar will act on.
+// Checked orders are tinted with the accent, so the officer sees which ones the selection bar will act on.
 .shopAdmin__row--checked {
     background: $admin-accent-tint;
 
@@ -474,7 +554,7 @@
     }
 }
 
-// While the drawer is open, its order has a blue edge in the list beside it, so the officer sees which
+// While the drawer is open, its order has an accent edge in the list beside it, so the officer sees which
 // row they are working on.
 .shopAdmin__row--open {
     background: $admin-accent-tint;
@@ -519,7 +599,7 @@
 .shopAdmin__amount {
     display: inline-block;
     min-width: 76px;
-    font-size: 15px;
+    font-size: $admin-font-size-body;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     text-align: right;
@@ -556,6 +636,15 @@
     width: 100%;
     height: 6px;
     border-radius: 3px;
+
+    // Grows smoothly as the officer types an amount; instant for reduced motion.
+    > span {
+        transition: width 200ms $admin-ease-out;
+
+        @media (prefers-reduced-motion: reduce) {
+            transition: none;
+        }
+    }
 }
 
 .shopAdmin__progress .shopAdmin__due {
@@ -582,9 +671,9 @@
     display: inline-flex;
     align-items: center;
     padding: 0 6px;
-    border: 1px solid #bbf7d0;
+    border: 1px solid $admin-success-border;
     border-radius: 4px;
-    background: #f0fdf4;
+    background: $admin-success-soft;
     color: $admin-received;
     font-size: 12px;
     font-weight: 600;
@@ -600,7 +689,7 @@
     border: 1px solid $admin-danger;
     border-radius: 4px;
     background: $admin-danger;
-    color: $color-white;
+    color: $admin-on-danger;
     font-size: 12px;
     font-weight: 700;
     line-height: 18px;
@@ -625,11 +714,11 @@
 .shopAdmin__pickupWarning {
     margin: 0 0 $space-3;
     padding: 10px $space-3;
-    border: 1px solid #fecaca;
+    border: 1px solid $admin-danger-border;
     border-left: 4px solid $admin-danger;
     border-radius: $admin-radius;
-    background: #fef2f2;
-    color: #7f1d1d;
+    background: $admin-danger-soft;
+    color: $admin-danger-text;
     font-weight: 600;
 }
 
@@ -654,7 +743,7 @@
     border: 0;
     background: none;
     color: $admin-text;
-    font-size: 14px;
+    font-size: $admin-font-size-body;
     font-weight: 400;
     text-align: left;
 
@@ -764,7 +853,7 @@
     }
 
     &:focus-visible {
-        outline: 2px solid $admin-accent;
+        outline: 2px solid $admin-focus;
         outline-offset: 2px;
     }
 
@@ -776,11 +865,11 @@
 
 .shopAdmin__notice {
     padding: $space-2 $space-3;
-    border: 1px solid #fecaca;
+    border: 1px solid $admin-danger-border;
     border-left: 3px solid $admin-danger;
     border-radius: $admin-radius;
-    background: #fef2f2;
-    color: #7f1d1d;
+    background: $admin-danger-soft;
+    color: $admin-danger-text;
 }
 
 .shopAdmin__callout {
@@ -820,19 +909,19 @@
 
 // A handoff that saved, such as an order marked picked up. Green, like the card's own Picked up line.
 .shopAdmin__result--success {
-    border: 1px solid #bbf7d0;
+    border: 1px solid $admin-success-border;
     border-left: 3px solid $admin-received;
-    background: #f0fdf4;
-    color: #14532d;
+    background: $admin-success-soft;
+    color: $admin-success-text;
 }
 
 // A result that reports trouble, such as an Undo that didn't save or orders that weren't marked paid.
 // Same palette as .shopAdmin__notice, so a failure reads as the page's existing warning.
 .shopAdmin__result--warning {
-    border: 1px solid #fecaca;
+    border: 1px solid $admin-danger-border;
     border-left: 3px solid $admin-danger;
-    background: #fef2f2;
-    color: #7f1d1d;
+    background: $admin-danger-soft;
+    color: $admin-danger-text;
 }
 
 // ---------- Selection bar ----------
@@ -849,9 +938,9 @@
     width: min(640px, calc(100vw - 32px));
     box-sizing: border-box;
     padding: 10px $space-3 10px $space-5;
-    border-radius: 8px;
-    background: $admin-text;
-    color: $color-white;
+    border-radius: $admin-radius;
+    background: $admin-inverse;
+    color: $admin-on-inverse;
     box-shadow: $admin-shadow-raised;
     animation: shopAdminRise 160ms ease-out;
 }
@@ -929,7 +1018,7 @@
     border-radius: 4px;
     background: none;
     color: $admin-text;
-    font-size: 13px;
+    font-size: $admin-button-font-size;
     font-weight: 500;
     text-align: left;
     white-space: nowrap;
@@ -987,7 +1076,7 @@
     }
 
     &::backdrop {
-        background: rgba(26, 31, 54, 0.25);
+        background: $admin-scrim;
     }
 }
 
@@ -1104,8 +1193,8 @@
 
     thead th {
         color: $admin-muted;
-        font-size: 12px;
-        font-weight: 600;
+        font-size: $admin-font-size-small;
+        font-weight: 500;
     }
 
     .shopAdmin__number {
@@ -1236,7 +1325,7 @@
     box-sizing: border-box;
     padding: $space-6;
     border: 0;
-    border-radius: 8px;
+    border-radius: $admin-radius;
     background: $admin-surface;
     color: $admin-text;
     font-family: $admin-font;
@@ -1244,7 +1333,7 @@
     box-shadow: $admin-shadow-raised;
 
     &::backdrop {
-        background: rgba(26, 31, 54, 0.35);
+        background: $admin-scrim;
     }
 
     p {
@@ -1267,22 +1356,35 @@
     margin-top: $space-5;
 }
 
+// The amount received, edited in place in the drawer's Payment section.
 .shopAdmin__amountForm {
     display: flex;
     flex-direction: column;
     gap: $space-2;
+}
 
-    label {
-        font-weight: 600;
-    }
+.shopAdmin__amountField {
+    display: inline-flex;
+    align-items: center;
+    gap: $space-1;
 
     input {
-        height: 36px;
+        width: 112px;
+        height: $admin-control;
         padding: 0 10px;
         border: 1px solid $admin-border-strong;
-        border-radius: $admin-radius;
+        border-radius: $admin-radius-small;
+        background: $admin-surface;
+        color: $admin-text;
         font: inherit;
         font-variant-numeric: tabular-nums;
+        text-align: right;
+
+        &:focus-visible {
+            border-color: $admin-focus;
+            outline: none;
+            box-shadow: 0 0 0 3px $admin-accent-ring;
+        }
 
         &[aria-invalid="true"] {
             border-color: $admin-danger;
@@ -1290,9 +1392,98 @@
     }
 }
 
+.shopAdmin__amountButtons {
+    display: flex;
+    justify-content: flex-end;
+    gap: $space-2;
+}
+
 .shopAdmin__preview {
     min-height: 1.5em;
+    margin: 0;
     color: $admin-muted;
+}
+
+// ---------- Order progress ----------
+
+// Ordered → Paid → Picked up, as dots on a line. Done steps are filled, the next one is outlined, and an
+// order that was dropped or refunded ends in a red dot.
+.shopAdmin__steps {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.shopAdmin__step {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    padding-top: 18px;
+    font-size: $admin-font-size-small;
+
+    // The line to the next step.
+    &:not(:last-child)::after {
+        content: "";
+        position: absolute;
+        top: 5px;
+        left: 14px;
+        right: 4px;
+        height: 2px;
+        border-radius: 1px;
+        background: $admin-border;
+    }
+
+    &--done:not(:last-child)::after {
+        background: $admin-received;
+    }
+}
+
+.shopAdmin__stepDot {
+    position: absolute;
+    top: 0;
+    left: 0;
+    box-sizing: border-box;
+    width: 12px;
+    height: 12px;
+    border: 2px solid $admin-border-strong;
+    border-radius: 50%;
+    background: $admin-surface;
+
+    .shopAdmin__step--done & {
+        border-color: $admin-received;
+        background: $admin-received;
+    }
+
+    .shopAdmin__step--current & {
+        border-color: $admin-accent;
+        box-shadow: 0 0 0 3px $admin-accent-soft;
+    }
+
+    .shopAdmin__step--ended & {
+        border-color: $admin-danger;
+        background: $admin-danger;
+    }
+}
+
+.shopAdmin__stepLabel {
+    font-weight: 600;
+
+    .shopAdmin__step--todo & {
+        color: $admin-muted;
+        font-weight: 500;
+    }
+
+    .shopAdmin__step--ended & {
+        color: $admin-danger;
+    }
+}
+
+.shopAdmin__stepDetail {
+    color: $admin-muted;
+    font-variant-numeric: tabular-nums;
 }
 
 @keyframes shopAdminSlideIn {
@@ -1352,8 +1543,11 @@
         font-size: 18px;
     }
 
+    // No wrapping here: a wrapping column sizes each line to its content, so the filter row would grow as
+    // wide as all its tabs and get clipped instead of scrolling.
     .shopAdmin__toolbar {
         flex-direction: column;
+        flex-wrap: nowrap;
         align-items: stretch;
     }
 
@@ -1389,14 +1583,18 @@
         display: block;
     }
 
+    // Name first, as on Pickup, with the actions beside it; then amount and payment, Venmo, and items, each
+    // on its own line so nothing is squeezed.
     .shopAdmin__row {
         display: grid;
         grid-template-columns: 28px minmax(0, 1fr) auto;
         grid-template-areas:
-            "select amount actions"
+            "select customer actions"
+            "select amount amount"
             "select venmo venmo"
             "select items items";
-        gap: $space-1 $space-2;
+        align-items: center;
+        gap: 6px $space-2;
         padding: $space-3;
     }
 
@@ -1407,28 +1605,47 @@
 
     .shopAdmin__amountCell {
         grid-area: amount;
+        min-width: 0;
         white-space: normal;
+    }
+
+    .shopAdmin__amount {
+        min-width: 0;
+        text-align: left;
     }
 
     .shopAdmin__venmo {
         grid-area: venmo;
-        display: inline;
+        display: block;
+        min-width: 0;
+        color: $admin-muted;
+        font-size: $admin-font-size-small;
+        overflow-wrap: anywhere;
     }
 
-    // Customer shares the Venmo line, at its right end.
     .shopAdmin__customer {
-        grid-area: venmo;
-        justify-self: end;
+        grid-area: customer;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .shopAdmin button.shopAdmin__customerButton {
+        font-weight: 600;
     }
 
     .shopAdmin__items {
         grid-area: items;
         max-width: none;
+        font-size: $admin-font-size-small;
     }
 
     .shopAdmin__rowActions {
         grid-area: actions;
         width: auto;
+    }
+
+    .shopAdmin__date {
+        display: none;
     }
 
     .shopAdmin__rowNotice,

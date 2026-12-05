@@ -1122,6 +1122,31 @@ run("shop purchase review on a replica set", () => {
   });
 
   describe("pickup board", () => {
+    it("counts units by size across paid orders, including pickups and orders beyond the board limit", async () => {
+      const before = await listReadyForPickup(models, { limit: 1 });
+      const catalogId = testDrop();
+      const student = await buyer();
+      const save = (status, lines) => legacyPurchase({ userId: student._id, catalogId, lines, status });
+      const sku = "fulfillment-hoodie";
+      const paid = await save("paid", [line(sku, 3), line(sku, 2, "XL")]);
+      await save("paid", [line(sku, 4), line(sku, 1, "One Size"), { ...line(sku), size: null }]);
+      await save("pending", [line(sku, 9)]);
+      await save("refunded", [line(sku, 8)]);
+      await save("not_paid", [line(sku, 7)]);
+      await setPickup(models, { purchaseId: paid, pickedUp: true, expectedRevision: 0, changedBy: officerId, nowMs: Date.now() });
+
+      const board = await listReadyForPickup(models, { limit: 1 });
+      const quantities = (result) => Object.fromEntries(result.fulfillment.items.filter((item) => item.sku === sku)
+        .map(({ size, sold, left }) => [size, { sold, left }]));
+      assert.deepEqual(quantities(board), {
+        M: { sold: 7, left: 4 }, XL: { sold: 2, left: 0 }, "One Size": { sold: 1, left: 1 }, null: { sold: 1, left: 1 },
+      });
+      assert.equal(board.fulfillment.unconfirmedOrders - before.fulfillment.unconfirmedOrders, 1);
+
+      await setPickup(models, { purchaseId: paid, pickedUp: false, expectedRevision: 1, changedBy: officerId, nowMs: Date.now() });
+      assert.deepEqual(quantities(await listReadyForPickup(models, { limit: 1 })).M, { sold: 7, left: 7 });
+    });
+
     it("lists paid orders not yet picked up, oldest first, with the buyer's names, and counts the board", async () => {
       const before = await listReadyForPickup(models, { limit: 1000 });
       const catalogId = testDrop();

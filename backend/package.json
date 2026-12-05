@@ -10,6 +10,7 @@
     "docker": "bash ../scripts/start-mongodb.sh",
     "seed:shop": "node scripts/seed-shop-orders.mjs",
     "seed:roles": "node scripts/seed-roles.mjs",
+    "seed:insights": "node scripts/seed-shop-insights.mjs",
     "test": "node --test test/*.test.js"
   },
   "dependencies": {

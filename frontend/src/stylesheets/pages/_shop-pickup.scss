@@ -16,6 +16,98 @@
     display: flex;
 }
 
+.shopPickup__summary {
+    display: grid;
+    gap: $space-3;
+    margin-block: $space-3 $space-5;
+
+    h2,
+    p {
+        margin: 0;
+    }
+}
+
+.shopPickup__summaryHeading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-2 $space-4;
+}
+
+.shopPickup__summaryHeading a,
+.shopPickup__detailLink {
+    color: $admin-accent;
+    font-weight: 600;
+}
+
+.shopPickup__summaryHeading a.shopPickup__unconfirmed {
+    color: $admin-due;
+}
+
+.shopPickup__tally {
+    display: grid;
+    gap: $space-2;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: $space-2 $space-4;
+        padding-block-start: $space-2;
+        border-block-start: 1px solid $admin-border;
+    }
+
+    strong {
+        min-inline-size: 9rem;
+        overflow-wrap: anywhere;
+    }
+
+    dl {
+        display: flex;
+        flex-wrap: wrap;
+        gap: $space-1 $space-2;
+        margin: 0;
+    }
+
+    dl > div {
+        display: flex;
+        gap: $space-2;
+        padding: $space-1 $space-2;
+        border-radius: $admin-radius;
+        background: $admin-hover;
+    }
+
+    dt {
+        color: $admin-muted;
+    }
+
+    dd {
+        margin: 0;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+.shopPickup__sold {
+    summary {
+        cursor: pointer;
+        color: $admin-accent;
+        font-weight: 600;
+    }
+
+    p {
+        margin-block: $space-2;
+    }
+}
+
+.shopPickup__stale {
+    color: $admin-due;
+}
+
 .shopPickup__searchField {
     flex: 1;
     display: flex;
@@ -30,8 +122,8 @@
     font-size: 18px;
 
     &:focus-within {
-        border-color: $admin-accent;
-        box-shadow: 0 0 0 3px rgba($admin-accent, 0.2);
+        border-color: $admin-focus;
+        box-shadow: 0 0 0 3px $admin-accent-ring;
     }
 
     input {
@@ -87,6 +179,10 @@
     font-weight: 700;
 }
 
+.shopPickup__detailLink {
+    font-size: 15px;
+}
+
 .shopPickup__venmo,
 .shopPickup__reference {
     color: $admin-muted;
@@ -133,40 +229,11 @@
     color: $admin-received;
 }
 
-// Closes the confirmation. Its own class keeps the shared button look off it; the tap target stays 44px square.
-.shopAdmin button.shopPickup__dismiss {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 44px;
-    min-height: 44px;
-    border: 0;
-    background: none;
-    color: $admin-muted;
-    font-size: 16px;
-    cursor: pointer;
-}
-
-// Undo sits at the sort switch's size, not the small shared button size, so the page keeps one button scale.
-.shopAdmin button.shopPickup__undo {
-    min-height: 40px;
-    padding: 0 $space-4;
-    font-size: 15px;
-}
-
 .shopPickup__resultActions {
     display: flex;
     align-items: center;
     gap: $space-1;
     margin-left: auto;
-}
-
-// Beats the shared button rules (.shopAdmin button.shopAdmin__button), so the handoff button is the page's largest
-// control without outweighing the name beside it.
-.shopAdmin button.shopPickup__pickButton {
-    min-height: 48px;
-    padding: 10px 22px;
-    font-size: 16px;
 }
 
 // Phone: the card is one column, so the name and items get the full width, and the button spans the card below them.
@@ -190,9 +257,10 @@
 }
 
 // Search and the progress line stay at the top while the list scrolls.
+// Sticks just under the admin bar, which is sticky too, so neither covers the other.
 .shopPickup__stickyTop {
     position: sticky;
-    top: 0;
+    top: var(--admin-bar-offset);
     z-index: 2;
     display: flex;
     flex-direction: column;
@@ -217,34 +285,6 @@
     font-variant-numeric: tabular-nums;
 }
 
-.shopPickup__sort {
-    display: inline-flex;
-    border: 1px solid $admin-border-strong;
-    border-radius: $admin-radius;
-    overflow: hidden;
-}
-
-.shopPickup__sortButton {
-    min-height: 40px;
-    padding: 0 14px;
-    border: 0;
-    background: $admin-surface;
-    color: $admin-muted;
-    font: inherit;
-    font-size: 15px;
-    cursor: pointer;
-
-    & + & {
-        border-left: 1px solid $admin-border-strong;
-    }
-
-    &--current {
-        background: $admin-accent-soft;
-        color: $admin-accent;
-        font-weight: 700;
-    }
-}
-
 // The list and the A to Z rail sit side by side; the rail is a column of letter buttons.
 .shopPickup__boardWrap {
     display: flex;
@@ -258,7 +298,7 @@
 }
 
 .shopPickup__group {
-    scroll-margin-top: 170px;
+    scroll-margin-top: calc(var(--admin-bar-offset) + 114px);
     margin-bottom: 18px;
 }
 
@@ -272,7 +312,7 @@
 
 .shopPickup__rail {
     position: sticky;
-    top: 170px;
+    top: calc(var(--admin-bar-offset) + 114px);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -306,10 +346,44 @@
 
 @include media("<tablet") {
     .shopPickup__group {
-        scroll-margin-top: 150px;
+        scroll-margin-top: calc(var(--admin-bar-offset) + 94px);
     }
 
     .shopPickup__rail {
-        top: 150px;
+        top: calc(var(--admin-bar-offset) + 94px);
+    }
+
+    // On a phone the confirmation floats just under the admin bar, over the list, so it is seen wherever the
+    // officer has scrolled. Slightly see-through, so the card it covers still shows.
+    .shopPickup__stickyTop .shopAdmin__result {
+        position: fixed;
+        top: calc(var(--admin-bar-offset) + #{$space-2});
+        right: $admin-gutter-phone;
+        left: $admin-gutter-phone;
+        z-index: 6;
+        isolation: isolate;
+        background: transparent;
+        box-shadow: $admin-shadow-raised;
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+
+        // The tint sits on its own layer at partial opacity, so the text stays fully opaque.
+        &::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: -1;
+            border-radius: inherit;
+            background: $admin-surface;
+            opacity: 0.9;
+        }
+    }
+
+    .shopPickup__stickyTop .shopAdmin__result--success::before {
+        background: $admin-success-soft;
+    }
+
+    .shopPickup__stickyTop .shopAdmin__result--warning::before {
+        background: $admin-danger-soft;
     }
 }

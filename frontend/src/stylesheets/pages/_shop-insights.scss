@@ -1,0 +1,687 @@
+// Officer Insights page (ShopInsights.jsx): totals, the orders-per-day chart with post marks, post cards,
+// and checkout answers. It shares the admin frame, buttons, panels, stat cards, and dialog from
+// pages/_shop-orders.scss.
+@use "../abstracts/admin" as *;
+@use "../abstracts" as *;
+
+.shopInsights__controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $space-3;
+}
+
+.shopInsights__overview {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+
+    @include media("<tablet") {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.shopInsights__section {
+    display: flex;
+    flex-direction: column;
+    gap: $space-3;
+    padding: $space-5;
+    background: $admin-surface;
+    border: 1px solid $admin-border;
+    border-radius: $admin-radius;
+    box-shadow: $admin-shadow;
+
+    h2 {
+        font-size: $admin-font-size-heading;
+    }
+}
+
+.shopInsights__sectionHead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-3;
+}
+
+// ---------- Chart ----------
+
+$chart-height: 260px;
+$chart-axis-width: 48px;
+
+.shopInsights__chart {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: $space-2;
+    font-size: $admin-font-size-small;
+}
+
+.shopInsights__plotArea {
+    display: grid;
+    grid-template-columns: $chart-axis-width minmax(0, 1fr);
+    // Room above the plot for post numbers.
+    padding-top: 28px;
+}
+
+.shopInsights__yAxis {
+    position: relative;
+    height: $chart-height;
+
+    span {
+        position: absolute;
+        right: $space-2;
+        transform: translateY(50%);
+        color: $admin-muted;
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+}
+
+.shopInsights__plot {
+    position: relative;
+    height: $chart-height;
+    border-bottom: 1px solid $admin-border-strong;
+    border-left: 1px solid $admin-border-strong;
+    touch-action: pan-y;
+
+    &:focus-visible {
+        @include admin-focus;
+    }
+}
+
+.shopInsights__gridY,
+.shopInsights__gridX {
+    position: absolute;
+    pointer-events: none;
+}
+
+.shopInsights__gridY {
+    left: 0;
+    right: 0;
+    border-top: 1px solid $admin-border;
+}
+
+.shopInsights__gridX {
+    top: 0;
+    bottom: 0;
+    border-left: 1px dotted $admin-border;
+}
+
+.shopInsights__columns {
+    position: absolute;
+    inset: 0;
+    display: flex;
+}
+
+.shopInsights__column {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+
+    &--active {
+        background: $admin-hover;
+    }
+}
+
+// The bar takes the middle of its day, leaving an even gap on both sides.
+.shopInsights__bar {
+    width: 64%;
+    max-width: 28px;
+    min-height: 2px;
+    border-radius: 3px 3px 0 0;
+    background: $admin-accent;
+    opacity: 0.8;
+
+    &--empty {
+        min-height: 0;
+    }
+}
+
+.shopInsights__column--selected {
+    background: $admin-accent-soft;
+    box-shadow: inset 0 -2px 0 $admin-accent;
+}
+
+.shopInsights__plot {
+    cursor: pointer;
+}
+
+.shopInsights__column--active .shopInsights__bar {
+    opacity: 1;
+}
+
+.shopInsights__plot--static {
+    cursor: default;
+}
+
+// Only the busiest bar carries its number; the tooltip and table give the rest.
+.shopInsights__barValue {
+    position: absolute;
+    left: 50%;
+    margin-bottom: 4px;
+    transform: translateX(-50%);
+    color: $admin-text;
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+}
+
+.shopInsights__postLine {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    border-left: 1px dashed $admin-focus;
+    pointer-events: none;
+}
+
+.shopInsights__markers {
+    position: absolute;
+    bottom: calc(100% + 4px);
+    left: 50%;
+    display: flex;
+    gap: 2px;
+    transform: translateX(-50%);
+}
+
+.shopInsights__marker {
+    display: inline-grid;
+    place-items: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: $admin-inverse;
+    color: $admin-on-inverse;
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+
+    &--large {
+        min-width: 26px;
+        height: 26px;
+        font-size: $admin-font-size-small;
+    }
+}
+
+.shopInsights__tooltipSlot {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+// Hovering follows the pointer across many days, so the tooltip moves without animation.
+.shopInsights__tooltip {
+    position: absolute;
+    top: $space-2;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-width: 240px;
+    padding: $space-2 $space-3;
+    border: 1px solid $admin-border;
+    border-radius: $admin-radius-small;
+    background: $admin-surface;
+    box-shadow: $admin-shadow-raised;
+    color: $admin-text;
+    font-size: 12px;
+    white-space: nowrap;
+    transform: translateX(-50%);
+
+    &--start {
+        transform: translateX(-12px);
+    }
+
+    &--end {
+        transform: translateX(calc(-100% + 12px));
+    }
+}
+
+.shopInsights__tooltipMuted {
+    color: $admin-muted;
+    white-space: normal;
+}
+
+.shopInsights__tooltipHint {
+    margin-top: 2px;
+    color: $admin-muted;
+    font-size: 11px;
+}
+
+.shopInsights__dayDetails {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: $space-2;
+    margin-top: $space-2;
+    padding: $space-4;
+    border: 1px solid $admin-border;
+    border-radius: $admin-radius;
+    background: $admin-accent-tint;
+    font-size: $admin-font-size-body;
+
+    h3 {
+        font-size: $admin-font-size-body;
+        font-weight: 700;
+
+        &:focus-visible {
+            @include admin-focus;
+        }
+    }
+}
+
+.shopInsights__dayDetailsHead {
+    display: flex;
+    align-self: stretch;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: $space-3;
+}
+
+.shopInsights__dayPost {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+}
+
+.shopInsights__sold {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: $space-2;
+
+    li {
+        padding: 2px $space-2;
+        border: 1px solid $admin-border;
+        border-radius: 999px;
+        background: $admin-surface;
+        font-size: $admin-font-size-small;
+    }
+}
+
+.shopInsights__orders {
+    align-self: stretch;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid $admin-border;
+
+    li {
+        display: grid;
+        grid-template-columns: 72px minmax(0, 1fr) auto;
+        gap: $space-3;
+        padding: $space-2 0;
+        border-bottom: 1px solid $admin-border;
+        font-size: $admin-font-size-small;
+
+        @include media("<tablet") {
+            grid-template-columns: 64px minmax(0, 1fr);
+
+            > :last-child {
+                grid-column: 2;
+            }
+        }
+    }
+}
+
+.shopInsights__orderTime {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+}
+
+.shopInsights__xAxis {
+    position: relative;
+    height: 1.4em;
+    margin-left: $chart-axis-width;
+
+    span {
+        position: absolute;
+        top: 0;
+        transform: translateX(-50%);
+        color: $admin-muted;
+        font-size: 11px;
+        white-space: nowrap;
+    }
+}
+
+// ---------- Posts ----------
+
+.shopInsights__form,
+.shopInsights__saved {
+    display: flex;
+    flex-direction: column;
+    gap: $space-3;
+    padding: $space-4;
+    border: 1px solid $admin-border;
+    border-radius: $admin-radius;
+    background: $admin-accent-tint;
+}
+
+.shopInsights__saved {
+    border-color: $admin-success-border;
+    background: $admin-success-soft;
+    color: $admin-success-text;
+}
+
+.shopInsights__fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: $space-3;
+
+    @include media("<tablet") {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.shopInsights__field {
+    display: flex;
+    flex-direction: column;
+    gap: $space-1;
+    font-size: $admin-font-size-small;
+    font-weight: 600;
+
+    input,
+    select {
+        height: $admin-control;
+        padding: 0 $space-3;
+        border: 1px solid $admin-border-strong;
+        border-radius: $admin-radius-small;
+        background: $admin-surface;
+        color: $admin-text;
+        font: inherit;
+        font-weight: 400;
+
+        &:focus-visible {
+            border-color: $admin-focus;
+            outline: none;
+            box-shadow: 0 0 0 3px $admin-accent-ring;
+        }
+    }
+}
+
+.shopInsights__error {
+    color: $admin-danger;
+    font-size: $admin-font-size-small;
+}
+
+.shopInsights__formButtons {
+    display: flex;
+    justify-content: flex-end;
+    gap: $space-2;
+}
+
+.shopInsights__posts {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: $space-3;
+}
+
+.shopInsights__post {
+    display: flex;
+    flex-direction: column;
+    gap: $space-3;
+    padding: $space-4;
+    border: 1px solid $admin-border;
+    border-radius: $admin-radius;
+}
+
+.shopInsights__postHead {
+    display: flex;
+    align-items: flex-start;
+    gap: $space-3;
+}
+
+.shopInsights__postTitle {
+    flex: 1;
+    min-width: 0;
+
+    h3 {
+        font-size: $admin-font-size-body;
+        font-weight: 600;
+    }
+
+    p {
+        font-size: $admin-font-size-small;
+    }
+}
+
+.shopInsights__compare {
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: $space-3;
+
+    div {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    dt {
+        color: $admin-muted;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    dd {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+.shopInsights__lift {
+    font-weight: 600;
+}
+
+.shopInsights__overlap {
+    color: $admin-muted;
+    font-size: $admin-font-size-small;
+}
+
+// Before and after for every post on one shared scale.
+$dumbbell-dot: 10px;
+
+.shopInsights__dumbbellChart {
+    display: flex;
+    flex-direction: column;
+    gap: $space-3;
+    margin: 0;
+    padding: $space-4;
+    border: 1px solid $admin-border;
+    border-radius: $admin-radius;
+    font-size: $admin-font-size-small;
+}
+
+.shopInsights__dumbbellLegend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $space-4;
+    color: $admin-muted;
+
+    > span {
+        display: inline-flex;
+        align-items: center;
+        gap: $space-2;
+    }
+
+    .shopInsights__dumbbellDot {
+        position: static;
+        transform: none;
+    }
+}
+
+.shopInsights__dumbbells {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: $space-3;
+}
+
+.shopInsights__dumbbell {
+    display: grid;
+    grid-template-columns: auto minmax(100px, 200px) minmax(0, 1fr) 9ch;
+    align-items: center;
+    gap: $space-3;
+
+    @include media("<tablet") {
+        grid-template-columns: auto minmax(0, 1fr) 9ch;
+
+        .shopInsights__dumbbellTrack {
+            grid-column: 1 / -1;
+            grid-row: 2;
+        }
+    }
+}
+
+.shopInsights__dumbbellTitle {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.shopInsights__dumbbellTrack {
+    position: relative;
+    height: $dumbbell-dot + 4px;
+    margin: 0 calc($dumbbell-dot / 2);
+    border-bottom: 1px solid $admin-border;
+}
+
+.shopInsights__dumbbellLine {
+    position: absolute;
+    top: 50%;
+    height: 2px;
+    background: $admin-accent;
+    opacity: 0.5;
+    transform: translateY(-50%);
+}
+
+.shopInsights__dumbbellDot {
+    position: absolute;
+    top: 50%;
+    display: inline-block;
+    width: $dumbbell-dot;
+    height: $dumbbell-dot;
+    border-radius: 999px;
+    transform: translate(-50%, -50%);
+
+    &--before {
+        border: 2px solid $admin-accent;
+        background: $admin-surface;
+    }
+
+    &--after {
+        background: $admin-accent;
+        box-shadow: 0 0 0 2px $admin-surface;
+    }
+}
+
+.shopInsights__dumbbellValues {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.shopInsights__link {
+    display: flex;
+    flex-direction: column;
+    gap: $space-1;
+}
+
+.shopInsights__linkLabel {
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.shopInsights__linkRow {
+    display: flex;
+    gap: $space-2;
+    align-items: center;
+}
+
+.shopInsights__linkInput {
+    flex: 1;
+    min-width: 0;
+    height: $admin-control-small;
+    padding: 0 $space-2;
+    border: 1px solid $admin-border;
+    border-radius: $admin-radius-small;
+    background: $admin-surface;
+    color: $admin-text;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+
+    &:focus-visible {
+        @include admin-focus;
+    }
+}
+
+.shopInsights__empty {
+    padding: $space-5;
+    border: 1px dashed $admin-border-strong;
+    border-radius: $admin-radius;
+    color: $admin-muted;
+    text-align: center;
+}
+
+// ---------- Checkout answers ----------
+
+.shopInsights__heard {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: $space-2;
+    font-size: $admin-font-size-small;
+
+    li {
+        display: grid;
+        grid-template-columns: minmax(120px, 180px) minmax(0, 1fr) 3ch;
+        align-items: center;
+        gap: $space-3;
+    }
+}
+
+.shopInsights__heardTrack {
+    height: 10px;
+    border-radius: 999px;
+    background: $admin-hover;
+    overflow: hidden;
+
+    span {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: $admin-accent;
+    }
+}
+
+.shopInsights__heardRow--muted {
+    color: $admin-muted;
+
+    .shopInsights__heardTrack span {
+        background: $admin-border-strong;
+    }
+}
+
+.shopInsights__heardCount {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.shopInsights__footnote {
+    font-size: $admin-font-size-small;
+}

@@ -1,7 +1,7 @@
 @use "../abstracts" as *;
 @use "../base/misc";
 
-// Venmo checkout (ShopCheckout.jsx). A neutral ink-on-paper palette (abstracts/mixins
+// Venmo checkout and order confirmation (ShopCheckout.jsx). A neutral ink-on-paper palette (abstracts/mixins
 // shop-neutral) shared with the pickup card, so checkout reads like a store receipt rather than the site's brand.
 
 %shopCheckoutFrame {
@@ -75,7 +75,8 @@
     text-transform: uppercase;
 }
 
-.shopCheckout {
+.shopCheckout,
+.shopConfirm {
     @extend %shopCheckoutFrame;
 }
 
@@ -539,7 +540,8 @@
         opacity: 0.45;
     }
 
-    &--primary {
+    &--primary,
+    .shopConfirm__actions & {
         flex: 1 1 auto;
         border-color: var(--shop-ink);
         background: var(--shop-ink);
@@ -568,8 +570,253 @@
     }
 }
 
-// Reduced motion drops the press movement.
+// Order confirmation: a single column receipt with the status, next steps, pickup, and summary.
+.shopConfirm {
+    max-width: 640px;
+
+    &__header {
+        margin-bottom: $space-8;
+
+        h1 {
+            @include shop-display(clamp(2.75rem, 2rem + 3.5vw, 4.25rem));
+            margin-bottom: $space-4;
+
+            &:focus {
+                outline: none;
+            }
+        }
+    }
+
+    &__kicker {
+        @include shop-kicker;
+    }
+
+    &__lede {
+        max-width: 46ch;
+        color: var(--shop-muted);
+        font-size: 1.0625rem;
+    }
+
+    // The check draws itself once, the one celebratory moment in the flow.
+    &__check {
+        display: block;
+        width: 52px;
+        height: 52px;
+        margin-bottom: $space-6;
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    &__checkRing {
+        fill: var(--shop-success-tint);
+        stroke: var(--shop-success);
+        stroke-width: 2;
+        stroke-dasharray: 151;
+        stroke-dashoffset: 151;
+        animation: shop-confirm-draw 500ms var(--ease-out) forwards;
+    }
+
+    &__checkMark {
+        stroke: var(--shop-success);
+        stroke-width: 3.5;
+        stroke-dasharray: 32;
+        stroke-dashoffset: 32;
+        animation: shop-confirm-draw 280ms var(--ease-out) 320ms forwards;
+    }
+
+    &__progress {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        margin: 0 0 $space-8;
+        padding: 0;
+        list-style: none;
+        counter-reset: none;
+    }
+
+    &__step {
+        position: relative;
+        display: grid;
+        gap: $space-2;
+        color: var(--shop-muted);
+        font-size: 0.8125rem;
+        font-weight: 500;
+
+        // The rail between dots.
+        &:not(:last-child)::after {
+            position: absolute;
+            top: 5px;
+            right: 0;
+            left: 16px;
+            height: 2px;
+            border-radius: 2px;
+            background: var(--shop-line-strong);
+            content: "";
+        }
+
+        &[data-state="done"] {
+            color: var(--shop-ink);
+
+            &::after {
+                background: var(--shop-success);
+            }
+        }
+
+        &[data-state="current"] {
+            color: var(--shop-ink);
+        }
+    }
+
+    &__stepDot {
+        position: relative;
+        z-index: 1;
+        width: 12px;
+        height: 12px;
+        border: 2px solid var(--shop-line-strong);
+        border-radius: 999px;
+        background: var(--shop-surface);
+
+        .shopConfirm__step[data-state="done"] & {
+            border-color: var(--shop-success);
+            background: var(--shop-success);
+        }
+
+        .shopConfirm__step[data-state="current"] & {
+            border-color: var(--shop-ink);
+        }
+    }
+
+    &__grid {
+        display: grid;
+        gap: $space-4;
+
+        // Content settles in once after the check, one container at a time.
+        > * {
+            animation: shop-confirm-rise 360ms var(--ease-out) both;
+        }
+
+        > :nth-child(1) {
+            animation-delay: 180ms;
+        }
+
+        > :nth-child(2) {
+            animation-delay: 240ms;
+        }
+
+        > :nth-child(3) {
+            animation-delay: 290ms;
+        }
+    }
+
+    &__card {
+        padding: $space-6;
+        border: 1px solid var(--shop-line);
+        border-radius: 14px;
+        background: var(--shop-surface);
+
+        h2 {
+            margin: 0 0 $space-4;
+            font-size: 1.0625rem;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+        }
+
+        @include media("<tablet") {
+            padding: $space-5;
+        }
+    }
+
+    &__next {
+        display: grid;
+        gap: $space-4;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        counter-reset: shop-next;
+
+        li {
+            display: grid;
+            grid-template-columns: 24px minmax(0, 1fr);
+            gap: 2px $space-3;
+            counter-increment: shop-next;
+
+            &::before {
+                display: grid;
+                grid-row: span 2;
+                place-items: center;
+                width: 24px;
+                height: 24px;
+                border-radius: 999px;
+                background: var(--shop-paper);
+                font-size: 0.75rem;
+                font-weight: 700;
+                content: counter(shop-next);
+            }
+
+            > strong {
+                font-size: 0.9375rem;
+            }
+
+            > span {
+                color: var(--shop-muted);
+                font-size: 0.9375rem;
+                line-height: 1.45;
+
+                strong {
+                    color: var(--shop-ink);
+                }
+            }
+        }
+    }
+
+    &__actions {
+        display: grid;
+        gap: $space-3;
+        justify-items: start;
+        margin-top: $space-8;
+
+        p {
+            color: var(--shop-muted);
+            font-size: 0.875rem;
+        }
+
+        .shopCheckout__button {
+            flex: none;
+        }
+    }
+}
+
+@keyframes shop-confirm-draw {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+@keyframes shop-confirm-rise {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
+
+@keyframes shop-confirm-fade {
+    from {
+        opacity: 0;
+    }
+}
+
+// Reduced motion keeps the fades that explain what changed and drops the movement and drawing.
 @media (prefers-reduced-motion: reduce) {
+    .shopConfirm__checkRing,
+    .shopConfirm__checkMark {
+        stroke-dashoffset: 0;
+        animation: none;
+    }
+
+    .shopConfirm__grid > * {
+        animation-name: shop-confirm-fade;
+    }
+
     .shopCheckout__button:active:not(:disabled),
     .shopCheckout__button--primary:active:not(:disabled) {
         transform: none;

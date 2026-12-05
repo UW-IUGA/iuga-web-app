@@ -1,7 +1,8 @@
 /*
 Purpose: Venmo checkout page for one held cart. Shows the IUGA Venmo handle, each line, the exact total,
          a countdown, and the pickup schedule officers set. The student enters a Venmo username, then confirms
-         or cancels.
+         or cancels. A confirmed order shows a confirmation with its status, next steps, and pickup details,
+         and this page shows it again when the student comes back to the same link.
 Authentication/Authorization Requirements: Logged in. The hold must belong to the signed-in student.
 Expected Request Information: URL parameter holdId. Calls GET, PATCH, and DELETE /api/v1/shop/holds/:holdId
   and POST /api/v1/shop/holds/:holdId/confirm, which also carries the tracked link the student arrived by
@@ -10,7 +11,7 @@ Expected Response Information: Hold details, the pending purchase, or a clear no
   missing, closed, or failed holds.
 */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuthContext } from "../context/AuthContext";
 import { useShopCart } from "../context/ShopCartContext";
@@ -132,6 +133,11 @@ function usePickupSchedule() {
     return pickup;
 }
 
+// Officers see orders by the last four characters of their id, so the buyer sees the same reference.
+function orderReference(id) {
+    return `…${String(id).slice(-4)}`;
+}
+
 function OrderLines({ lines, onRemove, disabled }) {
     return (
         <ul className="shopCheckout__lines">
@@ -154,6 +160,96 @@ function OrderLines({ lines, onRemove, disabled }) {
                 </li>
             ))}
         </ul>
+    );
+}
+
+const PROGRESS_STEPS = ["Order received", "Payment checked", "Picked up"];
+
+/**
+ * @behavior The page a student sees once their order goes through, and again when they reopen the link.
+ *           Payment is checked by hand, so it says the order is received, not paid.
+ */
+function OrderConfirmation({ hold, purchase, pickup }) {
+    const headingRef = useRef(null);
+    useEffect(() => {
+        window.scrollTo({ top: 0 });
+        headingRef.current?.focus();
+    }, []);
+    const totalCents = purchase?.totalCents ?? hold.totalCents;
+
+    return (
+        <main className="shopConfirm baseContainer">
+            <header className="shopConfirm__header">
+                <svg className="shopConfirm__check" viewBox="0 0 52 52" aria-hidden="true">
+                    <circle className="shopConfirm__checkRing" cx="26" cy="26" r="24" />
+                    <path className="shopConfirm__checkMark" d="M15 27l7.5 7.5L37 19" />
+                </svg>
+                <p className="shopConfirm__kicker">{purchase ? `Order ${orderReference(purchase.id)}` : "Your order"}</p>
+                <h1 ref={headingRef} tabIndex={-1}>Order received</h1>
+                <p className="shopConfirm__lede">
+                    {purchase
+                        ? "Thanks for supporting IUGA. Your order went through and your items are set aside for you."
+                        : "This order is confirmed. Its payment is pending review."}
+                </p>
+            </header>
+
+            <ol className="shopConfirm__progress" aria-label="Order status">
+                {PROGRESS_STEPS.map((step, index) => {
+                    const state = index === 0 ? "done" : index === 1 ? "current" : "upcoming";
+                    return (
+                        <li key={step} className="shopConfirm__step" data-state={state}>
+                            <span className="shopConfirm__stepDot" aria-hidden="true" />
+                            <span>{step}</span>
+                            <span className="sr-only">
+                                {state === "done" ? " (done)" : state === "current" ? " (next)" : ""}
+                            </span>
+                        </li>
+                    );
+                })}
+            </ol>
+
+            <div className="shopConfirm__grid">
+                <section className="shopConfirm__card" aria-labelledby="shopConfirmNextTitle">
+                    <h2 id="shopConfirmNextTitle">What happens next</h2>
+                    <ol className="shopConfirm__next">
+                        <li>
+                            <strong>Send your payment</strong>
+                            <span>
+                                If you haven’t sent <strong>{formatCents(totalCents)}</strong> to{" "}
+                                <strong>@{VENMO_HANDLE}</strong> on Venmo yet, send it now.
+                            </span>
+                        </li>
+                        <li>
+                            <strong>We check it</strong>
+                            <span>
+                                An IUGA officer matches your payment
+                                {purchase ? <> to <strong>@{purchase.venmoUsername}</strong></> : null}.
+                            </span>
+                        </li>
+                        <li>
+                            <strong>Pick up your order</strong>
+                            <span>Come by during pickup hours with your Husky Card.</span>
+                        </li>
+                    </ol>
+                </section>
+
+                {pickup && <ShopPickupDetails pickup={pickup} title="Pickup" />}
+
+                <section className="shopConfirm__card" aria-labelledby="shopConfirmSummaryTitle">
+                    <h2 id="shopConfirmSummaryTitle">Order summary</h2>
+                    <OrderLines lines={hold.lines} />
+                    <p className="shopCheckout__total">
+                        <span>Total</span>
+                        <strong>{formatCents(totalCents)}</strong>
+                    </p>
+                </section>
+            </div>
+
+            <div className="shopConfirm__actions">
+                <Link className="shopCheckout__button" to="/shop">Back to the shop</Link>
+                <p>Screenshot this page or keep its link to find your order again.</p>
+            </div>
+        </main>
     );
 }
 
@@ -382,24 +478,8 @@ export default function ShopCheckoutPage() {
         );
     }
 
-    if (purchase) {
-        return (
-            <main className="shopCheckout baseContainer">
-                <header className="shopCheckout__header">
-                    <h1>Your purchase is submitted</h1>
-                </header>
-                <section className="shopCheckout__notice" aria-labelledby="shopCheckoutSubmittedTitle">
-                    <h2 id="shopCheckoutSubmittedTitle">Thanks for your order!</h2>
-                    <p>We’ll contact you when it’s ready for pickup.</p>
-                    <p>
-                        If you haven’t sent{" "}
-                        <strong>{formatCents(purchase.totalCents)}</strong> to <strong>@{VENMO_HANDLE}</strong> yet,
-                        send it now.
-                    </p>
-                    <Link className="shopCheckout__button" to="/shop">Back to the shop</Link>
-                </section>
-            </main>
-        );
+    if (purchase || hold.status === "confirmed") {
+        return <OrderConfirmation hold={hold} purchase={purchase} pickup={pickup} />;
     }
 
     const secondsLeft = formatCountdown(remainingMs);
@@ -439,11 +519,6 @@ export default function ShopCheckoutPage() {
                             triggerLabel="Email IUGA"
                         />
                     </div>
-                </section>
-            )}
-            {hold.status === "confirmed" && (
-                <section className="shopCheckout__notice">
-                    <p>This checkout is confirmed. Your purchase is pending review.</p>
                 </section>
             )}
             {isCancelled && (

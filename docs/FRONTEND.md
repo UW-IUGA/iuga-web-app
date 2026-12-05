@@ -326,6 +326,14 @@ In production, the frontend fetches from same-origin API routes:
 
 MSAL returns to the origin serving the frontend. `VITE_API_URL` is the backend address for development readiness checks, not the sign-in callback address.
 
+## Site analytics
+
+GA4 is off by default. Before setting `VITE_ENABLE_ANALYTICS=true` in the production frontend build, turn off **Enhanced measurement** in the `iuga.info` web data stream (`G-R1KY8FTRQE`). The app loads the tag only after a visitor opts in from the settings below the footer. Visitors can withdraw consent from the same control.
+
+The app sends explicit public page views without query strings or fragments, plus product card views and checkout starts on `/shop`. Checkout starts count clicks, not completed holds or sales. GA4's engagement reporting estimates active time; the app does not send a separate timer. Sign-in data, Student Voice, checkout pages, and admin pages are out of scope.
+
+Before enabling production tracking, verify in browser network tools and GA4 DebugView that no requests fire before consent or after withdrawal, excluded routes send no events, and one public route change sends one view. Inspect the real request payloads as well as the report.
+
 ---
 
 ## Authentication

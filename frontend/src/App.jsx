@@ -17,6 +17,7 @@ import { ToastContainer, Bounce } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import ScrollToTop from "./components/ScrollToTop";
+import AnalyticsSettings from "./components/AnalyticsSettings";
 import Navbar from "./layouts/Navbar";
 import { ShopCartProvider } from "./context/ShopCartContext";
 import ShopMaintenanceBanner from "./components/ShopMaintenanceBanner";
@@ -127,6 +128,7 @@ function App() {
         </Routes>
       </ShopCartProvider>
       {showSiteChrome && <Footer />}
+      <AnalyticsSettings showSettings={showSiteChrome} />
     </div>
   );
 }

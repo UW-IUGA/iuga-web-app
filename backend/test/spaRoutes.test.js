@@ -66,6 +66,14 @@ describe("createSpaRouter", () => {
     assert.match(await response.text(), /app shell/);
   });
 
+  it("serves the same shell for known and unknown admin paths", async () => {
+    const known = await fetch(`${baseUrl}/admin/shop/orders`);
+    const unknown = await fetch(`${baseUrl}/admin/unknown`);
+
+    assert.equal(unknown.status, known.status);
+    assert.equal(await unknown.text(), await known.text());
+  });
+
   it("no longer serves the app shell at the old officer paths under /shop", async () => {
     const orders = await fetch(`${baseUrl}/shop/orders`);
     const pickup = await fetch(`${baseUrl}/shop/pickup`);

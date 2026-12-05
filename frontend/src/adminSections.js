@@ -6,7 +6,7 @@
  * Expected Request Information: A pathname, or a can(permission) check from the auth context.
  * Expected Response Information: The admin paths, the admin home path, and the sections an officer may see.
  *
- * The server keeps its own list of these paths for direct page loads (backend/http/spaRoutes.js). Keep the two in step.
+ * The server gives the same SPA shell to all paths under /admin; React owns the officer page list.
  */
 
 export const ADMIN_ROOT_PATH = "/admin";
@@ -31,13 +31,9 @@ export const ADMIN_SECTIONS = [
   },
 ];
 
-// Where /admin sends visitors who cannot use any admin section; that page then explains they lack permission.
-export const ADMIN_HOME_PATH = ADMIN_SECTIONS[0].items[0].path;
-
 export function isAdminPath(pathname) {
-  return (
-    pathname === ADMIN_ROOT_PATH || pathname.startsWith(`${ADMIN_ROOT_PATH}/`)
-  );
+  const path = pathname.toLowerCase();
+  return path === ADMIN_ROOT_PATH || path.startsWith(`${ADMIN_ROOT_PATH}/`);
 }
 
 export function visibleAdminSections(can) {

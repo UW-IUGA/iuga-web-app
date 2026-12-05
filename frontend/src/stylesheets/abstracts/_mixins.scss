@@ -160,3 +160,36 @@
         }
     }
 }
+
+// Neutral shop palette shared by the pickup card and the checkout. Warm paper and ink, like IUGA's pickup posters.
+@mixin shop-neutral {
+    --shop-paper: #efeeea;
+    --shop-surface: #fff;
+    --shop-ink: #161616;
+    --shop-muted: #6b6a66;
+    --shop-line: rgb(22 22 22 / 10%);
+    --shop-line-strong: rgb(22 22 22 / 18%);
+    --shop-success: #1f7a4d;
+    --shop-success-tint: #e6f2eb;
+    --shop-danger: #b42318;
+    --shop-danger-line: rgb(180 35 24 / 40%);
+    --shop-focus-ring: rgb(22 22 22 / 14%);
+    --shop-ink-hover: #333332;
+    --shop-display: "Helvetica Neue", helvetica, arial, #{$font-family-base};
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+    :where([data-theme="dark"]) & {
+        --shop-paper: #1b1b1a;
+        --shop-surface: #232322;
+        --shop-ink: #f2f1ee;
+        --shop-muted: #a3a29e;
+        --shop-line: rgb(242 241 238 / 10%);
+        --shop-line-strong: rgb(242 241 238 / 20%);
+        --shop-success: #5fcf95;
+        --shop-success-tint: rgb(95 207 149 / 12%);
+        --shop-danger: #ff8a7a;
+        --shop-danger-line: rgb(255 138 122 / 40%);
+        --shop-focus-ring: rgb(242 241 238 / 20%);
+        --shop-ink-hover: #d9d8d4;
+    }
+}

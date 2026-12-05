@@ -92,7 +92,8 @@
         margin-top: $space-2;
     }
 
-    &__cta {
+    // Two classes so the button's text colour outranks the home page's link reset.
+    & &__cta {
         display: inline-flex;
         gap: $space-2;
         align-items: center;

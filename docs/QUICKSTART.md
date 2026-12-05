@@ -15,12 +15,9 @@ Get the **Informatics Undergraduate Association (IUGA)** website running on your
 ## Installation
 
 ```bash
-# Clone the repository with submodules
-git clone --recurse-submodules https://github.com/UW-IUGA/iuga-web-app
+# Clone the repository
+git clone https://github.com/UW-IUGA/iuga-web-app
 cd iuga-web-app
-
-# If you already cloned without --recurse-submodules:
-git submodule update --init backend/schemas
 
 # Install root, backend, and frontend dependencies
 npm run setup

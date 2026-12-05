@@ -8,7 +8,7 @@ This repository (`iuga-web-app`) contains two deployable units plus shared infra
 iuga-web-app/
 ├── frontend/          → React SPA (Vite)
 ├── backend/           → Express.js API server
-├── backend/schemas/   → Git submodule: UW-IUGA/iuga-web-schemas (Mongoose schemas)
+├── backend/schemas/   → Shared Mongoose schemas
 ├── Dockerfile         → Multi-stage build for production deployment
 ├── dev.jenkinsfile    → Jenkins pipeline (dev environment)
 ├── staging.jenkinsfile
@@ -42,7 +42,7 @@ Browser
    │                    ├── app.js          (middleware stack + route mount)
    │                    ├── models.js       (Mongoose model registration)
    │                    ├── routes/api/v1/  (controller modules)
-   │                    └── schemas/        (Mongoose schema definitions, submodule)
+   │                    └── schemas/        (Mongoose schema definitions)
    │                         │
    │                    MongoDB (Atlas or local Docker in development; deployment database in staging/production)
    │
@@ -84,7 +84,7 @@ Connection depends on `DEPLOY_ENV`:
 | `staging` | same as production | Docker container |
 | `development` | Local startup supplies a per-checkout loopback MongoDB URI, ignoring file and shell `DB_URI` values. Deployment uses its injected URI. | Local Docker container; configured database for deployment |
 
-The **schemas** live in a separate GitHub repository (`UW-IUGA/iuga-web-schemas`) mounted as a submodule at `backend/schemas/`. The main repo imports `eventsSchema`, `participantsSchema`, and `usersSchema` from `./schemas/schemas.js`.
+The **schemas** live in `backend/schemas/` in this repository. The main repo imports `eventsSchema`, `participantsSchema`, and `usersSchema` from `./schemas/schemas.js`.
 
 ---
 

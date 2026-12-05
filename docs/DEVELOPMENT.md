@@ -198,7 +198,7 @@ The script refuses any database that is not on this machine. See [Writing Projec
 
 - Route handlers in `routes/api/v1/controllers/`.
 - Middleware and utilities in `routes/api/v1/utils/`.
-- Mongoose models registered in `models.js`, schemas imported from the submodule.
+- Mongoose models registered in `models.js`, schemas imported from `backend/schemas/`.
 - Error responses use shape: `{ status: "error", message: "..." }`
 
 ## Git Conventions
@@ -300,18 +300,7 @@ Merged pull requests appear in `git log` with the PR number appended, e.g. `(#15
 
 1. Create or edit a controller in `backend/routes/api/v1/controllers/`
 2. Mount it in `backend/routes/api/v1/apiv1.js` with `router.use()`
-3. If a new collection is needed, add a schema in the `iuga-web-schemas` submodule and register the model in `backend/models.js`
-
-### Work with submodules
-
-#### 1. Mongoose Schemas (`backend/schemas`) — Required
-```bash
-# Initialize schemas after cloning
-git submodule update --init backend/schemas
-
-# Pull updated schemas from the remote
-git submodule update --remote backend/schemas
-```
+3. If a new collection is needed, add a schema in `backend/schemas/` and register the model in `backend/models.js`
 
 ---
 

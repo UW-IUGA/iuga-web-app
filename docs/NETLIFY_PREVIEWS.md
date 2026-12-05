@@ -27,7 +27,7 @@ Two jobs run in order:
 
 ### 1. `build` — no secrets
 
-1. Checks out the PR merge commit with `submodules: false`; frontend previews do not need the backend schema submodule.
+1. Checks out the PR merge commit without fetching submodules.
 2. Installs frontend dependencies with `npm ci`.
 3. Builds with `npm run build -- --mode development`.
 4. Uploads `frontend/build` as the `frontend-build` artifact.

@@ -52,24 +52,9 @@ ERROR: Error cloning remote repo 'origin'
 
 ---
 
-### 1.2 Checkout: Submodule fetch failure
+### 1.2 Checkout: Schema files missing
 
-**Symptom:** Pipeline fails at the Checkout or Initialize Submodules stage with:
-```
-fatal: could not read Username for 'https://github.com/UW-IUGA/iuga-web-schemas'
-```
-
-**Probable causes:**
-1. The `github_classic` credential lacks access to the submodule repository (`UW-IUGA/iuga-web-schemas`).
-2. The submodule URL in `.gitmodules` has changed (currently: `https://github.com/UW-IUGA/iuga-web-schemas`).
-
-**Diagnosis steps:**
-1. Verify the submodule URL in `.gitmodules` is reachable:
-   ```bash
-   git ls-remote https://github.com/UW-IUGA/iuga-web-schemas
-   ```
-   If this fails from the Jenkins host, the credential or network is the issue.
-2. Confirm the PAT used in `github_classic` has access to `UW-IUGA/iuga-web-schemas`.
+If the build cannot find `backend/schemas/schemas.js`, check that Jenkins checked out the intended app revision. The schema files are tracked directly in the app repository.
 
 ---
 
@@ -354,7 +339,6 @@ Only try these if Steps 1–4 confirm the container is healthy and nginx is the 
 | Stage | What to check if it fails | Credential required |
 |---|---|---|
 | Checkout | `github_classic` validity, repo access, network | `github_classic` |
-| Initialize Submodules | Submodule repo access, `.gitmodules` correctness | `github_classic` |
 | Build | `npm` errors, `sed` transform, disk space | None |
 | Push to Registry | Docker Hub auth, rate limits, image name | `dockerhub` |
 | Deploy | Port conflict, DB credentials, volume path, network | `devDBUsername`/`devDBPassword` or `prodDBUsername`/`prodDBPassword` |

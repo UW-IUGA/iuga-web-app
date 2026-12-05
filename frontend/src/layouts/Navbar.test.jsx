@@ -38,7 +38,7 @@ describe("global navigation", () => {
         renderNavigation();
         const nav = screen.getByRole("navigation", { name: "Primary navigation" });
         const links = [...nav.querySelectorAll("a")].map((link) => link.textContent || link.querySelector("img")?.alt);
-        expect(links).toEqual(["IUGA home", "Home", "Events", "Resources", "Get Involved", "About"]);
+        expect(links).toEqual(["IUGA home", "Home", "Events", "Shop", "Resources", "Get Involved", "About"]);
         expect(screen.queryByRole("link", { name: "Student Voice" })).not.toBeInTheDocument();
         expect(screen.getByRole("link", { name: "About" })).toHaveAttribute("href", "/about");
         expect(screen.getByRole("link", { name: "Get Involved" })).toHaveAttribute("href", "/get-involved");
@@ -109,8 +109,9 @@ describe("global navigation", () => {
         }
     );
 
-    test("hides the Merch link even when a student follows a direct checkout link", () => {
+    test("shows Shop in the shared navigation, including on a checkout link", () => {
         renderNavigation("/shop/checkout/hold-1");
+        expect(screen.getByRole("link", { name: "Shop" })).toHaveAttribute("href", "/shop");
         expect(screen.queryByRole("link", { name: "Merch" })).not.toBeInTheDocument();
     });
 

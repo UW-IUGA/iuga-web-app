@@ -1,0 +1,18 @@
+# Finals Care Bags fundraiser
+
+Shop offers Tier 1 ($6) and Tier 2 ($11). Students browse without signing in, then use the existing authenticated Venmo checkout. Officers use the existing Orders and Pickup screens. The fundraiser has its own catalog ID and SKUs. It cannot create new merch orders or confirm a merch hold. Previous purchases are unchanged.
+
+## Before opening sales
+
+- Confirm the pickup time and place, and publish those details before collecting payment.
+- Confirm stock for each tier. The current shop reserves at most 24 units per SKU; do not open if either tier has fewer than 24 units without an appropriate cap change.
+- Set the approved opening and closing timestamps with a timezone, in ISO 8601 including seconds. Verify the configuration in a test environment that uses a MongoDB replica set.
+- Run one end-to-end test order in that environment and confirm it appears in Orders. Verify a concurrent last-unit attempt cannot oversell. Don't use a public preview for payment testing.
+
+## Production launch
+
+The production Jenkins job is manual. Only after the release commit is on the deployed branch and launch is approved, select **Build with Parameters**, check `OPEN_FINALS_CHECKOUT`, and set `SHOP_FINALS_OPENS_AT` and `SHOP_FINALS_CLOSES_AT`. The first build after adding Jenkins parameters may only expose the form on subsequent runs. A default build leaves checkout closed. Missing, invalid, or backwards dates also leave it closed.
+
+After deployment, check `/api/v1/shop/catalog` and `/shop` before promoting the link. Confirm the two prices and dates, and check that old orders still appear for officers. The sale window stops new holds at its closing time; unexpired fundraiser holds can still confirm under the existing hold rules. A rollback starts with checkout disabled so a pre-fundraiser image cannot reopen merch. Unchecking the flag closes new checkout and confirmations; preserve officer access for outstanding orders.
+
+The Netlify deploy preview shows the graphics and contents but does not collect money.

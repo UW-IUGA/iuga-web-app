@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { afterEach, describe, it, mock } from "node:test";
 import { createShopRouter } from "../routes/api/v1/controllers/shop.js";
 import { ShopHoldError } from "../routes/api/v1/utils/shopCheckoutStore.js";
-import { shopCatalog } from "../routes/api/v1/utils/shopCatalog.js";
+import { shopCatalog } from "./shopCatalogFixture.js";
+import { loadFundraiserCatalog } from "../routes/api/v1/utils/shopCatalog.js";
 import { makeTestApi } from "./testApi.js";
 
 const USER_ID = "64b0000000000000000000aa";
@@ -74,9 +75,10 @@ async function setup({
   store = fakeStore(),
   session = { isAuthenticated: true, userId: USER_ID },
   nowMs = OPEN_MS,
+  catalog = shopCatalog,
 } = {}) {
   const router = createShopRouter({
-    catalog: shopCatalog,
+    catalog,
     now: () => nowMs,
     manualCheckoutExposed,
     checkoutStore: store,
@@ -92,6 +94,31 @@ async function setup({
 
 afterEach(() => {
   mock.restoreAll();
+});
+
+it("rejects a superseded quote and legacy merchandise before touching checkout storage", async () => {
+  const catalog = loadFundraiserCatalog({
+    SHOP_FINALS_OPENS_AT: "2026-12-07T17:00:00Z",
+    SHOP_FINALS_CLOSES_AT: "2026-12-12T01:00:00Z",
+  });
+  const { api, store } = await setup({ catalog, nowMs: Date.parse(catalog.opensAt) });
+  try {
+    const [tierOne] = catalog.items;
+    const stale = await api.request("POST", "/api/v1/shop/holds", {
+      catalogVersion: shopCatalog.catalogVersion,
+      items: [{ sku: tierOne.sku, size: "One Size", quantity: 1 }],
+    });
+    assert.equal(stale.status, 409);
+
+    const legacy = await api.request("POST", "/api/v1/shop/holds", {
+      catalogVersion: catalog.catalogVersion,
+      items: CART,
+    });
+    assert.equal(legacy.status, 400);
+    assert.deepEqual(store.calls, []);
+  } finally {
+    await api.close();
+  }
 });
 
 describe("manual checkout gate", () => {
@@ -459,6 +486,7 @@ describe("PATCH /api/v1/shop/holds/:holdId/lines", () => {
       assert.deepEqual(store.calls[0].args, {
         holdId: HOLD_ID,
         userId: USER_ID,
+        catalogId: shopCatalog.catalogId,
         sku: "info-hoodie",
         size: "M",
         nowMs: OPEN_MS,

@@ -222,7 +222,7 @@ describe("ShopCheckoutPage", () => {
         fireEvent.click(screen.getByRole("button", { name: "Confirm purchase" }));
 
         expect(await screen.findByRole("heading", { name: "Your purchase is submitted" })).toBeInTheDocument();
-        expect(screen.getByText(/contact you when your merch is ready for pickup/)).toBeInTheDocument();
+        expect(screen.getByText(/contact you when it’s ready for pickup/)).toBeInTheDocument();
         expect(JSON.parse(confirm.mock.calls[0][0].body)).toEqual({ venmoUsername: "jane.doe", phoneNumber: "2065550123" });
         expect(storedCart()).toEqual([]);
     });

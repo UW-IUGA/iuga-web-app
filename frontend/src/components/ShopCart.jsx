@@ -6,13 +6,13 @@
  * Expected Request Information: Cart lines, catalog, counts, and callbacks from the provider.
  * Expected Response Information: Navbar trigger and cart dropdown markup.
  */
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { NavLink } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCartShopping, faTrashCan } from "@fortawesome/free-solid-svg-icons";
-import { shopProducts } from "../assets/data/ShopData";
+import { finalsCareBags, shopProducts } from "../assets/data/ShopData";
 import { cartTotal, isSkuAtLimit, limitForSku, MAX_QUANTITY } from "../utils/shopCart";
-import { formatCents, formatDate } from "../utils/shopFormat";
+import { formatCents, formatDateTime } from "../utils/shopFormat";
 
 /**
  * @behavior Editable quantity control: step with −/+ buttons, or type 1–100 directly.
@@ -101,15 +101,10 @@ export function CartTrigger({ totalQuantity, isCartOpen, onToggle }) {
 }
 
 /**
- * @behavior Navbar-anchored cart dropdown: the cart's overlay UI. The trigger
- * opens it persistently; a fresh add opens it transiently (it fades away on
- * its own unless hovered or focused). The just-added line sorts first with
- * top and bottom borders that stay pinned across closes. The header always shows the
- * plain cart summary; a fresh add is confirmed to screen readers through a
- * visually hidden live region instead. An empty cart shows a shop CTA with
- * no $0 subtotal. Checkout reuses the cart checkout handler.
+ * @behavior Opens the cart on request, with the newest item first. An empty
+ * cart links back to the shop. Checkout uses the shared cart checkout handler.
+ * @param {HTMLElement} opener Cart button to return focus to on close.
  * @param {object|null} lastAdded
- * @param {boolean} freshAdd
  * @param {Array} cart
  * @param {object|null} catalog
  * @param {boolean} catalogLoading
@@ -125,8 +120,8 @@ export function CartTrigger({ totalQuantity, isCartOpen, onToggle }) {
  * @param {Function} onClose
  */
 export function ShopCartDropdown({
+    opener,
     lastAdded,
-    freshAdd,
     cart,
     catalog,
     catalogLoading,
@@ -142,18 +137,16 @@ export function ShopCartDropdown({
     onClose,
 }) {
 
-    const [leaving, setLeaving] = useState(false);
-    const [paused, setPaused] = useState(false);
+    const closeButtonRef = useRef(null);
+
     useEffect(() => {
-        setLeaving(false);
-        if (!freshAdd || paused) return undefined;
-        const hideTimer = window.setTimeout(() => setLeaving(true), 3600);
-        const removeTimer = window.setTimeout(() => onClose?.(), 3850);
+        closeButtonRef.current?.focus({ preventScroll: true });
         return () => {
-            window.clearTimeout(hideTimer);
-            window.clearTimeout(removeTimer);
+            if (opener?.isConnected) {
+                opener.focus({ preventScroll: true });
+            }
         };
-    }, [freshAdd, lastAdded, onClose, paused]);
+    }, [opener]);
 
     useEffect(() => {
         const closeOnEscape = (event) => {
@@ -164,39 +157,30 @@ export function ShopCartDropdown({
     }, [onClose]);
 
     const catalogItems = catalog && Array.isArray(catalog.items) ? catalog.items : [];
-    const productBySku = new Map(shopProducts.map((product) => [product.sku, product]));
+    const productBySku = new Map([...finalsCareBags, ...shopProducts].map((product) => [product.sku, product]));
     const catalogItemBySku = new Map(catalogItems.map((item) => [item.sku, item]));
     const isEmpty = cart.length === 0;
-  // The just-added line floats to the top so it is the first thing seen;
-  // everything else keeps its order. Similar to a stack visually.
+    // Show the latest item first without reordering the other items.
     const isJustAdded = (line) => !!lastAdded && line.sku === lastAdded.sku && line.size === lastAdded.size;
     const orderedCart = [...cart].sort(
         (a, b) => Number(isJustAdded(b)) - Number(isJustAdded(a))
     );
-    const addedLine = lastAdded ? cart.find((line) => isJustAdded(line)) : null;
-    const addedName = addedLine
-        ? (catalogItemBySku.get(addedLine.sku)?.name || productBySku.get(addedLine.sku)?.name || addedLine.sku)
-        : null;
     const checkoutDisabled =
         !catalog || cart.length === 0 || isSubmitting ||
         catalog.saleState !== "open" || checkoutParam === "complete";
 
     return (
         <div
-            className={`shopCartDropdown${leaving ? " shopCartDropdown--leaving" : ""}`}
+            className="shopCartDropdown"
             data-testid="shop-cart-dropdown"
         >
-            <button type="button" className="shopCartDropdown__backdrop" aria-label="Dismiss cart preview" onClick={onClose} />
+            <button type="button" className="shopCartDropdown__backdrop" tabIndex={-1} aria-label="Dismiss cart preview" onClick={onClose} />
             <div
                 id="shop-cart-dropdown"
                 className="shopCartDropdown__panel"
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="shop-cart-dropdown-heading"
-                onMouseEnter={() => setPaused(true)}
-                onMouseLeave={() => setPaused(false)}
-                onFocus={() => setPaused(true)}
-                onBlur={() => setPaused(false)}
             >
                 <div className="shopCartDropdown__header">
                     <p className="shopCartDropdown__status shopCartDropdown__status--plain">
@@ -204,12 +188,9 @@ export function ShopCartDropdown({
                             {isEmpty ? "Your cart" : `Your cart (${totalQuantity})`}
                         </span>
                     </p>
-                    <button type="button" className="shopCartDropdown__close" aria-label="Close cart" onClick={onClose}>
+                    <button type="button" className="shopCartDropdown__close" ref={closeButtonRef} aria-label="Close cart" onClick={onClose}>
                         <span aria-hidden="true">×</span>
                     </button>
-                    {freshAdd && addedName && (
-                        <p className="sr-only" role="status">Added {addedName} to cart.</p>
-                    )}
                 </div>
                 {isEmpty ? (
                     <div className="shopCartDropdown__empty">
@@ -230,13 +211,14 @@ export function ShopCartDropdown({
                                 const catalogItem = catalogItemBySku.get(line.sku);
                                 const product = productBySku.get(line.sku);
                                 const name = catalogItem?.name || product?.name || line.sku;
+                                const thumbnail = product?.cartThumbnail ?? product?.image;
                                 const lineTotal = catalogItem ? catalogItem.unitPriceCents * line.quantity : null;
                                 const limit = limitForSku(catalog, line.sku);
                                 const atLimit = isSkuAtLimit(cart, line.sku, limit);
                                 return (
                                     <li key={`${line.sku}-${line.size}`} className={`shopCartDropdown__line${isJustAdded(line) ? " shopCartDropdown__line--justAdded" : ""}`}>
-                                        {product?.image && (
-                                            <img className="shopCartDropdown__lineImage" src={product.image} alt="" loading="lazy" decoding="async" />
+                                        {thumbnail && (
+                                            <img className="shopCartDropdown__lineImage" src={thumbnail} alt="" width="64" height="64" decoding="async" />
                                         )}
                                         <div className="shopCartDropdown__lineInfo">
                                             <p className="shopCartDropdown__lineName">{name}</p>
@@ -261,14 +243,16 @@ export function ShopCartDropdown({
                                             {lineTotal !== null && (
                                                 <p className="shopCartDropdown__linePrice">{formatCents(lineTotal)}</p>
                                             )}
-                                            <button
-                                                type="button"
-                                                className="shopCartDropdown__removeText"
-                                                aria-label={`Remove ${name} from cart`}
-                                                onClick={() => onRemove?.(line.sku, line.size)}
-                                            >
-                                                Remove
-                                            </button>
+                                            {line.quantity > 1 && (
+                                                <button
+                                                    type="button"
+                                                    className="shopCartDropdown__removeText"
+                                                    aria-label={`Remove ${name} from cart`}
+                                                    onClick={() => onRemove?.(line.sku, line.size)}
+                                                >
+                                                    Remove
+                                                </button>
+                                            )}
                                         </div>
                                     </li>
                                 );
@@ -276,7 +260,8 @@ export function ShopCartDropdown({
                         </ul>
                         {catalog && (
                             <p className="shopCartDropdown__subtotal">
-                                Subtotal: {formatCents(cartTotal(cart, catalog))}
+                                <span>Subtotal</span>
+                                <strong>{formatCents(cartTotal(cart, catalog))}</strong>
                             </p>
                         )}
                         {!catalog && (
@@ -286,7 +271,7 @@ export function ShopCartDropdown({
                         )}
                         {catalog?.saleState === "scheduled" && (
                             <p className="shopCartDropdown__notice" role="status">
-                                Fall merch goes on sale {formatDate(catalog.opensAt)}.
+                                Orders open {formatDateTime(catalog.opensAt)} PT.
                             </p>
                         )}
                         {catalog?.saleState === "closed" && (

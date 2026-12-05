@@ -417,6 +417,7 @@ export function createShopRouter({
       const hold = await checkoutStore.getHold(req.models, {
         holdId: req.params.holdId,
         userId: req.session.userId,
+        catalogId: catalog.catalogId,
         nowMs: now(),
       });
       const savedVenmoUsername = await checkoutStore.findSavedVenmoUsername(req.models, req.session.userId);
@@ -447,6 +448,7 @@ export function createShopRouter({
       const hold = await checkoutStore.cancelHold(req.models, {
         holdId: req.params.holdId,
         userId: req.session.userId,
+        catalogId: catalog.catalogId,
         nowMs: now(),
       });
       return sendSuccess(res, { hold: publicHold(hold) });
@@ -485,6 +487,7 @@ export function createShopRouter({
       const hold = await checkoutStore.removeLineFromHold(req.models, {
         holdId: req.params.holdId,
         userId: req.session.userId,
+        catalogId: catalog.catalogId,
         sku: body.sku,
         size: body.size,
         nowMs: now(),
@@ -536,6 +539,7 @@ export function createShopRouter({
       const purchase = await checkoutStore.confirmHold(req.models, {
         holdId: req.params.holdId,
         userId: req.session.userId,
+        catalogId: catalog.catalogId,
         venmoUsername,
         phoneNumber,
         referral: normalizeReferral(req.body?.referral),

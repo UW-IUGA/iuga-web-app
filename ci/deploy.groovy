@@ -71,7 +71,8 @@ void healthGatedDeploy(Map cfg) {
         -e DEPLOY_ENV=${cfg.deployEnv} \\
         -e DB_URI="\$DB_URI" \\
         -e ${secretEnv}="\$${secretEnv}" \\
-        -e SHOP_MANUAL_CHECKOUT_EXPOSED=${cfg.shopManualCheckout ? 'true' : 'false'} \\
+        -e SHOP_MANUAL_CHECKOUT_EXPOSED="\${5:-false}" \\
+        -e SHOP_FINALS_OPENS_AT -e SHOP_FINALS_CLOSES_AT \\
         ${discordEnv}-v ${cfg.uploadsDir}:/app/backend/public/uploads \\
         ${netFlag}\\
         "\$3"
@@ -79,7 +80,7 @@ void healthGatedDeploy(Map cfg) {
 
     docker pull "${newImage}"
     docker rm -f "\${CANDIDATE}" || true
-    run_app "\${CANDIDATE}" ${cfg.tempPort} "${newImage}"
+    run_app "\${CANDIDATE}" ${cfg.tempPort} "${newImage}" candidate ${cfg.shopManualCheckout ? 'true' : 'false'}
     echo "[timing] candidate container started"
 
     # Wait up to 180s for the candidate to pass a health check (app + DB).
@@ -104,7 +105,7 @@ void healthGatedDeploy(Map cfg) {
     # Healthy: swap the candidate onto the real port and retire the old container.
     docker rm -f "\${CONTAINER}" || true
     docker rm -f "\${CANDIDATE}"
-    run_app "\${CONTAINER}" ${cfg.realPort} "${newImage}" live
+    run_app "\${CONTAINER}" ${cfg.realPort} "${newImage}" live ${cfg.shopManualCheckout ? 'true' : 'false'}
     echo "[timing] live container swapped to port ${cfg.realPort}"
 
     # Verify the promoted container; roll back to last-good if it fails.
@@ -121,7 +122,8 @@ void healthGatedDeploy(Map cfg) {
       echo "Promoted build failed verification. Rolling back to last-good."
       docker rm -f "\${CONTAINER}" || true
       docker pull "${lastGoodImage}" || true
-      run_app "\${CONTAINER}" ${cfg.realPort} "${lastGoodImage}" live
+      # The last-good image may still sell merch. Rollbacks never take payments.
+      run_app "\${CONTAINER}" ${cfg.realPort} "${lastGoodImage}" live false
       exit 1
     fi
     echo "[timing] promoted container verified; total deploy time \$(( \$(date +%s) - DEPLOY_START ))s"

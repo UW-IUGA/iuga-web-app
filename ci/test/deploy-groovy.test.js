@@ -102,6 +102,7 @@ test('healthy candidate is promoted to the live port; last-good untouched', () =
     assert.ok(candidateRun.every((c) => c.includes('-e SESSION_SECRET_DEV=test-secret')))
     // The per-environment shop checkout setting reaches the app.
     assert.ok(candidateRun.every((c) => c.includes('-e SHOP_MANUAL_CHECKOUT_EXPOSED=true')))
+    assert.ok(candidateRun.every((c) => c.includes('-e SHOP_FINALS_OPENS_AT -e SHOP_FINALS_CLOSES_AT')))
     assert.ok(runCalls(calls, '/readyz').length > 0, 'deployment must check application readiness')
     // Old live container is retired only after the candidate passed.
     assert.ok(runCalls(calls, 'docker rm -f iuga-test').length >= 2)
@@ -129,6 +130,7 @@ test('failed promotion verification rolls back to last-good', () => {
     assert.equal(pulls.at(-1), 'docker pull iuga/test-app:last-good')
     const lastRun = runCalls(calls, 'docker run -d').at(-1)
     assert.ok(lastRun.includes('--name iuga-test') && lastRun.includes('iuga/test-app:last-good'))
+    assert.ok(lastRun.includes('-e SHOP_MANUAL_CHECKOUT_EXPOSED=false'), 'rollback must not reopen old merch')
 })
 
 test('only containers that go live get the Discord IDs that register slash commands', () => {

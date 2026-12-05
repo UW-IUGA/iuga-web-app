@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import apiv1Router from "../routes/api/v1/apiv1.js";
 import { createShopRouter } from "../routes/api/v1/controllers/shop.js";
-import { shopCatalog } from "../routes/api/v1/utils/shopCatalog.js";
+import { shopCatalog } from "./shopCatalogFixture.js";
 import { createStripeClient } from "../routes/api/v1/utils/stripeClient.js";
 import { makeTestApi } from "./testApi.js";
 
@@ -134,7 +134,7 @@ describe("Shop HTTP Controller (GET /api/v1/shop/catalog)", () => {
     }
   });
 
-  it("is mounted on apiv1 router at /shop/catalog", async () => {
+  it("mounts the current fundraiser catalog at /shop/catalog", async () => {
     const api = await makeTestApi({
       router: apiv1Router,
       mountPath: "/api/v1",
@@ -148,7 +148,8 @@ describe("Shop HTTP Controller (GET /api/v1/shop/catalog)", () => {
       const res = await api.request("GET", "/api/v1/shop/catalog");
       assert.equal(res.status, 200);
       assert.equal(res.body.status, "success");
-      assert.equal(res.body.catalog.catalogId, shopCatalog.catalogId);
+      assert.equal(res.body.catalog.catalogId, "finals-care-bags-2026");
+      assert.equal(res.body.catalog.catalogVersion, "finals-care-bags-2026-v1");
     } finally {
       await api.close();
     }

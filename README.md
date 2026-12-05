@@ -37,7 +37,7 @@ See [Quickstart Guide](docs/QUICKSTART.md) for full setup instructions.
 ├── frontend/          # React SPA (Vite, MSAL auth, SCSS)
 ├── backend/           # Express.js API (MongoDB, express-session)
 │   ├── env/           # Environment files (gitignored except .env.example)
-│   └── schemas/       # Git submodule — shared Mongoose schemas
+│   └── schemas/       # Shared Mongoose schemas
 ├── docs/              # Project documentation (start here)
 ├── Dockerfile         # Multi-stage production build
 ├── dev.jenkinsfile    # CI/CD pipeline — development

@@ -8,7 +8,7 @@ Purpose: CI/CD pipeline for the staging environment (staging.iuga.info). Builds,
 Authentication/Authorization Requirements: N/A (Jenkins job, triggered by GitHub push webhook)
 
 Expected Request Information:
-- SCM: multibranch `checkout scm` with submodules initialized in the Checkout stage
+- SCM: multibranch `checkout scm`
 - Credentials used (Configure Jenkins > Credentials): dockerhub (image push),
   DB_URI, SESSION_SECRET_STAGING (runtime env var)
 - cfg (Map): per-environment values passed to the shared deploy helpers
@@ -54,7 +54,6 @@ pipeline {
             steps {
                 setBuildStatus('github_classic','iuga/jenkins/cicd/staging','pending','Checking out repository...')
                 checkout scm
-                sh 'git submodule update --init backend/schemas'
                 // load needs a workspace; the file is only present after checkout
                 script { deploy = load 'ci/deploy.groovy' }
             }

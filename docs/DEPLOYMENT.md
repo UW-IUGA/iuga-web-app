@@ -12,7 +12,7 @@ Every environment (dev, staging, production) follows the same five-stage pipelin
 
 | Stage | What happens | Responsibility |
 |---|---|---|
-| Checkout | Jenkins clones `github.com/UW-IUGA/iuga-web-app` (dev & prod use explicit branches; staging uses `checkout scm`) with submodules using the `github_classic` credential. | Jenkins |
+| Checkout | Jenkins clones `github.com/UW-IUGA/iuga-web-app` (dev & prod use explicit branches; staging uses `checkout scm`) using the `github_classic` credential. | Jenkins |
 | Build | `docker build` receives `--build-arg DEPLOY_ENV` and the public `--build-arg VITE_API_URL` for the target environment. | Jenkins |
 | Push to Registry | `docker push` to Docker Hub after authenticating with the `dockerhub` credential. | Docker Hub |
 | Deploy | `docker pull`, start the new build as a candidate on a temp port, health-check it (`/readyz`), then swap onto the live port only if healthy. **A broken build never takes the site down** — the previous working container keeps serving and the pipeline fails. | Production host |
@@ -258,7 +258,7 @@ Before deploying this release:
 
 - **Replica set:** officer payment changes (Mark paid, Change status, drop, refund, and amount received) run in transactions, so they need a replica set. Order review itself is available whether or not `SHOP_MANUAL_CHECKOUT_EXPOSED` is set.
 - **Indexes:** the release adds `{ status: 1, confirmedAt: 1, _id: 1 }` and `{ confirmedAt: 1, _id: 1 }` on `shoppurchases`. Mongoose builds them when the backend starts; no manual step is needed.
-- **Schema submodule:** the review fields and indexes live in `backend/schemas`. Commit that change in the submodule, push it, and bump the parent repo's submodule pin before deploying.
+- **Schemas:** the review fields and indexes live in `backend/schemas`. Include schema changes in the same pull request as the app changes that use them.
 - **Officer roles:** permissions come only from role assignments, not from `uType`. Give officers the `shop.purchases.review` permission before or right at deploy, or they lose order tools. See [Maintainers Guide §2.7](MAINTAINERS.md#27-give-an-officer-access).
 
 ---

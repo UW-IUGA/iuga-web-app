@@ -1,0 +1,15 @@
+{
+  "name": "iuga-web-schemas",
+  "version": "1.0.0",
+  "description": "",
+  "type": "module",
+  "main": "",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "mongoose": "9.9.4"
+  }
+}

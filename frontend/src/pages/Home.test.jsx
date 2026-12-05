@@ -12,6 +12,9 @@ vi.mock("../runtime", () => ({
   apiBaseUrl: "",
 }));
 
+// The shop feature has its own tests; these cover the events list.
+vi.mock("../components/HomeShopPromo", () => ({ default: () => null }));
+
 beforeEach(() => {
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
 });

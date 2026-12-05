@@ -11,6 +11,8 @@ Expected Request Information:
 - Credentials used (Configure Jenkins > Credentials): dockerhub (image push),
   DB_URI, SESSION_SECRET_DEV (runtime env var)
 - cfg (Map): per-environment values passed to the shared deploy helpers
+- Parameters SHOP_FINALS_OPENS_AT and SHOP_FINALS_CLOSES_AT: the finals fundraiser sale window on dev.
+  Every build, including webhook builds, uses the defaults below unless changed in Build with Parameters.
 
 Expected Response Information:
 - return N/A (sets GitHub status context iuga/jenkins/cicd/dev; deploys or fails safely)
@@ -35,6 +37,10 @@ def cfg = [
     discordPublicKey: true,     // dev forwards the Discord public key so the interactions endpoint mounts
 ]
 
+// Default dev finals sale window, used by the parameters and by the first build before Jenkins registers them.
+def devFinalsOpensAt = '2026-12-04T00:00:00-08:00'
+def devFinalsClosesAt = '2026-12-31T23:59:59-08:00'
+
 void setBuildStatus(String credential_id, String context, String state, String message) {
     def gitCommit = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
     def targetUrl = env.RUN_DISPLAY_URL
@@ -48,6 +54,17 @@ pipeline {
     agent any
     options {
         disableConcurrentBuilds()
+    }
+    // Dev keeps the finals sale open so officers can test checkout. Shares the production database,
+    // so test orders count against finals stock until an officer drops them in Orders.
+    parameters {
+        string(name: 'SHOP_FINALS_OPENS_AT', defaultValue: devFinalsOpensAt, description: 'Dev finals sale start in ISO 8601 with a timezone.')
+        string(name: 'SHOP_FINALS_CLOSES_AT', defaultValue: devFinalsClosesAt, description: 'Dev finals sale end in ISO 8601 with a timezone.')
+    }
+    // The first build after parameters are added runs before Jenkins registers them, so fall back to the same defaults.
+    environment {
+        SHOP_FINALS_OPENS_AT = "${params.SHOP_FINALS_OPENS_AT ?: devFinalsOpensAt}"
+        SHOP_FINALS_CLOSES_AT = "${params.SHOP_FINALS_CLOSES_AT ?: devFinalsClosesAt}"
     }
     stages {
         stage('Checkout') {

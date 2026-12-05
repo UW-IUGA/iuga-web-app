@@ -1,0 +1,50 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+let analytics;
+
+beforeEach(async () => {
+  vi.resetModules();
+  vi.stubEnv("PROD", true);
+  vi.stubEnv("VITE_ENABLE_ANALYTICS", "true");
+  analytics = await import("./siteAnalytics");
+});
+
+afterEach(() => {
+  document.getElementById("iuga-analytics-tag")?.remove();
+  delete window.dataLayer;
+  delete window.gtag;
+  delete window["ga-disable-G-R1KY8FTRQE"];
+  window.history.replaceState(null, "", "/");
+  vi.unstubAllEnvs();
+});
+
+it("does not load Google before opt-in or when the deployment flag is disabled", () => {
+  analytics.updateAnalytics("/shop", null);
+  analytics.updateAnalytics("/shop", "no");
+  vi.stubEnv("VITE_ENABLE_ANALYTICS", "false");
+  analytics.updateAnalytics("/shop", "yes");
+  expect(document.getElementById("iuga-analytics-tag")).toBeNull();
+  expect(window.dataLayer).toBeUndefined();
+});
+
+it("sends only allowlisted page views without query strings or checkout identifiers", () => {
+  window.history.replaceState(null, "", "/shop?from=private-value#details");
+  analytics.updateAnalytics("/shop", "yes");
+  analytics.updateAnalytics("/shop", "yes");
+  analytics.updateAnalytics("/shop/checkout/private-hold", "yes");
+  expect(window["ga-disable-G-R1KY8FTRQE"]).toBe(true);
+  analytics.updateAnalytics("/student-voice", "yes");
+  analytics.updateAnalytics("/admin", "yes");
+  analytics.updateAnalytics("/shop", "no");
+  const events = window.dataLayer
+    .map((args) => Array.from(args))
+    .filter(([type]) => type === "event");
+  expect(events.map(([, name]) => name)).toEqual(["page_view"]);
+  expect(
+    events.every(
+      ([, , payload]) =>
+        payload.page_location === `${window.location.origin}/shop`,
+    ),
+  ).toBe(true);
+});

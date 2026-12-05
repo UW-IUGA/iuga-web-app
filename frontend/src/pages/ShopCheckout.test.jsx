@@ -221,10 +221,43 @@ describe("ShopCheckoutPage", () => {
         fireEvent.change(screen.getByLabelText("Phone number"), { target: { value: "(206) 555-0123" } });
         fireEvent.click(screen.getByRole("button", { name: "Confirm purchase" }));
 
-        expect(await screen.findByRole("heading", { name: "Your purchase is submitted" })).toBeInTheDocument();
-        expect(screen.getByText(/contact you when it’s ready for pickup/)).toBeInTheDocument();
+        expect(await screen.findByRole("heading", { name: "Order received" })).toBeInTheDocument();
+        expect(screen.getByRole("list", { name: "Order status" })).toHaveTextContent("Order received (done)Payment checked (next)Picked up");
+        expect(screen.getByText("@jane.doe")).toBeInTheDocument();
         expect(JSON.parse(confirm.mock.calls[0][0].body)).toEqual({ venmoUsername: "jane.doe", phoneNumber: "2065550123" });
         expect(storedCart()).toEqual([]);
+    });
+
+    it("shows the pickup schedule officers set at checkout and on the confirmation", async () => {
+        const pickup = {
+            location: "MGH 4th floor",
+            room: "iLounge (416)",
+            slots: [
+                { date: "2099-12-07", startMinute: 720, endMinute: 960 },
+                { date: "2099-12-10", startMinute: 720, endMinute: 960 },
+            ],
+        };
+        mockApi({
+            [`GET /api/v1/shop/holds/${holdId}`]: response({ status: "success", hold: hold() }),
+            "GET /api/v1/shop/pickup": response({ status: "success", pickup }),
+            [`POST /api/v1/shop/holds/${holdId}/confirm`]: response({
+                status: "success",
+                purchase: { id: "64b0000000000000000000ff", status: "pending", venmoUsername: "jane.doe", totalCents: 7200, confirmedAt: new Date().toISOString() },
+            }),
+        });
+        renderCheckout();
+
+        expect(await screen.findByText("MON, 12/7 & THU, 12/10")).toBeInTheDocument();
+        expect(screen.getByText("iLounge (416)")).toBeInTheDocument();
+
+        fireEvent.change(screen.getByLabelText("Venmo username"), { target: { value: "jane.doe" } });
+        fireEvent.change(screen.getByLabelText("Phone number"), { target: { value: "2065550123" } });
+        fireEvent.click(screen.getByRole("button", { name: "Confirm purchase" }));
+
+        expect(await screen.findByRole("heading", { name: "Order received" })).toBeInTheDocument();
+        expect(screen.getByText("Order …00ff")).toBeInTheDocument();
+        expect(screen.getByText("MON, 12/7 & THU, 12/10")).toBeInTheDocument();
+        expect(screen.getByText("12–4PM")).toBeInTheDocument();
     });
 
     it("sends the tracked link the student arrived by and their answer to how they heard about the sale", async () => {
@@ -251,7 +284,7 @@ describe("ShopCheckoutPage", () => {
         fireEvent.change(screen.getByLabelText(/How did you hear about this sale/), { target: { value: "instagram" } });
         fireEvent.click(screen.getByRole("button", { name: "Confirm purchase" }));
 
-        await screen.findByRole("heading", { name: "Your purchase is submitted" });
+        await screen.findByRole("heading", { name: "Order received" });
         expect(JSON.parse(confirm.mock.calls[0][0].body)).toEqual({
             venmoUsername: "jane.doe",
             phoneNumber: "2065550123",
@@ -337,7 +370,7 @@ describe("ShopCheckoutPage", () => {
     });
 
     it.each([
-        ["confirmed", "This checkout is confirmed. Your purchase is pending review."],
+        ["confirmed", "This order is confirmed. Its payment is pending review."],
         ["cancelled", "This checkout was cancelled. Your items were released."],
     ])("shows no countdown, payment prompt, or form for a %s hold", async (status, statusText) => {
         mockApi({ [`GET /api/v1/shop/holds/${holdId}`]: response({ status: "success", hold: hold({ status }) }) });
@@ -420,7 +453,7 @@ describe("ShopCheckoutPage", () => {
             mockApi({ [`GET /api/v1/shop/holds/${holdId}`]: response({ status: "success", hold: hold({ status: "confirmed" }) }) });
             renderCheckout();
 
-            expect(await screen.findByText("This checkout is confirmed. Your purchase is pending review.")).toBeInTheDocument();
+            expect(await screen.findByText("This order is confirmed. Its payment is pending review.")).toBeInTheDocument();
             await act(() => vi.advanceTimersByTimeAsync(10000));
             expect(screen.queryByText("Shop page")).not.toBeInTheDocument();
         } finally {

@@ -16,3 +16,7 @@ The production Jenkins job is manual. Only after the release commit is on the de
 After deployment, check `/api/v1/shop/catalog` and `/shop` before promoting the link. Confirm the two prices and dates, and check that old orders still appear for officers. The sale window stops new holds at its closing time; unexpired fundraiser holds can still confirm under the existing hold rules. A rollback starts with checkout disabled so a pre-fundraiser image cannot reopen merch. Unchecking the flag closes new checkout and confirmations; preserve officer access for outstanding orders.
 
 The Netlify deploy preview shows the graphics and contents but does not collect money.
+
+## Dev testing
+
+The dev Jenkins job opens the finals sale on every build, from `SHOP_FINALS_OPENS_AT` to `SHOP_FINALS_CLOSES_AT`. The defaults in `dev.jenkinsfile` run from December 4 to December 31, 2026 (Pacific); after that dev's sale closes until the dates change. Change them with **Build with Parameters**. Dev shares the production database, so a test order is a real finals order: it counts against stock and the buyer's limit and appears in Orders. Drop test orders in Orders before launch to return their stock. Orders from the earlier apparel sale are on a different catalog (`fall-2026`) and are not affected.

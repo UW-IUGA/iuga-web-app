@@ -77,6 +77,19 @@ test("Docker passes the public Vite API URL at build time", () => {
     assert.match(e2eScript, /--build-arg VITE_API_URL=/);
 });
 
+test("only production builds turn on Google Analytics", () => {
+    const dockerfile = readFileSync(path.join(repoRoot, "Dockerfile"), "utf8");
+    const deployScript = readFileSync(path.join(repoRoot, "ci/deploy.groovy"), "utf8");
+    const pipeline = (name) => readFileSync(path.join(repoRoot, name), "utf8");
+
+    assert.match(dockerfile, /ARG VITE_ENABLE_ANALYTICS=false/);
+    assert.match(dockerfile, /ENV VITE_ENABLE_ANALYTICS=\$\{VITE_ENABLE_ANALYTICS\}/);
+    assert.match(deployScript, /--build-arg VITE_ENABLE_ANALYTICS=\$\{cfg\.analytics \? 'true' : 'false'\}/);
+    assert.match(pipeline("prod.jenkinsfile"), /analytics:\s+true/);
+    assert.doesNotMatch(pipeline("dev.jenkinsfile"), /analytics:\s+true/);
+    assert.doesNotMatch(pipeline("staging.jenkinsfile"), /analytics:\s+true/);
+});
+
 test("production frontend builds require VITE_API_URL", () => {
     const result = spawnSync("npm", ["run", "build"], {
         cwd: path.join(repoRoot, "frontend"),

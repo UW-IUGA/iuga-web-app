@@ -75,3 +75,23 @@ export function updateAnalytics(pathname, consent) {
     });
   }
 }
+
+function trackShopEvent(name, parameters = {}) {
+  if (
+    !analyticsEnabled() ||
+    window[disableKey] ||
+    lastPage !== "/shop" ||
+    window.location.pathname !== "/shop"
+  )
+    return;
+  tag("event", name, {
+    ...parameters,
+    page_location: `${window.location.origin}/shop`,
+    page_referrer: "",
+  });
+  return true;
+}
+
+export function trackProductView(sku) {
+  return trackShopEvent("view_item", { items: [{ item_id: sku }] });
+}

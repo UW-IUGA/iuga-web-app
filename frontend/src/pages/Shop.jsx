@@ -6,6 +6,7 @@ import { useShopCart } from "../context/ShopCartContext";
 import { isSkuAtLimit, limitForSku } from "../utils/shopCart";
 import { formatCents, formatDateTime } from "../utils/shopFormat";
 import { captureReferral } from "../utils/shopReferral";
+import { analyticsEnabled, trackProductView } from "../utils/siteAnalytics";
 
 const FINAL_BAG_SIZE = "One Size";
 const showPreviewPrices = import.meta.env.MODE === "development";
@@ -35,7 +36,19 @@ function ShopCard({
     item?.unitPriceCents ??
     (showPreviewPrices ? product.previewPriceCents : null);
 
+  const cardRef = useRef(null);
   const viewCartRef = useRef(null);
+
+  useEffect(() => {
+    if (!analyticsEnabled() || typeof IntersectionObserver === "undefined")
+      return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting && trackProductView(product.sku))
+        observer.disconnect();
+    });
+    observer.observe(cardRef.current);
+    return () => observer.disconnect();
+  }, [product.sku]);
   const shouldFocusCartLink = useRef(false);
 
   useEffect(() => {
@@ -46,7 +59,7 @@ function ShopCard({
   }, [quantity]);
 
   return (
-    <article className="shopCard">
+    <article ref={cardRef} className="shopCard">
       <div className="shopCard__imageWrap">
         <img src={product.image} alt="" decoding="async" />
       </div>

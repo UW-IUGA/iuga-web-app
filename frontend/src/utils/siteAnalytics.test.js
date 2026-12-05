@@ -28,10 +28,11 @@ it("does not load Google before opt-in or when the deployment flag is disabled",
   expect(window.dataLayer).toBeUndefined();
 });
 
-it("sends only allowlisted page views without query strings or checkout identifiers", () => {
+it("sends only allowlisted page views and shop events without query strings or checkout identifiers", () => {
   window.history.replaceState(null, "", "/shop?from=private-value#details");
   analytics.updateAnalytics("/shop", "yes");
   analytics.updateAnalytics("/shop", "yes");
+  analytics.trackProductView("bag");
   analytics.updateAnalytics("/shop/checkout/private-hold", "yes");
   expect(window["ga-disable-G-R1KY8FTRQE"]).toBe(true);
   analytics.updateAnalytics("/student-voice", "yes");
@@ -40,7 +41,7 @@ it("sends only allowlisted page views without query strings or checkout identifi
   const events = window.dataLayer
     .map((args) => Array.from(args))
     .filter(([type]) => type === "event");
-  expect(events.map(([, name]) => name)).toEqual(["page_view"]);
+  expect(events.map(([, name]) => name)).toEqual(["page_view", "view_item"]);
   expect(
     events.every(
       ([, , payload]) =>

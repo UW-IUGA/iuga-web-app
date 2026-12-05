@@ -14,14 +14,9 @@ export const SPA_ROUTES = [
   "/resources",
   "/student-voice",
   "/shop",
-  // Officer admin pages. Mirrors ADMIN_SECTIONS in frontend/src/adminSections.js, which this server list
-  // cannot import; a new admin page needs its path added in both places.
+  // Known and unknown officer URLs get the same shell; admin APIs enforce permissions.
   "/admin",
-  "/admin/shop/orders",
-  "/admin/shop/pickup",
-  "/admin/shop/insights",
-  "/admin/shop/schedule",
-  "/admin/members/roles",
+  "/admin/*",
   "/elections",
   "/electionfaq",
   "/about",

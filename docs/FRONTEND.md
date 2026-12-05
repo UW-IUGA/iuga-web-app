@@ -246,6 +246,7 @@ Defined in `src/App.jsx`:
 | `/admin/shop/schedule` | `ShopSchedulePage` | Officer pickup schedule: a building and floor, an optional room, and up to 12 pickup days, each a date with start and end times. A live preview shows the card buyers see (`components/ShopPickupDetails.jsx`, worded like the pickup posters). Past days drop off on their own. Calls `GET` and `PUT /api/v1/shop/pickup`; saving requires `shop.purchases.review`. |
 | `/elections` | `ElectionPage` | Static data from `assets/data/CandidateData.js` |
 | `/electionfaq` | `ElectionsFAQPage` | Static data from `assets/data/ElectionFAQData.js` |
+| `/privacy` | `PrivacyPage` | Static page describing Google Analytics, with the opt-out button when analytics is on for the build |
 | `/get-involved` | `GetInvolvedPage` | Static committee leaders from `frontend/src/assets/data/teams/2026.js`; Creative application status from public `GET /api/v1/recruitment/creative` |
 
 The backend also serves `index.html` for each of these paths to enable deep linking (see [BACKEND.md](./BACKEND.md#spa-routes)).
@@ -328,11 +329,11 @@ MSAL returns to the origin serving the frontend. `VITE_API_URL` is the backend a
 
 ## Site analytics
 
-GA4 is off by default. Before setting `VITE_ENABLE_ANALYTICS=true` in the production frontend build, turn off **Enhanced measurement** in the `iuga.info` web data stream (`G-R1KY8FTRQE`). The app loads the tag only after a visitor opts in from the settings below the footer. Visitors can withdraw consent from the same control.
+GA4 runs only in builds with `VITE_ENABLE_ANALYTICS=true`. Production sets it through `analytics: true` in `prod.jenkinsfile`; dev, staging, and local builds leave it off. Keep **Enhanced measurement** turned off in the `iuga.info` web data stream (`G-R1KY8FTRQE`): it would send its own page views with full URLs. Every visitor is counted by default. The `/privacy` page, linked from the footer, explains what is collected and lets a visitor turn analytics off; that choice is saved in their browser.
 
 The app sends explicit public page views without query strings or fragments, plus product card views and checkout starts on `/shop`. Checkout starts count clicks, not completed holds or sales. GA4's engagement reporting estimates active time; the app does not send a separate timer. Sign-in data, Student Voice, checkout pages, and admin pages are out of scope.
 
-Before enabling production tracking, verify in browser network tools and GA4 DebugView that no requests fire before consent or after withdrawal, excluded routes send no events, and one public route change sends one view. Inspect the real request payloads as well as the report.
+After a deploy that changes analytics, verify in browser network tools and GA4 DebugView that no requests fire after a visitor turns analytics off, excluded routes send no events, and one public route change sends one view. Inspect the real request payloads as well as the report.
 
 ---
 

@@ -18,19 +18,22 @@ export function analyticsEnabled() {
   );
 }
 
+let visitChoice = null;
+
 export function analyticsConsent() {
   try {
-    return localStorage.getItem(storageKey);
+    return localStorage.getItem(storageKey) ?? visitChoice;
   } catch {
-    return null;
+    return visitChoice;
   }
 }
 
 export function saveAnalyticsConsent(choice) {
+  visitChoice = choice;
   try {
     localStorage.setItem(storageKey, choice);
   } catch {
-    // Storage can be blocked; apply the choice for this visit.
+    // Storage can be blocked; the choice still applies for this visit.
   }
 }
 
@@ -42,7 +45,7 @@ let lastPage;
 
 export function updateAnalytics(pathname, consent) {
   const allowed =
-    analyticsEnabled() && consent === "yes" && publicPaths.has(pathname);
+    analyticsEnabled() && consent !== "no" && publicPaths.has(pathname);
   window[disableKey] = !allowed;
   if (!allowed) {
     lastPage = undefined;

@@ -34,6 +34,7 @@ def cfg = [
     network:   true,   // prod joins the shared docker network
     shopManualCheckout: false,   // Checkout opens only through OPEN_FINALS_CHECKOUT below.
     discordPublicKey: true,      // prod forwards the Discord public key so the interactions endpoint mounts
+    analytics: true,             // prod builds load Google Analytics; dev and staging do not
 ]
 
 // Default production finals sale window, used by the parameters and by the first build before Jenkins registers them.

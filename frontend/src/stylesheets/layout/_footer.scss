@@ -59,6 +59,12 @@ footer {
         font-size: $font-size-small;
         color: theme(text-muted);
         text-align: center;
+
+        a {
+            color: inherit;
+            text-decoration: underline;
+            @include focus-ring;
+        }
     }
 
     .footerSocials {

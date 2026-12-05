@@ -18,7 +18,7 @@ Expected Response Information:
 // agent image provides the buildx plugin, and --load makes the result available
 // to the Docker Engine for the later push/pull/deploy steps.
 void buildImage(Map cfg) {
-    sh "docker buildx build --pull --load . -t \"${cfg.image}:${env.BUILD_NUMBER}\" --build-arg DEPLOY_ENV=${cfg.deployEnv} --build-arg VITE_API_URL=${cfg.apiUrl}"
+    sh "docker buildx build --pull --load . -t \"${cfg.image}:${env.BUILD_NUMBER}\" --build-arg DEPLOY_ENV=${cfg.deployEnv} --build-arg VITE_API_URL=${cfg.apiUrl} --build-arg VITE_ENABLE_ANALYTICS=${cfg.analytics ? 'true' : 'false'}"
 }
 
 // Push the build-numbered image to the registry.

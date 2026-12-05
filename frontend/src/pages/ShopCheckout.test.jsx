@@ -227,6 +227,25 @@ describe("ShopCheckoutPage", () => {
         expect(storedCart()).toEqual([]);
     });
 
+    it("shows the pickup schedule officers set beside the order", async () => {
+        const pickup = {
+            location: "MGH 4th floor",
+            room: "iLounge (416)",
+            slots: [
+                { date: "2099-12-07", startMinute: 720, endMinute: 960 },
+                { date: "2099-12-10", startMinute: 720, endMinute: 960 },
+            ],
+        };
+        mockApi({
+            [`GET /api/v1/shop/holds/${holdId}`]: response({ status: "success", hold: hold() }),
+            "GET /api/v1/shop/pickup": response({ status: "success", pickup }),
+        });
+        renderCheckout();
+
+        expect(await screen.findByText("MON, 12/7 & THU, 12/10")).toBeInTheDocument();
+        expect(screen.getByText("iLounge (416)")).toBeInTheDocument();
+    });
+
     it("sends the tracked link the student arrived by and their answer to how they heard about the sale", async () => {
         window.sessionStorage.setItem("iuga.shop.referral", "hoodie-drop-a1b2");
         const confirm = vi.fn(async () => response({

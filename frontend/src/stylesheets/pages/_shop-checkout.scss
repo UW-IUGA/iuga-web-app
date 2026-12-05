@@ -1,207 +1,311 @@
 @use "../abstracts" as *;
 @use "../base/misc";
 
-// Venmo checkout page for one held cart (ShopCheckout.jsx).
-.shopCheckout {
+// Venmo checkout (ShopCheckout.jsx). A neutral ink-on-paper palette (abstracts/mixins
+// shop-neutral) shared with the pickup card, so checkout reads like a store receipt rather than the site's brand.
+
+%shopCheckoutFrame {
     @extend %pageFrame;
+    @include shop-neutral;
     padding: $space-12 0 $space-22;
-    max-width: 640px;
-    color: theme(heading);
+    color: var(--shop-ink);
+    font-family: $font-family-base;
 
-    // Its own padding drops the base container's gutter, so phones put it back.
     @include media("<tablet") {
-        padding-inline: var(--site-gutter);
+        padding: $space-8 var(--site-gutter) $space-16;
     }
 
-    h1 {
-        margin: 0 0 $space-5;
-        font-family: $font-family-base;
-        font-size: $font-size-title;
-        font-weight: $font-weight-bold;
-        letter-spacing: $letter-spacing-heading;
-    }
-
-    p {
-        margin: 0 0 $space-4;
+    :where(p) {
+        margin: 0;
         line-height: 1.5;
     }
 
-    // Plain text links only: classed links (pill buttons, the email dialog's actions) keep their own colours.
     a:not([class]) {
         color: inherit;
         text-decoration: underline;
+        text-underline-offset: 3px;
     }
 
-    &__lines {
-        list-style: none;
-        margin: 0 0 $space-5;
-        padding: 0;
-        border-top: 1px solid theme-alpha(brand, 0.2);
+    // The email trigger as a quiet outlined button, the secondary action beside the primary one.
+    .emailContactDialog__trigger {
+        min-height: 44px;
+        padding: 0 $space-5;
+        border: 1px solid var(--shop-line-strong);
+        border-radius: 10px;
+        background: var(--shop-surface);
+        color: var(--shop-ink);
+        font-size: 0.9375rem;
+        font-weight: 600;
+        transition: background-color 150ms ease, transform 160ms var(--ease-out);
+
+        @media (hover: hover) and (pointer: fine) {
+            &:hover {
+                border-color: var(--shop-line-strong);
+                background: var(--shop-paper);
+                color: var(--shop-ink);
+                transform: none;
+            }
+        }
+
+        &:active {
+            transform: scale(0.97);
+        }
     }
+}
 
-    &__line {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: $space-2 $space-4;
-        padding: 14px 0;
-        border-bottom: 1px solid theme-alpha(brand, 0.2);
+// Poster-style display type: tight, bold, uppercase grotesque.
+@mixin shop-display($size) {
+    margin: 0;
+    font-family: var(--shop-display);
+    font-size: $size;
+    font-weight: 700;
+    line-height: 0.95;
+    letter-spacing: -0.035em;
+    text-transform: uppercase;
+}
 
-        > span:first-child {
-            flex: 1 1 200px;
+@mixin shop-kicker {
+    margin: 0 0 $space-2;
+    color: var(--shop-muted);
+    font-family: var(--shop-display);
+    font-size: 0.875rem;
+    font-weight: 600;
+    font-style: italic;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.shopCheckout {
+    @extend %shopCheckoutFrame;
+}
+
+.shopCheckout {
+    max-width: 1040px;
+
+    &--message {
+        max-width: 560px;
+
+        h1 {
+            @include shop-display(clamp(2rem, 1.5rem + 2vw, 2.75rem));
+            margin-bottom: $space-4;
+        }
+
+        p {
+            margin-bottom: $space-5;
+            color: var(--shop-muted);
         }
     }
 
-    &__total {
-        font-size: $font-size-body;
-    }
-
-    // Title row: the page heading with the hold countdown beside it.
     &__header {
         display: flex;
         flex-wrap: wrap;
+        gap: $space-4;
         align-items: flex-end;
         justify-content: space-between;
-        gap: $space-2 $space-6;
-        margin: 0 0 $space-5;
+        margin-bottom: $space-8;
 
         h1 {
-            margin: 0;
+            @include shop-display(clamp(2.5rem, 1.8rem + 3vw, 3.75rem));
         }
     }
 
-    // Hold countdown: a small label over large digits, red in the final minute.
-    .shopCheckout__timer {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-end;
-        gap: 2px;
-        margin: 0;
+    &__kicker {
+        @include shop-kicker;
+    }
 
-        span {
-            @extend %pageKicker;
-        }
+    &__timer {
+        display: inline-flex;
+        gap: $space-2;
+        align-items: baseline;
+        padding: 8px 14px;
+        border: 1px solid var(--shop-line);
+        border-radius: 999px;
+        background: var(--shop-surface);
+        color: var(--shop-muted);
+        font-size: 0.875rem;
+        transition: color 200ms ease, border-color 200ms ease;
 
         strong {
-            font-size: clamp(2rem, 4vw, 3rem);
-            font-weight: $font-weight-bold;
+            min-width: 4ch;
+            color: var(--shop-ink);
+            font-size: 1rem;
             font-variant-numeric: tabular-nums;
-            line-height: 1;
+            text-align: right;
+            transition: color 200ms ease;
         }
 
-        &--urgent strong {
-            color: theme(error);
-        }
-    }
+        &[data-urgent] {
+            border-color: var(--shop-danger-line);
 
-    // The email trigger as the shop's outlined pill (.shopCard__cartPill), so it reads as the secondary action.
-    .emailContactDialog__trigger {
-        min-height: 48px;
-        min-width: 190px;
-        padding: 0 $space-6;
-        background: theme(surface);
-        color: theme(heading);
-        font-size: $font-size-body;
-
-        &:hover {
-            border-color: theme(brand);
-            background: theme(brand);
-            color: theme(on-fill);
-            transform: none;
-        }
-    }
-
-    // Expired hold: what happened, a way back to the shop, and an email option for students who already paid.
-    // Submitted purchase: the thank-you, what happens next, and a way back to the shop.
-    &__expired,
-    &__submitted {
-        margin: 0 0 $space-7;
-        padding: $space-7;
-        border: 1px solid theme(border-subtle);
-        border-radius: $radius-card;
-        background: theme(tint);
-
-        h2 {
-            margin: 0 0 $space-3;
-            font-family: $font-family-base;
-            font-size: $font-size-subheading;
-            font-weight: $font-weight-bold;
-        }
-
-        // The shop's filled pill (.shopCard__addToCart). Two classes: the page link rule (.shopCheckout a)
-        // outranks a single class.
-        .shopCheckout__pillLink {
-            display: inline-flex;
-            width: auto;
-            min-width: 190px;
-            padding: 0 $space-6;
-            color: theme(on-fill);
-            text-decoration: none;
-        }
-
-        @include media("<tablet") {
-            padding: $space-5;
-
-            .shopCheckout__pillLink,
-            .emailContactDialog__trigger {
-                display: flex;
-                width: 100%;
+            strong {
+                color: var(--shop-danger);
             }
         }
     }
 
-    // Payment reminder under the thank-you, set apart by the bag's subtotal hairline.
-    &__submitted .shopCheckout__submittedNote {
-        margin: $space-5 0;
-        padding-top: $space-5;
-        border-top: 1px solid theme-alpha(brand, 0.14);
-    }
+    &__layout {
+        display: grid;
+        gap: $space-6;
+        align-items: start;
 
-    // Already-paid path, set apart by the same hairline.
-    &__expiredPaid {
-        margin-top: $space-6;
-        padding-top: $space-5;
-        border-top: 1px solid theme-alpha(brand, 0.14);
+        &[data-open] {
+            grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr);
 
-        p {
-            margin-bottom: $space-3;
+            @include media("<sm-desktop") {
+                grid-template-columns: minmax(0, 1fr);
+            }
         }
 
-        .shopCheckout__expiredQuestion {
-            margin-bottom: $space-1;
-            font-weight: $font-weight-medium;
+        &:not([data-open]) {
+            max-width: 560px;
         }
     }
 
-    // Venmo payment panel: the QR card beside the amount due and the three steps.
-    &__pay {
-        margin: $space-7 0 $space-2;
-        padding: $space-7;
-        border: 1px solid theme(border-subtle);
-        border-radius: $radius-card;
-        background: theme(tint);
+    // The summary sits on the right on wide screens and on top on phones, so the total is seen before paying.
+    &__summary {
+        display: grid;
+        gap: $space-4;
 
-        h2 {
-            margin: 0 0 $space-5;
-            font-family: $font-family-base;
-            font-size: $font-size-subheading;
-            font-weight: $font-weight-bold;
-        }
+        .shopCheckout__layout[data-open] & {
+            position: sticky;
+            top: $space-6;
+            order: 2;
 
-        // Two classes: the shared paragraph rule (.shopCheckout p) outranks a single class.
-        .shopCheckout__payTo {
-            margin: 0;
+            @include media("<sm-desktop") {
+                position: static;
+                order: 0;
+            }
         }
+    }
+
+    &__steps {
+        display: grid;
+        gap: $space-4;
+    }
+
+    &__card {
+        position: relative;
+        padding: $space-6;
+        border: 1px solid var(--shop-line);
+        border-radius: 14px;
+        background: var(--shop-surface);
 
         @include media("<tablet") {
             padding: $space-5;
+        }
+    }
+
+    &__cardTitle {
+        margin: 0 0 $space-4;
+        color: var(--shop-ink);
+        font-family: $font-family-base;
+        font-size: 1.0625rem;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+    }
+
+    &__stepNumber {
+        display: grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        margin-bottom: $space-3;
+        border-radius: 999px;
+        background: var(--shop-ink);
+        color: var(--shop-surface);
+        font-size: 0.75rem;
+        font-weight: 700;
+        line-height: 1;
+    }
+
+    &__lines {
+        display: grid;
+        gap: 0;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    &__line {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        gap: 2px $space-3;
+        align-items: baseline;
+        padding: $space-3 0;
+        border-bottom: 1px solid var(--shop-line);
+
+        &:first-child {
+            padding-top: 0;
+        }
+    }
+
+    &__lineQty {
+        display: grid;
+        place-items: center;
+        min-width: 24px;
+        height: 24px;
+        padding: 0 6px;
+        border-radius: 6px;
+        background: var(--shop-paper);
+        font-size: 0.8125rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+
+    &__lineName {
+        font-size: 0.9375rem;
+    }
+
+    &__linePrice {
+        font-size: 0.9375rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    &__lineRemove {
+        grid-column: 2;
+        justify-self: start;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--shop-muted);
+        font: inherit;
+        font-size: 0.8125rem;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        cursor: pointer;
+        transition: color 150ms ease;
+
+        @media (hover: hover) and (pointer: fine) {
+            &:hover {
+                color: var(--shop-ink);
+            }
+        }
+
+        &:disabled {
+            cursor: default;
+            opacity: 0.5;
+        }
+    }
+
+    &__total {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding-top: $space-4;
+        font-size: 0.9375rem;
+
+        strong {
+            font-size: 1.375rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -0.02em;
         }
     }
 
     &__payBody {
         display: grid;
-        grid-template-columns: minmax(0, 240px) minmax(0, 1fr);
-        gap: $space-7;
+        grid-template-columns: 140px minmax(0, 1fr);
+        gap: $space-5;
         align-items: center;
 
         @include media("<tablet") {
@@ -210,181 +314,264 @@
     }
 
     &__qr {
-        width: 100%;
-        max-width: 240px;
-        margin: 0 auto;
-        overflow: hidden;
-        border-radius: $radius-card-media;
-        background: $color-white;
-        box-shadow: 0 14px 30px theme-alpha(shadow, 0.13);
+        margin: 0;
+        padding: $space-2;
+        border: 1px solid var(--shop-line);
+        border-radius: 12px;
+        background: #fff;
 
         img {
             display: block;
             width: 100%;
             height: auto;
         }
+
+        @include media("<tablet") {
+            max-width: 180px;
+        }
     }
 
     &__payTo {
-        font-size: $font-size-body;
+        margin-bottom: $space-3;
+        font-size: 1.0625rem;
     }
 
-    &__steps {
+    &__howTo {
         display: grid;
-        gap: $space-3;
-        margin: $space-5 0 0;
-        padding: 0;
-        list-style: none;
-        counter-reset: shop-checkout-step;
+        gap: $space-2;
+        margin: 0;
+        padding-left: 1.25em;
+        color: var(--shop-muted);
+        font-size: 0.9375rem;
+        line-height: 1.45;
+    }
 
-        li {
-            position: relative;
-            min-height: 26px;
-            padding-left: $space-10;
-            line-height: 1.45;
-            counter-increment: shop-checkout-step;
+    &__form {
+        display: grid;
+        gap: $space-5;
+    }
 
-            &::before {
-                content: counter(shop-checkout-step);
-                position: absolute;
-                top: 0;
-                left: 0;
-                display: grid;
-                place-items: center;
-                width: 26px;
-                height: 26px;
-                border-radius: $radius-pill;
-                background: theme(accent);
-                color: theme(on-fill);
-                font-size: 0.85rem;
-                font-weight: $font-weight-bold;
+    &__fieldHeader {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+
+        .shopCheckout__cardTitle {
+            margin: 0;
+        }
+    }
+
+    &__requiredNote {
+        color: var(--shop-muted);
+        font-size: 0.8125rem;
+
+        span {
+            color: var(--shop-danger);
+        }
+    }
+
+    &__field {
+        display: grid;
+        gap: $space-2;
+
+        label {
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+
+        input,
+        select {
+            width: 100%;
+            height: 46px;
+            padding: 0 $space-3;
+            border: 1px solid var(--shop-line-strong);
+            border-radius: 10px;
+            background: var(--shop-surface);
+            color: var(--shop-ink);
+            font: inherit;
+            font-size: 1rem;
+            transition: border-color 150ms ease, box-shadow 150ms ease;
+
+            &:focus-visible {
+                border-color: var(--shop-ink);
+                outline: none;
+                box-shadow: 0 0 0 3px var(--shop-focus-ring);
+            }
+
+            &[aria-invalid="true"] {
+                border-color: var(--shop-danger);
+            }
+
+            &:disabled {
+                opacity: 0.6;
             }
         }
     }
 
-    form {
-        display: flex;
-        flex-direction: column;
-        gap: $space-2;
-        margin-top: $space-6;
-    }
-
-    label {
-        font-weight: $font-weight-medium;
-    }
-
-    input,
-    select {
-        padding: $space-3 14px;
-        border: 1px solid theme-alpha(brand, 0.4);
-        border-radius: $radius-card;
-        font: inherit;
-        color: inherit;
-
-        &[aria-invalid="true"] {
-            border-color: theme(error);
-        }
-    }
-
-    select {
-        background: theme(surface);
+    &__required::after {
+        margin-left: 2px;
+        color: var(--shop-danger);
+        content: "*";
     }
 
     &__optional {
-        color: theme(text-muted);
-        font-weight: $font-weight-regular;
+        color: var(--shop-muted);
+        font-weight: 400;
     }
 
-    &__error {
-        color: theme(error-dark);
-        font-weight: $font-weight-medium;
-    }
+    &__inputWrap {
+        position: relative;
 
-    // Field message under an input: a red marker beside the reason.
-    // Two classes so the shared paragraph rule (.shopCheckout p) does not reset the spacing.
-    .shopCheckout__fieldError {
-        display: flex;
-        align-items: flex-start;
-        gap: $space-2;
-        margin: -4px 0 0;
-        color: theme(error-dark);
-        font-size: $font-size-body;
-        font-weight: $font-weight-medium;
-        line-height: 1.4;
-    }
-
-    .shopCheckout__errorIcon {
-        display: inline-grid;
-        flex: 0 0 18px;
-        place-items: center;
-        width: 18px;
-        height: 18px;
-        margin-top: 1px;
-        border-radius: $radius-pill;
-        background: theme(error);
-        color: theme(on-fill);
-        font-size: 0.75rem;
-        font-weight: $font-weight-bold;
-        line-height: 1;
-    }
-
-    // Required fields: a red asterisk after the label, explained once on the first label's row.
-    .shopCheckout__required::after {
-        content: " *";
-        color: theme(error);
-        font-size: 1.2em;
-        font-weight: $font-weight-bold;
-        line-height: 1;
-    }
-
-    .shopCheckout__fieldHeader {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: $space-3;
-    }
-
-    .shopCheckout__requiredNote {
-        margin: 0;
-        color: theme(text-muted);
-        font-size: 0.9rem;
-
-        span {
-            color: theme(error);
-            font-size: 1.2em;
-            font-weight: $font-weight-bold;
-            line-height: 1;
+        input {
+            padding-left: 30px;
         }
+    }
+
+    &__inputPrefix {
+        position: absolute;
+        top: 50%;
+        left: $space-3;
+        color: var(--shop-muted);
+        transform: translateY(-50%);
+        pointer-events: none;
+    }
+
+    &__fieldError,
+    &__error {
+        display: flex;
+        gap: $space-2;
+        align-items: center;
+        color: var(--shop-danger);
+        font-size: 0.875rem;
+    }
+
+    &__errorIcon {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 16px;
+        height: 16px;
+        border-radius: 999px;
+        background: var(--shop-danger);
+        color: var(--shop-surface);
+        font-size: 0.6875rem;
+        font-weight: 700;
     }
 
     &__actions {
         display: flex;
         flex-wrap: wrap;
         gap: $space-3;
-        margin-top: $space-2;
+        align-items: center;
     }
 
-    &__button {
-        display: inline-block;
-        padding: $space-3 $space-5;
-        border: 0;
-        text-decoration: none;
-        border-radius: $radius-card;
-        background: theme(accent);
-        color: theme(on-fill);
-        font: inherit;
-        font-weight: $font-weight-medium;
-        cursor: pointer;
+    &__notice {
+        display: grid;
+        gap: $space-3;
+        max-width: 560px;
+        margin-bottom: $space-6;
+        padding: $space-6;
+        border: 1px solid var(--shop-line);
+        border-radius: 14px;
+        background: var(--shop-paper);
 
-        &:disabled {
-            opacity: 0.55;
-            cursor: not-allowed;
+        h2 {
+            margin: 0;
+            font-size: 1.125rem;
+            font-weight: 600;
         }
 
-        &--quiet {
-            background: transparent;
-            color: theme(heading);
-            border: 1px solid theme-alpha(brand, 0.4);
+        .shopCheckout__button {
+            justify-self: start;
         }
+    }
+
+    &__expiredPaid {
+        display: grid;
+        gap: $space-2;
+        margin-top: $space-3;
+        padding-top: $space-4;
+        border-top: 1px solid var(--shop-line);
+    }
+
+    &__expiredQuestion {
+        font-weight: 600;
+    }
+}
+
+// Buttons: ink fill for the one primary action, outline for the rest. Press feedback, no hover motion.
+.shopCheckout__button {
+    display: inline-flex;
+    gap: $space-2;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    padding: 0 $space-6;
+    border: 1px solid var(--shop-line-strong);
+    border-radius: 10px;
+    background: var(--shop-surface);
+    color: var(--shop-ink);
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 150ms ease, border-color 150ms ease, opacity 150ms ease,
+        transform 160ms var(--ease-out);
+
+    @media (hover: hover) and (pointer: fine) {
+        &:hover:not(:disabled) {
+            background: var(--shop-paper);
+        }
+    }
+
+    &:active:not(:disabled) {
+        transform: scale(0.97);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--shop-ink);
+        outline-offset: 2px;
+    }
+
+    &:disabled {
+        cursor: not-allowed;
+        opacity: 0.45;
+    }
+
+    &--primary {
+        flex: 1 1 auto;
+        border-color: var(--shop-ink);
+        background: var(--shop-ink);
+        color: var(--shop-surface);
+
+        @media (hover: hover) and (pointer: fine) {
+            &:hover:not(:disabled) {
+                background: var(--shop-ink-hover);
+            }
+        }
+    }
+
+    &--quiet {
+        border-color: transparent;
+        background: transparent;
+        color: var(--shop-muted);
+    }
+
+    // Primary sits beside Cancel on wide screens and fills the row on phones.
+    &--primary {
+        max-width: 280px;
+
+        @include media("<tablet") {
+            max-width: none;
+        }
+    }
+}
+
+// Reduced motion drops the press movement.
+@media (prefers-reduced-motion: reduce) {
+    .shopCheckout__button:active:not(:disabled),
+    .shopCheckout__button--primary:active:not(:disabled) {
+        transform: none;
     }
 }

@@ -10,7 +10,7 @@ function Footer() {
                     <Link className="footerBrand" to="/" aria-label="IUGA home">
                         <img src="/iuga-logo.png" alt="IUGA logo, links to home" />
                     </Link>
-                    <p className="footerCopyright">© {year} Informatics Undergraduate Association</p>
+                    <p className="footerCopyright">© {year} Informatics Undergraduate Association · <Link to="/privacy">Privacy</Link></p>
                     <div className="footerSocials">
                         <a href="mailto:iuga@uw.edu"><img src="/assets/icons/email-icon.svg" alt="Email IUGA"/></a>
                         <a href="https://www.facebook.com/groups/232675096843082" target="_blank" rel="noreferrer"><img src="/assets/icons/facebook-icon.svg" alt="IUGA on Facebook"/></a>

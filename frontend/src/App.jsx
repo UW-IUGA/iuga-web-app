@@ -13,6 +13,7 @@ import ShopOrdersPage from "./pages/ShopOrders";
 import ShopPickupPage from "./pages/ShopPickup";
 import ShopInsightsPage from "./pages/ShopInsights";
 import ShopSchedulePage from "./pages/ShopSchedule";
+import PrivacyPage from "./pages/Privacy";
 import { ToastContainer, Bounce } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
@@ -125,6 +126,7 @@ function App() {
           />
           <Route path="/about" element={<AboutPage teams={iugaTeams} />} />
           <Route path="/get-involved" element={<GetInvolvedPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
         </Routes>
       </ShopCartProvider>
       {showSiteChrome && <Footer />}

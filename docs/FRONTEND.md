@@ -246,6 +246,7 @@ Defined in `src/App.jsx`:
 | `/admin/shop/schedule` | `ShopSchedulePage` | Officer pickup schedule: a building and floor, an optional room, and up to 12 pickup days, each a date with start and end times. A live preview shows the card buyers see (`components/ShopPickupDetails.jsx`, worded like the pickup posters). Past days drop off on their own. Calls `GET` and `PUT /api/v1/shop/pickup`; saving requires `shop.purchases.review`. |
 | `/elections` | `ElectionPage` | Static data from `assets/data/CandidateData.js` |
 | `/electionfaq` | `ElectionsFAQPage` | Static data from `assets/data/ElectionFAQData.js` |
+| `/privacy` | `PrivacyPage` | Static page describing Google Analytics, with the opt-out button when analytics is on for the build |
 | `/get-involved` | `GetInvolvedPage` | Static committee leaders from `frontend/src/assets/data/teams/2026.js`; Creative application status from public `GET /api/v1/recruitment/creative` |
 
 The backend also serves `index.html` for each of these paths to enable deep linking (see [BACKEND.md](./BACKEND.md#spa-routes)).

@@ -1,0 +1,27 @@
+@use "../abstracts" as *;
+@use "../base/misc";
+
+.privacy {
+    @extend %pageFrame;
+    padding: 0 0 $space-16;
+}
+
+.privacy__toggle {
+    margin-left: $space-2;
+}
+
+.privacy__section {
+    max-width: 68ch;
+    margin-bottom: $space-8;
+
+    h2 {
+        margin: 0 0 $space-4;
+        font-size: $font-size-subheading;
+    }
+
+    a {
+        color: inherit;
+        text-decoration: underline;
+        @include focus-ring;
+    }
+}

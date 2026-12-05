@@ -10,7 +10,7 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuthContext } from "./AuthContext";
 import {
     addToCart,
@@ -267,9 +267,11 @@ export function ShopCartProvider({ children }) {
         return () => { active = false; };
     }, [checkoutParam, isAuthenticated, checkoutSessionId]);
 
+    const { pathname } = useLocation();
+    // Admin pages have no site navbar, so look for the cart's spot again on every page change.
     useEffect(() => {
         setCartHost(document.getElementById("shop-cart-slot"));
-    }, []);
+    }, [pathname]);
 
     const updateCart = useCallback((nextCart) => {
         setCart(nextCart);

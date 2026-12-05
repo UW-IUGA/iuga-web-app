@@ -6,7 +6,7 @@
  */
 import { StrictMode } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, useLocation } from "react-router-dom";
+import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { ShopCartProvider } from "./ShopCartContext";
 import ShopPage from "../pages/Shop";
 
@@ -91,6 +91,40 @@ afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
     sessionStorage.clear();
+});
+
+function SiteNavbarSlot() {
+    const { pathname } = useLocation();
+    const navigate = useNavigate();
+    return (
+        <>
+            <button type="button" onClick={() => navigate("/shop")}>Go to shop</button>
+            {!pathname.startsWith("/admin") && <div id="shop-cart-slot" />}
+        </>
+    );
+}
+
+describe("the cart icon in the navbar", () => {
+    afterEach(() => {
+        cleanup();
+        vi.restoreAllMocks();
+        sessionStorage.clear();
+    });
+
+    it("appears on the shop after starting on an admin page, which has no site navbar", async () => {
+        mockApi();
+        storeCart([bag]);
+        render(
+            <MemoryRouter initialEntries={["/admin/shop/orders"]}>
+                <ShopCartProvider><SiteNavbarSlot /></ShopCartProvider>
+            </MemoryRouter>
+        );
+        expect(screen.queryByRole("button", { name: /^Cart, / })).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole("button", { name: "Go to shop" }));
+
+        expect(await screen.findByRole("button", { name: "Cart, 1 item" })).toBeInTheDocument();
+    });
 });
 
 describe("starting checkout from the cart", () => {

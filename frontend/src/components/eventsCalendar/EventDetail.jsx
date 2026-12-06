@@ -1,9 +1,33 @@
 import { useEffect } from "react";
 import { colorForLabels, formatEventDateTime } from "../../utils/calendar/calendar";
+import { resources } from "../../assets/data/ResourcesData";
+import { resourceTags } from "../../assets/data/Enum";
 import { primaryCategory } from "../../utils/eventCategory";
 import ContourCover from "../ContourCover";
+import { ResourceIcon } from "../ResourceCard";
 import EventRsvp from "./EventRsvp";
 import { useEventRsvp } from "./EventRsvpContext";
+
+const normalizeWords = (value) =>
+    value
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}]+/gu, " ")
+        .trim();
+
+const organizations = [
+    {
+        resource: { rName: "IUGA", rImage: "/iuga-logo.png", rImageInset: true },
+        aliases: ["iuga", "informatics undergraduate association"],
+    },
+    ...resources[resourceTags.COMMUNITY]
+        .filter(({ rImage }) => rImage)
+        .map((resource) => ({
+            resource,
+            aliases: [...resource.rName.split(/[()]/), ...(resource.rAliases ?? [])]
+                .map(normalizeWords)
+                .filter(Boolean),
+        })),
+];
 
 // Displays an event's details, including optional location, organizer, attendance,
 // photo, and RSVP, in day overlays and popovers.
@@ -26,6 +50,12 @@ function EventDetail({ event: listEvent, headingLevel = 3 }) {
               showParticipants: loaded.showParticipants ?? false,
           }
         : listEvent;
+
+    const organizerText = ` ${normalizeWords(event.organizers ?? "")} `;
+    const titleText = ` ${normalizeWords(event.name)} `;
+    const logos = organizations.filter(({ aliases }) =>
+        aliases.some((alias) => organizerText.includes(` ${alias} `) || titleText.includes(` ${alias} `)),
+    );
 
     return (
         <article className="detail">
@@ -55,28 +85,41 @@ function EventDetail({ event: listEvent, headingLevel = 3 }) {
 
                 {event.description && <p className="detail__description">{event.description}</p>}
 
-                <dl className="detail__meta">
+                <div className="detail__meta">
+                    <dl className="detail__facts">
                     {event.location && (
                         <div className="detail__pair">
                             <dt>Location</dt>
                             <dd>{event.location}</dd>
-                        </div>
-                    )}
+                            </div>
+                        )}
 
-                    {event.organizers && (
-                        <div className="detail__pair">
-                            <dt>Organizers</dt>
-                            <dd>{event.organizers}</dd>
-                        </div>
-                    )}
+                        {event.organizers && (
+                            <div className="detail__pair">
+                                <dt>Organizers</dt>
+                                <dd>{event.organizers}</dd>
+                            </div>
+                        )}
 
-                    {event.showParticipants && event.participants !== null && (
-                        <div className="detail__pair">
-                            <dt>Attending</dt>
-                            <dd>{event.participants}</dd>
+                        {event.showParticipants && event.participants !== null && (
+                            <div className="detail__pair">
+                                <dt>Attending</dt>
+                                <dd>{event.participants}</dd>
+                            </div>
+                        )}
+                    </dl>
+                    {logos.length > 0 && (
+                        <div className="detail__logos">
+                            {logos.map(({ resource }) => (
+                                <ResourceIcon
+                                    key={resource.rName}
+                                    resource={resource}
+                                    noFill={resource.rName === "IUGA"}
+                                />
+                            ))}
                         </div>
                     )}
-                </dl>
+                        </div>
 
                 {rsvp && <EventRsvp event={event} />}
             </div>

@@ -488,14 +488,35 @@ export function eventSegments(event, timeZone = TIMEZONE) {
     return segments;
 }
 
-// Side-by-side packing for events that overlap in time.
+// The time grid draws 48px per hour. Reserve one title line even for a short event.
+export const GRID_HOUR_HEIGHT = 48;
+export const GRID_MIN_TILE_MINUTES = 30;
+
+// Side-by-side packing for events that overlap on screen.
 //
 // Events are grouped into clusters of transitively-overlapping neighbours,
 // then each is dropped into the first column whose previous event has already
 // ended. Every event in a cluster reports the cluster's total column count so
 // the view can divide the width evenly.
 export function layoutOverlaps(events) {
-    const sorted = [...events].sort((a, b) => a.startMinutes - b.startMinutes || b.endMinutes - a.endMinutes);
+    // Reserve the first hour for the title and time. Only yield an empty body
+    // if at least one compact tile fits there and two long bodies won't stack.
+    const labelMinutes = 60;
+    const fullEnd = (item) => item.displayEndMinutes ?? item.endMinutes;
+    const longTiles = events.filter(
+        (item) => fullEnd(item) - item.startMinutes >= labelMinutes + GRID_MIN_TILE_MINUTES,
+    );
+    const backdrops = new Set(
+        longTiles.filter(
+            (item) =>
+                !longTiles.some(
+                    (other) =>
+                        other !== item && item.startMinutes < fullEnd(other) && other.startMinutes < fullEnd(item),
+                ),
+        ),
+    );
+    const displayEnd = (item) => (backdrops.has(item) ? item.startMinutes + labelMinutes : fullEnd(item));
+    const sorted = [...events].sort((a, b) => a.startMinutes - b.startMinutes || displayEnd(b) - displayEnd(a));
 
     const packed = [];
     let cluster = [];
@@ -511,11 +532,18 @@ export function layoutOverlaps(events) {
                 column = columnEnds.length;
                 columnEnds.push(0);
             }
-            columnEnds[column] = item.endMinutes;
+            columnEnds[column] = displayEnd(item);
             item.columnIndex = column;
         }
 
-        for (const item of cluster) item.columnCount = columnEnds.length;
+        cluster[0].clusterSize = cluster.length;
+        for (const item of cluster) {
+            item.columnCount = columnEnds.length;
+            item.isBackdrop = backdrops.has(item);
+            item.overBackdrop = [...backdrops].some(
+                (backdrop) => item.startMinutes >= displayEnd(backdrop) && item.startMinutes < fullEnd(backdrop),
+            );
+        }
         packed.push(...cluster);
     };
 
@@ -526,31 +554,17 @@ export function layoutOverlaps(events) {
             clusterEnd = -Infinity;
         }
         cluster.push(item);
-        clusterEnd = Math.max(clusterEnd, item.endMinutes);
+        clusterEnd = Math.max(clusterEnd, displayEnd(item));
     }
     flush();
 
     return packed;
 }
 
-// How far past its own share of the column an overlapped event reaches, as a
-// multiple of that share. Google Calendar's cascade: an event runs on under
-// the one to its right, so both stay readable without halving either.
-const OVERLAP_REACH = 1.7;
-
-// Horizontal placement inside a day column, as percentages of its width, for
-// an event packed by layoutOverlaps. Events in a cluster step right by an
-// equal share; each but the rightmost reaches on past its share, under the
-// next one. The rightmost keeps its share exactly, so nothing ever extends
-// past the column's right edge. `layer` stacks later columns on top, which is
-// what makes the overlap read as a cascade rather than a collision.
+// Horizontal placement inside a day column, as percentages of its width.
 export function overlapBox(columnIndex, columnCount) {
-    const share = 100 / columnCount;
-    const left = columnIndex * share;
-    const isLast = columnIndex === columnCount - 1;
-    const width = isLast ? share : Math.min(share * OVERLAP_REACH, 100 - left);
-
-    return { left, width, layer: columnIndex };
+    const width = 100 / columnCount;
+    return { left: columnIndex * width, width };
 }
 
 // Build one column per day in `dates`, each carrying that day's events
@@ -566,11 +580,13 @@ export function buildDayColumns(dates, events, timeZone = TIMEZONE) {
         for (const event of events) {
             for (const segment of eventSegments(event, timeZone)) {
                 if (segment.key !== key) continue;
+                const displayEndMinutes = Math.max(segment.endMinutes, segment.startMinutes + GRID_MIN_TILE_MINUTES);
                 timed.push({
                     ...segment,
                     event,
+                    displayEndMinutes,
                     top: (segment.startMinutes / MINUTES_PER_DAY) * 100,
-                    height: ((segment.endMinutes - segment.startMinutes) / MINUTES_PER_DAY) * 100,
+                    height: ((displayEndMinutes - segment.startMinutes) / MINUTES_PER_DAY) * 100,
                 });
             }
         }

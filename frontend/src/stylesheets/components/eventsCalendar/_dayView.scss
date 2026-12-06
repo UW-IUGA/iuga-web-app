@@ -89,12 +89,35 @@ Expected Response Information: A single-day schedule; picking an event opens its
     }
 
     .detail__meta {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: $calendar-space-xs;
         margin-top: $calendar-space-sm;
         padding-top: $calendar-space-sm;
         border-top: 1px solid $calendar-rule;
 
         font-size: 13px;
-        line-height: 155%;
+        line-height: 1.55;
+    }
+
+    .detail__facts {
+        flex: 1 1 10rem;
+        min-width: 0;
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .detail__logos {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: $calendar-space-sm $calendar-space-md;
+        margin-inline-start: auto;
+
+        --resource-icon-size: 2.5rem;
     }
 
     .detail__pair {

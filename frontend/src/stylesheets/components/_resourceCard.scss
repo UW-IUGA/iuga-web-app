@@ -17,9 +17,9 @@
 
 .resourceCardIcon {
     display: grid;
-    width: 60px;
-    height: 60px;
-    flex: 0 0 60px;
+    width: var(--resource-icon-size, 60px);
+    height: var(--resource-icon-size, 60px);
+    flex: 0 0 auto;
     place-items: center;
     overflow: hidden;
     border: 1px solid theme-alpha(brand, 0.14);
@@ -42,6 +42,10 @@
     box-sizing: border-box;
     padding: 14%;
     object-fit: contain;
+}
+
+.resourceCardIcon--noFill {
+    background: transparent;
 }
 
 .resourceCardContent {
@@ -81,11 +85,7 @@
     .resourceCard {
         min-height: 0;
         padding: 18px;
-    }
 
-    .resourceCardIcon {
-        width: 48px;
-        height: 48px;
-        flex-basis: 48px;
+        --resource-icon-size: 48px;
     }
 }

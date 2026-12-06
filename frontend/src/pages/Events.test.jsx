@@ -5,10 +5,11 @@ Expected Request Information: The event list request, answered by the test.
 Expected Response Information: The calendar a visitor sees, and its loading and failure states.
 */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { formatMonthYear } from "../utils/calendar/calendar";
 import EventsPage from "./Events";
+import { clearEventListCache } from "../hooks/useEventList";
 
 let production = true;
 let isAuthenticated = false;
@@ -105,6 +106,7 @@ const miniLabel = (container) => container.querySelector(".mini__label").textCon
 let fetchSpy;
 
 beforeEach(() => {
+    clearEventListCache();
     production = true;
     isAuthenticated = false;
     permissions = new Set();
@@ -125,6 +127,39 @@ describe("Events page: the event list", () => {
 
         expect(fetchSpy).toHaveBeenCalledWith("/api/v1/events/", { method: "GET" });
         expect(screen.getByRole("button", { name: /Study Jam/ })).toBeInTheDocument();
+    });
+
+    it("skips the loading state on a return visit when the list is already held", async () => {
+        await visit("/events?date=2026-10-20");
+        cleanup();
+
+        await visit("/events?date=2026-10-20");
+
+        expect(screen.queryByRole("status")).not.toBeInTheDocument();
+        expect(written().get("view")).toBe("month");
+    });
+
+    it("keeps the year view when it is chosen while the list is still loading", async () => {
+        let answer;
+        fetchSpy.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+        render(page("/events?date=2026-10-20"));
+
+        fireEvent.click(screen.getByRole("radio", { name: "Year" }));
+        await act(async () => answer(jsonResponse(EVENTS)));
+
+        expect(written().has("view")).toBe(false);
+    });
+
+    it("draws the month skeleton while the list loads, then the month once it arrives", async () => {
+        let answer;
+        fetchSpy.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+        const { container } = render(page("/events?view=month&date=2026-10-20"));
+
+        await waitFor(() => expect(container.querySelectorAll(".sk").length).toBeGreaterThan(0));
+
+        await act(async () => answer(jsonResponse(EVENTS)));
+
+        await waitFor(() => expect(container.querySelectorAll(".sk")).toHaveLength(0));
     });
 
     it("says it is loading until the list arrives, without claiming the month is empty", async () => {
@@ -494,6 +529,27 @@ describe("Events page: views and navigation", () => {
         // Year is the default, so it leaves the URL rather than being written.
         expect(written().has("view")).toBe(false);
         expect(container.querySelector(".mini")).toBeNull();
+    });
+
+    it("opens the month view on a first visit when its month has events", async () => {
+        await visit("/events?date=2026-10-20");
+
+        expect(written().get("view")).toBe("month");
+        expect(written().get("date")).toBe("2026-10-20");
+    });
+
+    it("keeps the year view on a first visit when its month has no events", async () => {
+        await visit("/events?date=2026-12-02");
+
+        expect(written().has("view")).toBe(false);
+    });
+
+    it("keeps the year view when chosen after the month default", async () => {
+        await visit("/events?date=2026-10-20");
+
+        fireEvent.click(screen.getByRole("radio", { name: "Year" }));
+
+        expect(written().has("view")).toBe(false);
     });
 
     it("opens a day when a month pad is clicked", async () => {

@@ -17,11 +17,13 @@ import { EventRsvpProvider } from "../components/eventsCalendar/EventRsvpContext
 import Legend from "../components/eventsCalendar/Legend";
 import MiniMonth from "../components/eventsCalendar/MiniMonth";
 import MonthCard from "../components/eventsCalendar/MonthCard";
+import MonthSkeleton from "../components/eventsCalendar/MonthSkeleton";
 import PastEvents from "../components/eventsCalendar/PastEvents";
 import WeekView from "../components/eventsCalendar/WeekView";
 import YearView from "../components/eventsCalendar/YearView";
 import { useAuthContext } from "../context/AuthContext";
 import useCalendarView from "../hooks/useCalendarView";
+import useDelayedSkeleton from "../hooks/useDelayedSkeleton";
 import useEventList from "../hooks/useEventList";
 import useSwipeStep from "../hooks/useSwipeStep";
 import useTagFilter from "../hooks/useTagFilter";
@@ -41,7 +43,7 @@ const SIDEBAR_MODES = ["month", "week", "day"];
 function ListStatus({ status, onRetry }) {
   if (status === "loading") {
     return (
-      <p className="events__status" role="status">
+      <p className="sr-only" role="status">
         Loading events…
       </p>
     );
@@ -60,8 +62,19 @@ function ListStatus({ status, onRetry }) {
 }
 
 function EventsPage() {
-  const { mode, selectedDate, goToDay, goToDate, goToToday, step, setMode } =
-    useCalendarView();
+  const {
+    mode,
+    hasChosenMode,
+    selectedDate,
+    goToDay,
+    goToDate,
+    goToToday,
+    step,
+    setMode,
+    applyInitialMode,
+    initialModeSettled,
+    settleInitialMode,
+  } = useCalendarView();
   const { can, isAuthenticated } = useAuthContext();
   const { records, status, retry } = useEventList({
     refreshKey: isAuthenticated,
@@ -112,6 +125,37 @@ function EventsPage() {
 
   const selectedDateParts = zonedParts(selectedDate);
 
+  // A first visit with no view in the URL opens the month view when the month
+  // it lands on has events, and the year view otherwise. Decided once the list
+  // has loaded, so a later move to year stays put.
+  // Until the default is settled the calendar waits behind the loading message,
+  // so the year view never paints first. Any move by the visitor settles it.
+  const choosingInitialMode =
+    !initialModeSettled && !hasChosenMode && status !== "failed";
+  useEffect(() => {
+    if (initialModeSettled || status === "loading") return;
+    if (hasChosenMode || status !== "ready") {
+      settleInitialMode();
+      return;
+    }
+    const hasEventsThisMonth = allEvents.some(
+      (event) =>
+        event.year === selectedDateParts.year &&
+        event.month === selectedDateParts.month,
+    );
+    applyInitialMode(hasEventsThisMonth ? "month" : "year");
+  }, [
+    initialModeSettled,
+    hasChosenMode,
+    status,
+    allEvents,
+    selectedDateParts.year,
+    selectedDateParts.month,
+    applyInitialMode,
+    settleInitialMode,
+  ]);
+  const showingLoading = status === "loading" || choosingInitialMode;
+
   // The single month the month view shows, positioned by the selected date,
   // with the days either side of it filled in too.
   const rows = useMemo(
@@ -122,6 +166,13 @@ function EventsPage() {
     [selectedDateParts.year, selectedDateParts.month, events],
   );
 
+  const monthTitle = `${MONTH_NAMES[selectedDateParts.month]} ${selectedDateParts.year}`;
+  // While the first-visit view is undecided, the month skeleton stands in: it
+  // is the default for most visits. It waits out a short delay so a quick load
+  // never flashes it, and stays for a minimum time once shown.
+  const skeletonShown = useDelayedSkeleton(showingLoading);
+  const showSkeleton = skeletonShown && (mode === "month" || mode === "year");
+
   let view;
   if (mode === "year") {
     view = <YearView events={events} onPickDay={goToDay} />;
@@ -130,16 +181,10 @@ function EventsPage() {
       <WeekView anchor={selectedDate} events={events} onSelectDay={goToDay} />
     );
   } else if (mode === "day") {
-    view = (
-      <DayView anchor={selectedDate} events={events} />
-    );
+    view = <DayView anchor={selectedDate} events={events} />;
   } else {
     view = (
-      <MonthCard
-        title={`${MONTH_NAMES[selectedDateParts.month]} ${selectedDateParts.year}`}
-        rows={rows}
-        onPickDay={goToDay}
-      />
+      <MonthCard title={monthTitle} rows={rows} onPickDay={goToDay} />
     );
   }
 
@@ -181,8 +226,15 @@ function EventsPage() {
               ref={mainRef}
               className={`events__main${hasSidebar ? " events__main--swipe" : ""}`}
             >
-              <ListStatus status={status} onRetry={retry} />
-              {view}
+              <ListStatus
+                status={showingLoading ? "loading" : status}
+                onRetry={retry}
+              />
+              {showSkeleton ? (
+                <MonthSkeleton title={monthTitle} rows={rows} />
+              ) : (
+                !showingLoading && view
+              )}
             </div>
           </div>
 

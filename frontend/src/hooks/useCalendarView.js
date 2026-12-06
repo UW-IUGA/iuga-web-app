@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { addDays, addMonths, addWeeks, buildWeekDates, zonedMidnight, toISODate } from "../utils/calendar/calendar";
 
@@ -41,11 +41,15 @@ function parseDateParam(value) {
 
 export default function useCalendarView() {
     const [params, setParams] = useSearchParams();
+    // Once the first-visit view is settled, by the page or by the visitor's own
+    // move, it is not chosen again.
+    const [initialModeSettled, setInitialModeSettled] = useState(false);
 
     const viewParam = params.get("view");
     const dateParam = params.get("date");
 
-    const mode = VIEW_MODES.includes(viewParam) ? viewParam : DEFAULT_VIEW;
+    const hasChosenMode = VIEW_MODES.includes(viewParam);
+    const mode = hasChosenMode ? viewParam : DEFAULT_VIEW;
     // No stored date means today, which is what a first visit should open on.
     const selectedDate = useMemo(() => parseDateParam(dateParam) ?? new Date(), [dateParam]);
     const weekDates = useMemo(() => buildWeekDates(selectedDate), [selectedDate]);
@@ -55,6 +59,7 @@ export default function useCalendarView() {
             const view = nextMode ?? mode;
             const date = toISODate(nextSelectedDate);
 
+            setInitialModeSettled(true);
             // A new history entry per move, so Back steps back through the views.
             setParams((current) => {
                 const next = new URLSearchParams(current);
@@ -83,8 +88,29 @@ export default function useCalendarView() {
     );
     const setMode = useCallback((view) => updateCalendarUrl(selectedDate, view), [selectedDate, updateCalendarUrl]);
 
+    // The page's first-visit choice of view. It replaces the history entry, so
+    // Back does not step through the swap.
+    const settleInitialMode = useCallback(() => setInitialModeSettled(true), []);
+
+    const applyInitialMode = useCallback(
+        (view) => {
+            setInitialModeSettled(true);
+            setParams(
+                (current) => {
+                    const next = new URLSearchParams(current);
+                    if (view === DEFAULT_VIEW) next.delete("view");
+                    else next.set("view", view);
+                    return next;
+                },
+                { replace: true },
+            );
+        },
+        [setParams],
+    );
+
     return {
         mode,
+        hasChosenMode,
         selectedDate,
         weekDates,
         isDefaultMode: mode === DEFAULT_VIEW,
@@ -93,5 +119,8 @@ export default function useCalendarView() {
         goToToday,
         step,
         setMode,
+        applyInitialMode,
+        initialModeSettled,
+        settleInitialMode,
     };
 }

@@ -18,9 +18,17 @@ import { isProduction } from "../runtime";
 
 const SAMPLE_EVENTS = [...mockCalendarData, ...mockUpcomingEvents];
 
+// The last list that arrived, kept for the page's lifetime so a visit that
+// follows another page (Home, then Events) starts with the events in hand.
+let cachedRecords = null;
+
+export function clearEventListCache() {
+    cachedRecords = null;
+}
+
 export default function useEventList({ refreshKey } = {}) {
-    const [records, setRecords] = useState([]);
-    const [status, setStatus] = useState("loading");
+    const [records, setRecords] = useState(() => cachedRecords ?? []);
+    const [status, setStatus] = useState(() => (cachedRecords ? "ready" : "loading"));
     // Bumped to ask for the list again.
     const [request, setRequest] = useState(0);
     const retry = useCallback(() => setRequest((count) => count + 1), []);
@@ -42,6 +50,7 @@ export default function useEventList({ refreshKey } = {}) {
             })
             .then((list) => {
                 if (!isCurrent) return;
+                cachedRecords = list;
                 setRecords(list);
                 setStatus("ready");
             })

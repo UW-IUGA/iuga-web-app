@@ -4,6 +4,7 @@ Authentication/Authorization Requirements: Auth context, runtime mode, and the A
 Expected Request Information: Event details and RSVP requests, each answered by the test.
 Expected Response Information: What a student sees about attending an event.
 */
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { normalizeEvent } from "../../utils/calendar/calendar";
@@ -330,6 +331,40 @@ describe("EventRsvp", () => {
       await screen.findByRole("link", { name: /RSVP on Luma/ }),
     ).toHaveAttribute("href", "https://lu.ma/iuga-workshop");
   });
+
+  it.each([true, false])(
+    "shows only the Partiful RSVP when UW sign-in is %s",
+    async (signedIn) => {
+      isAuthenticated = signedIn;
+      mockApi({
+        rsvpEnabled: true,
+        eAltLink: { url: "https://partiful.com/e/example" },
+      });
+      renderDetail();
+
+      expect(
+        await screen.findByRole("link", { name: /RSVP on Partiful/ }),
+      ).toHaveClass("eventRsvp__button");
+      expect(
+        screen.queryByRole("button", { name: /RSVP/ }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it.each(["https://forms.gle/example", "https://forms.office.com/r/example"])(
+    "keeps on-site RSVP alongside the form at %s",
+    async (url) => {
+      mockApi({ rsvpQuestions: [], eAltLink: { url } });
+      renderDetail();
+
+      expect(
+        await screen.findByRole("button", { name: "RSVP" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: /Fill out the form/ }),
+      ).toHaveAttribute("href", url);
+    },
+  );
 
   it("offers the RSVP and the event's own sign-up link together", async () => {
     mockApi({ rsvpQuestions: [], eAltLink: SIGN_UP_LINK });

@@ -5,10 +5,9 @@ import groups from "../gallery/groups.jpg";
 import officers from "../gallery/officers-22.png";
 import panelists from "../gallery/panelists.jpg";
 
-// Events for local development only. The first two mirror the real events in
-// backend/publishedEvents.js, which is what the live site shows; change them
-// there first. The rest are made-up samples, dated relative to today so the
-// calendar always has something upcoming.
+// Local development only. The first two reuse content from backend/publishedEvents.js;
+// all dates roll forward from today. Fictional form and RSVP URLs use fake slugs
+// on the real provider domains so local development exercises provider detection.
 const startingIn = (days, hours, minutes) =>
     set(addDays(new Date(), days), { hours, minutes, seconds: 0, milliseconds: 0 }).toISOString();
 
@@ -18,7 +17,7 @@ export const mockUpcomingEvents = [
     {
         eId: "mock-problem-workshop",
         eName: "What problem are you actually solving?",
-        eStartDate: new Date(2026, 9, 14, 13, 30).toISOString(),
+        eStartDate: startingIn(3, 13, 30),
         eLocation: "iStartup Lab, MGH 310",
         eOrganizers: "iStartup Lab",
         eDescription: "The iStartup Lab is hosting Samir Mehta (6x founder) for a workshop on checking your idea before you spend months building it. You'll get a quick intro to the entrepreneurial lifecycle, then work through who actually has the problem you're excited about and what would prove it's real. Samir will give feedback and take questions at the end. Bring a rough idea, or just come curious.",
@@ -31,8 +30,8 @@ export const mockUpcomingEvents = [
     {
         eId: "mock-accenture-networking",
         eName: "Networking with Accenture",
-        eStartDate: new Date(2026, 9, 26, 17, 30).toISOString(),
-        eEndDate: new Date(2026, 9, 26, 18, 30).toISOString(),
+        eStartDate: startingIn(6, 17, 30),
+        eEndDate: startingIn(6, 18, 30),
         eLocation: "HUB 334",
         eOrganizers: "IUGA",
         eDescription: "Want to break into tech and consulting? Join us for an exclusive panel event with Accenture! Get the inside scoop from current Accenture professionals working across a variety of tech backgrounds. Whether you want to know about the day-to-day work culture or need tips to ace the recruitment process, this is your chance to learn from the best.",
@@ -64,12 +63,15 @@ export const mockUpcomingEvents = [
         eName: "Study Jam",
         eStartDate: startingIn(2, 12, 30),
         eLocation: "MGH 122",
-        eOrganizers: "IUGA",
-        eDescription: "A quiet room and other Informatics students to work alongside. Bring whatever you are working on this week.",
+        eOrganizers: "IUGA and Black in Informatics",
+        eDescription:
+            "Bring whatever you are working on this week. RSVP here, then use the optional Google Form to suggest a topic for the next study jam.",
+        eAltLink: { url: "https://forms.gle/IugaMockStudyTopics" },
+        participants: 0,
         eLabels: ["Academic"],
         eThumbnailPath: groups,
         rsvpEnabled: true,
-        showParticipants: false,
+        showParticipants: true,
         rsvpQuestions: [],
     },
     {
@@ -78,12 +80,15 @@ export const mockUpcomingEvents = [
         eStartDate: startingIn(2, 18, 0),
         eLocation: "HUB 332",
         eOrganizers: "IUGA",
-        eDescription: "Panelists talk about how they got started and what their work looks like now, followed by open time to meet them.",
+        eDescription:
+            "Panelists talk about how they got started, followed by time to meet them. RSVP here and use the optional Microsoft Form to submit a question in advance.",
+        eAltLink: { url: "https://forms.office.com/r/IugaMockPanelQuestions" },
+        participants: 27,
         eLabels: ["Career"],
         eThumbnailPath: panelists,
         rsvpEnabled: true,
-        showParticipants: false,
-        rsvpQuestions: [{ qId: "mock-panel-question", qString: "Any questions for the panelists?" }],
+        showParticipants: true,
+        rsvpQuestions: [],
     },
     {
         eId: "mock-meet-greet",
@@ -94,6 +99,7 @@ export const mockUpcomingEvents = [
         eDescription: "Meet this year's officers, hear what each committee is working on, and tell them what you want from IUGA.",
         eLabels: ["Social", "Academic"],
         eThumbnailPath: officers,
+        eAltLink: { url: "https://example.org/iuga/mock-officer-agenda" },
         rsvpEnabled: true,
         showParticipants: false,
         rsvpQuestions: [],
@@ -107,8 +113,70 @@ export const mockUpcomingEvents = [
         eDescription: "An evening of bowling with students from both organizations. Lanes and shoes are reserved for the group.",
         eLabels: ["Social"],
         eThumbnailPath: bowling,
+        eAltLink: {
+            url: "https://www.meetup.com/iuga-mock-bowling/events/000000000/",
+        },
+        rsvpEnabled: false,
+        showParticipants: false,
+        rsvpQuestions: [],
+    },
+    {
+        // Intentionally overlaps Game Night; only the title mentions WINFO.
+        eId: "mock-gingerbread",
+        eName: "IUGA × WINFO Gingerbread House Decorating Competition and Community Showcase",
+        eStartDate: startingIn(1, 17, 30),
+        eEndDate: startingIn(1, 18, 0),
+        eLocation: "Savery Hall 168",
+        eOrganizers: "IUGA",
+        eDescription: "Decorate a gingerbread house in a small group, then vote for your favorite. Supplies are provided.",
+        eLabels: ["Social"],
+        eAltLink: { url: "https://partiful.com/e/iuga-mock-gingerbread" },
         rsvpEnabled: true,
         showParticipants: false,
-        rsvpQuestions: [DIETARY_QUESTION],
+        rsvpQuestions: [],
+    },
+    {
+        eId: "mock-portfolio-clinic",
+        eName: "IUGA × UX @ UW Club: Portfolio Review Clinic",
+        eStartDate: startingIn(2, 18, 15),
+        eEndDate: startingIn(2, 18, 45),
+        eOrganizers: "IUGA and UX @ UW Club",
+        eDescription: "Bring one project you want feedback on. Location and meeting instructions are shared with registered participants.",
+        eLabels: ["Career", "Academic"],
+        eThumbnailPath: panelists,
+        eAltLink: { url: "https://lu.ma/iuga-mock-portfolio-clinic" },
+        rsvpEnabled: true,
+        showParticipants: false,
+        rsvpQuestions: [],
+    },
+    {
+        eId: "mock-build-weekend",
+        eName: "DubHacks × IUGA: Community Build Weekend",
+        eStartDate: startingIn(4, 10, 0),
+        eEndDate: startingIn(5, 15, 30),
+        eLocation: "Mary Gates Hall Commons",
+        eOrganizers: "DubHacks and IUGA",
+        eDescription: "Spend two days prototyping a tool for a campus community. Come with a team or find one at kickoff.",
+        eLabels: ["Academic", "Social"],
+        eThumbnailPath: groups,
+        eAltLink: {
+            url: "https://www.eventbrite.com/e/iuga-mock-build-weekend-tickets-000000000000",
+        },
+        rsvpEnabled: false,
+        showParticipants: false,
+        rsvpQuestions: [],
+    },
+    {
+        eId: "mock-drop-in",
+        eName: "Informatics Peer Advising Drop-In",
+        eStartDate: startingIn(5, 12, 0),
+        eEndDate: startingIn(5, 12, 15),
+        eLocation: "MGH 420",
+        eOrganizers: "iSchool Peer Advisors",
+        eDescription: "Stop by with questions about courses or degree planning. No RSVP required.",
+        eLabels: ["Academic"],
+        rsvpEnabled: false,
+        showParticipants: false,
+        rsvpQuestions: [],
     },
 ];

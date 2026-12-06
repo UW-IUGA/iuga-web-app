@@ -84,7 +84,7 @@ describe("WeekView", () => {
         expect(container.querySelectorAll(".grid__event")).toHaveLength(1);
     });
 
-    it("cascades overlapping events, the later one on top", () => {
+    it("gives overlapping events equal side-by-side lanes", () => {
         const { container } = renderWeek({
             events: [
                 timed("a", "Coffee & Networking", "2026-10-20T17:00:00Z", "2026-10-20T18:30:00Z"),
@@ -95,11 +95,27 @@ describe("WeekView", () => {
         const events = container.querySelectorAll(".grid__event");
         expect(events).toHaveLength(2);
 
-        // The earlier event reaches on under the later one, which starts halfway
-        // across and runs to the column's edge.
         expect([...events].map((el) => el.style.left)).toEqual(["calc(0% + 1px)", "calc(50% + 1px)"]);
-        expect([...events].map((el) => el.style.width)).toEqual(["calc(85% - 2px)", "calc(50% - 2px)"]);
-        expect(Number(events[1].style.zIndex)).toBeGreaterThan(Number(events[0].style.zIndex));
+        expect([...events].map((el) => el.style.width)).toEqual(["calc(50% - 2px)", "calc(50% - 2px)"]);
+    });
+
+    it("opens the day from a count when a narrow column cannot fit both lanes", () => {
+        const width = vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(44);
+        try {
+            const { onSelectDay } = renderWeek({
+                events: [
+                    timed("a", "Coffee & Networking", "2026-10-20T17:00:00Z", "2026-10-20T18:30:00Z"),
+                    timed("b", "Design Workshop", "2026-10-20T17:30:00Z", "2026-10-20T19:00:00Z"),
+                ],
+            });
+            const more = screen.getByRole("button", { name: /view 2 more events/i });
+            expect(more.textContent).toBe("+2 more");
+            fireEvent.click(more);
+            expect(onSelectDay).toHaveBeenCalledTimes(1);
+            expect(onSelectDay.mock.calls[0][0].toISOString().slice(0, 10)).toBe("2026-10-20");
+        } finally {
+            width.mockRestore();
+        }
     });
 
     it("keeps overlapping events inside their own day column", () => {

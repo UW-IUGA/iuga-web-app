@@ -31,7 +31,7 @@ Expected Response Information: Day columns over an hour gutter, with event block
         background-color: $calendar-card-bg;
         overflow: hidden;
         // Keeps the stacking inside it to itself. The sticky day headers (60), the
-        // now-line (50) and the events' cascade layers are only meant to order the
+        // now-line (50) and the event tiles are only meant to order the
         // grid's own contents; uncontained, they ranked against the whole page and
         // painted over the sticky nav (10) and the event popover (20) wherever they
         // met, which could cover a focused control in the popover (WCAG 2.4.11).
@@ -188,7 +188,7 @@ Expected Response Information: Day columns over an hour gutter, with event block
         height: 0;
 
         border-top: 2px solid $calendar-now-line;
-        // Above every layer of a cascade, however many events overlap.
+        // Above event tiles.
         z-index: 50;
         pointer-events: none;
     }
@@ -207,9 +207,7 @@ Expected Response Information: Day columns over an hour gutter, with event block
     .grid__event {
         position: absolute;
         overflow: hidden;
-        // Clear of the edges, the same in every view. Short events still clip what
-        // does not fit, as before.
-        padding: 6px 8px;
+        padding: 4px 6px;
         border-radius: $calendar-radius-sm;
         text-align: left;
 
@@ -222,9 +220,7 @@ Expected Response Information: Day columns over an hour gutter, with event block
         align-items: stretch;
         gap: 2px;
 
-        // A ring in the grid's own colour, so where events cascade over each other
-        // each one keeps a visible edge rather than merging into the one beneath.
-        // Its stacking order is set inline from the cascade layer.
+        // A ring in the grid's own colour keeps adjacent lanes distinct.
         box-shadow: 0 0 0 1px $calendar-card-bg;
 
         // A seventh of a phone is about 35px, so the event gives up its padding to
@@ -256,6 +252,30 @@ Expected Response Information: Day columns over an hour gutter, with event block
         }
     }
 
+    .grid__event--backdrop {
+        z-index: 0;
+    }
+
+    .grid__event:not(.grid__event--backdrop) {
+        z-index: 1;
+    }
+
+    .grid__event--more {
+        inset-inline: 1px;
+        display: block;
+        padding: 0 2px;
+        font-size: 10px;
+        line-height: 1;
+        text-align: center;
+        color: $calendar-text;
+        background-color: $calendar-card-bg;
+        border: 1px solid $calendar-rule;
+
+        &:focus-visible {
+            outline-color: $calendar-text;
+        }
+    }
+
     .grid__event-name,
     .grid__event-time {
         display: block;
@@ -266,10 +286,15 @@ Expected Response Information: Day columns over an hour gutter, with event block
         font-weight: 500;
         line-height: 125%;
         color: $calendar-on-label;
-        word-break: break-word;
+        min-height: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     .grid__event-time {
+        flex-shrink: 0;
+        white-space: nowrap;
         font-size: 10px;
         line-height: 125%;
         // Solid, not 70% of it: faded, it fell to 3.8:1 on the lighter label
@@ -284,6 +309,10 @@ Expected Response Information: Day columns over an hour gutter, with event block
     @include media("<=#{$calendar-mobile}") {
         .grid__event-name {
             font-size: 10px;
+        }
+
+        .grid__event--button:not(.grid__event--backdrop) .grid__event-name {
+            white-space: normal;
             hyphens: auto;
             overflow-wrap: break-word;
         }

@@ -9,7 +9,7 @@ Expected Response Information: The site's photo viewer, in Rubik with the calend
 .pastEventsLightbox .photoLightbox {
     font-family: $calendar-font-family;
 
-    figcaption strong {
+    .photoFrame__title {
         font-family: $calendar-font-family;
         font-weight: 600;
     }

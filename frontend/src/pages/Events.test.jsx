@@ -111,6 +111,33 @@ async function visit(url = "/events") {
   return view;
 }
 
+describe("public event links", () => {
+  it("opens the current event details by ID rather than the date in an old link", async () => {
+    await visit("/events?event=study-jam&date=2026-01-01");
+    const linked = screen.getByRole("region", { name: "Linked event" });
+    expect(
+      within(linked).getByRole("heading", { name: "Study Jam" }),
+    ).toBeInTheDocument();
+    expect(within(linked).getByText("MGH 120")).toBeInTheDocument();
+    expect(within(linked).getByText("Add to calendar")).toBeInTheDocument();
+    expect(
+      fetchSpy.mock.calls.every(
+        ([, options]) => !options?.method || options.method === "GET",
+      ),
+    ).toBe(true);
+  });
+
+  it("shows an unavailable event without hiding the calendar", async () => {
+    await visit("/events?event=not-listed");
+    expect(
+      screen.getByText("This event is no longer available."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Events", level: 1 }),
+    ).toBeInTheDocument();
+  });
+});
+
 const written = () => new URLSearchParams(currentLocation.search);
 const range = (container) =>
   container.querySelector(".calendar-controls__range").textContent;

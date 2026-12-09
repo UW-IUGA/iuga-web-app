@@ -1,31 +1,9 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
-import capstoneNight from "../assets/gallery/past-events/capstone-formation-night.webp";
-import fairFriends from "../assets/gallery/past-events/fair-friends-small.webp";
-import accenturePanel from "../assets/gallery/past-events/accenture-panel-small.webp";
+import HeroCarousel from "../components/HeroCarousel";
 import HomeEvents from "../components/HomeEvents";
 import HomeExplore from "../components/HomeExplore";
 import HomeShopPromo from "../components/HomeShopPromo";
-
-// One academic, one social, and one career event, so the first screen shows the
-// whole range of what IUGA runs rather than a single kind of event.
-const HERO_PHOTOS = [
-  {
-    src: capstoneNight,
-    alt: "Students filling a room of round tables at Capstone Formation Night",
-    event: "Capstone Formation Night",
-  },
-  {
-    src: fairFriends,
-    alt: "Three students smiling together at the IUGA RSO Fair",
-    event: "IUGA RSO Fair",
-  },
-  {
-    src: accenturePanel,
-    alt: "Students standing and talking in a classroom at Networking with Accenture",
-    event: "Networking with Accenture",
-  },
-];
 
 function HomePage() {
   const { pathname } = useLocation();
@@ -44,16 +22,7 @@ function HomePage() {
             Find your community, support, and a say in what happens next.
           </p>
         </div>
-        <ul className="homeHeroPhotos" aria-label="Recent IUGA events">
-          {HERO_PHOTOS.map((photo) => (
-            <li key={photo.event}>
-              <figure>
-                <img src={photo.src} alt={photo.alt} />
-                <figcaption>{photo.event}</figcaption>
-              </figure>
-            </li>
-          ))}
-        </ul>
+        <HeroCarousel />
       </header>
 
       <HomeShopPromo />

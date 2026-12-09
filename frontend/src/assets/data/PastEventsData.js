@@ -3,7 +3,7 @@ import { team_2026 } from "./teams/2026";
 
 // Every photo has two files in gallery/past-events, made by
 // scripts/past-event-photo.sh: <name>.webp for the full-size viewer and
-// <name>-small.webp for cards, thumbnails, and the hero collage.
+// <name>-small.webp for cards and thumbnails.
 const photoFiles = import.meta.glob("../gallery/past-events/*.webp", {
   eager: true,
   import: "default",

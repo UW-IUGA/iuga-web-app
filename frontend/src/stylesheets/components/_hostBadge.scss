@@ -1,0 +1,55 @@
+/*
+Purpose: Style the "Hosted by" credit on past events.
+Expected Request Information: Classes emitted by HostBadge.
+Expected Response Information: A round photo beside the host's name and title, in theme colors,
+  or in white over a photo with --onPhoto.
+*/
+@use "../abstracts" as *;
+
+.hostBadge {
+    display: flex;
+    align-items: center;
+    gap: $space-3;
+    margin: 0;
+    color: theme(text-muted);
+    font-size: $font-size-small;
+    line-height: 1.3;
+
+    strong {
+        color: theme(text);
+        font-weight: $font-weight-bold;
+    }
+}
+
+// Scoped under .hostBadge so page-wide image rules (such as the homepage's) cannot resize it.
+.hostBadge .hostBadge__photo {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: cover;
+    box-shadow: 0 0 0 2px theme(page);
+}
+
+.hostBadge__role {
+    display: block;
+}
+
+// Over a photo it sits in a frosted pill, so it reads over any part of the image.
+// Doubled class so page-wide text colors (such as the homepage's) cannot dim it.
+.hostBadge.hostBadge--onPhoto {
+    padding: 5px $space-4 5px 5px;
+    border: 1px solid rgba($color-white, 0.22);
+    border-radius: $radius-pill;
+    background: rgba(15, 15, 15, 0.55);
+    backdrop-filter: blur(8px);
+    color: rgba($color-white, 0.88);
+
+    strong {
+        color: $color-white;
+    }
+
+    .hostBadge__photo {
+        box-shadow: 0 0 0 2px rgba($color-white, 0.9);
+    }
+}

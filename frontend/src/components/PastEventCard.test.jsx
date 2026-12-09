@@ -58,3 +58,21 @@ describe("PastEventCard", () => {
         expect(button).not.toHaveClass("pill-button--fill");
     });
 });
+
+describe("PastEventCard host", () => {
+    const photos = [{ src: "one.webp", thumbnail: "one-small.webp", alt: "First photo" }];
+
+    test("credits the host by name and title when the event has one", () => {
+        const host = { name: "Ellie Marsh", position: "Creative Director", picture: "ellie.jpg" };
+        render(<PastEventCard event={{ id: "x", name: "Clinic", summary: "S", photos, host }} onOpenPhoto={vi.fn()} />);
+
+        expect(screen.getByText("Ellie Marsh")).toBeInTheDocument();
+        expect(screen.getByText("Creative Director")).toBeInTheDocument();
+    });
+
+    test("shows no host credit when the event has none", () => {
+        render(<PastEventCard event={{ id: "x", name: "Clinic", summary: "S", photos }} onOpenPhoto={vi.fn()} />);
+
+        expect(screen.queryByText(/Hosted by/)).not.toBeInTheDocument();
+    });
+});

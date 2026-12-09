@@ -22,9 +22,12 @@ describe("calendar exports", () => {
     expect(url.searchParams.get("location")).toBe(event.location);
     const details = url.searchParams.get("details");
     expect(details).toContain("https://iuga.info/events?event=iuga-event");
+    expect(details).toContain("https://www.google.com/maps/");
+    const directions = new URL(details.split("Directions: ")[1]);
+    expect(directions.searchParams.get("query")).toContain("1851 NE Grant Ln");
   });
 
-  it("exports an Apple file with calendar-safe text and the same event link", () => {
+  it("exports Apple directions with calendar-safe text and the same event link", () => {
     const file = appleCalendarFile(
       { ...event, location: "Mary Gates Hall, Room 241" },
       origin,
@@ -34,7 +37,29 @@ describe("calendar exports", () => {
     expect(file).toContain("SUMMARY:Panel\\, Q&A\r\n");
     expect(file).toContain("LOCATION:Mary Gates Hall\\, Room 241\r\n");
     expect(file).toContain("Bring a friend\\nLOCATION:Not a field");
+    expect(file).toContain("https://maps.apple.com/");
     expect(file).toContain("URL:https://iuga.info/events?event=iuga-event\r\n");
+  });
+
+  it.each(["Zoom", "MGH and HUB", "CHUB 241", "CY1", ""])(
+    "keeps an unresolved location %j without directions",
+    (location) => {
+      const url = new URL(googleCalendarLink({ ...event, location }, origin));
+      expect(url.searchParams.get("location") ?? "").toBe(location);
+      expect(url.searchParams.get("details")).not.toContain("google.com/maps");
+    },
+  );
+
+  it.each([
+    ["ee1 105", "Electrical and Computer Engineering Building"],
+    ["iStartup Lab, mgh 310", "Mary Gates Hall"],
+    ["Odegaard Undergrad Library, Room 220", "Odegaard Library"],
+  ])("resolves a Registrar alias %j", (location, building) => {
+    const url = new URL(googleCalendarLink({ ...event, location }, origin));
+    const directions = new URL(
+      url.searchParams.get("details").split("Directions: ")[1],
+    );
+    expect(directions.searchParams.get("query")).toContain(building);
   });
 
   it("preserves a Seattle winter start when the date rolls over in UTC", () => {

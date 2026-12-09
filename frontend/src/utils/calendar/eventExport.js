@@ -1,9 +1,72 @@
-function detailsFor(event, origin) {
+import buildings from "./uwSeattleBuildings.json";
+
+// Registrar aliases verified against the GIS facility, not guessed from similar codes.
+const alternateCodes = { ECE: "EE1" };
+const alternateNames = { OUG: "Odegaard Undergrad Library" };
+const key = (text) => text.toUpperCase().trim().replace(/\s+/g, " ");
+const directory = buildings.map(([code, name, address]) => ({
+  codes: [key(code), ...(alternateCodes[code] ? [alternateCodes[code]] : [])],
+  names: [
+    key(name),
+    ...(alternateNames[code] ? [key(alternateNames[code])] : []),
+  ],
+  // Some directory addresses are only "Main Campus Seattle" and don't locate a building.
+  destination: /^\d/.test(address) ? `${name}, ${address}` : null,
+}));
+
+function findBuilding(location) {
+  const text = key(location);
+  const starts = [
+    0,
+    ...Array.from(
+      text.matchAll(/[,;]\s*/g),
+      (match) => match.index + match[0].length,
+    ),
+  ];
+  const matches = new Map();
+  for (const start of starts) {
+    for (const building of directory) {
+      const alias = [...building.names, ...building.codes].find(
+        (value) =>
+          text.startsWith(value, start) &&
+          !/^[\p{L}\p{N}]/u.test(text.slice(start + value.length)),
+      );
+      if (alias && !matches.has(building))
+        matches.set(building, { start, end: start + alias.length });
+    }
+  }
+  if (matches.size !== 1) return null;
+  const [[building, { start, end }]] = matches;
+  const remaining = `${text.slice(0, start)} ${text.slice(end)}`;
+  const remainingTokens = remaining.split(/[^\p{L}\p{N}]+/u);
+  const ambiguous = directory.some(
+    (candidate) =>
+      candidate !== building &&
+      (candidate.codes.some((code) => remainingTokens.includes(code)) ||
+        candidate.names.some((name) => remaining.includes(name))),
+  );
+  return ambiguous ? null : building.destination;
+}
+
+function detailsFor(event, origin, provider) {
   const eventUrl = event.id ? new URL("/events", origin) : null;
   eventUrl?.searchParams.set("event", event.id);
+  const destination = findBuilding(event.location ?? "");
+  let map;
+  if (destination) {
+    map =
+      provider === "google"
+        ? new URL("https://www.google.com/maps/search/?api=1")
+        : new URL("https://maps.apple.com/search");
+    map.searchParams.set("query", destination);
+  }
   return {
     eventUrl,
-    description: [event.description, eventUrl && `IUGA event: ${eventUrl}`]
+    description: [
+      event.description,
+      eventUrl && `IUGA event: ${eventUrl}`,
+      map && `Directions: ${map}`,
+    ]
       .filter(Boolean)
       .join("\n\n"),
   };
@@ -31,7 +94,7 @@ export function googleCalendarLink(event, origin) {
     text: event.name,
     dates: `${utc(event.start)}/${utc(endOf(event))}`,
     location: event.location ?? "",
-    details: detailsFor(event, origin).description,
+    details: detailsFor(event, origin, "google").description,
   });
   return url.href;
 }
@@ -60,7 +123,7 @@ function foldLine(line) {
 
 export function appleCalendarFile(event, origin) {
   if (!validDate(event.start)) return null;
-  const { eventUrl, description } = detailsFor(event, origin);
+  const { eventUrl, description } = detailsFor(event, origin, "apple");
   const uid = event.id ? `${event.id}@iuga.info` : crypto.randomUUID();
   return [
     "BEGIN:VCALENDAR",

@@ -138,6 +138,60 @@ describe("event Mongoose boundaries", () => {
     );
   });
 
+  for (const isAuthenticated of [false, true]) {
+    it(`returns the event detail payload for ${isAuthenticated ? "signed-in" : "signed-out"} visitors`, async () => {
+      const event = makeEvent({
+        eEndDate: new Date("2099-09-01T19:00:00Z"),
+        ePics: ["/event-photo.jpg"],
+        eThumbnailPath: "/event-thumbnail.jpg",
+        eAltLink: { title: "Sign up", url: "https://example.test/signup" },
+        eParticipants: [{ pUID: new mongoose.Types.ObjectId(userId) }],
+        eShowParticipants: !isAuthenticated,
+        rsvpQuestions: [{ qId: "meal", qString: "Meal preference" }],
+      });
+      const models = { Events: { findById: () => query(event) } };
+      if (isAuthenticated) {
+        models.Participants = {
+          findOne({ pUID, eID }) {
+            assert.equal(pUID.toString(), userId);
+            assert.equal(eID, eventId);
+            return {
+              exec: async () => ({
+                rsvpAnswers: [{ _id: participantId, qId: "meal", aString: "Vegetarian" }],
+              }),
+            };
+          },
+        };
+      }
+
+      const result = await api.request("GET", `/api/v1/events/id/${eventId}`, undefined, {
+        session: { isAuthenticated },
+        models,
+      });
+
+      assert.equal(result.status, 200);
+      assert.deepEqual(result.body, {
+        eId: eventId,
+        eName: "Baseline event",
+        eStartDate: "2099-09-01T18:00:00.000Z",
+        eEndDate: "2099-09-01T19:00:00.000Z",
+        eLocation: "Campus",
+        eOrganizers: "IUGA",
+        eDescription: "A baseline event",
+        eLabels: ["community"],
+        eThumbnailPath: "/event-thumbnail.jpg",
+        hasRSVPd: isAuthenticated,
+        ePics: ["/event-photo.jpg"],
+        eAltLink: { title: "Sign up", url: "https://example.test/signup" },
+        rsvpQuestions: [{ qId: "meal", qString: "Meal preference" }],
+        rsvpAnswers: isAuthenticated ? [{ qId: "meal", aString: "Vegetarian" }] : [],
+        participants: isAuthenticated ? null : 1,
+        showParticipants: !isAuthenticated,
+        rsvpEnabled: true,
+      });
+    });
+  }
+
   it("queries the nearest three future events in chronological order", async () => {
     let pipeline;
     const upcomingEvents = [

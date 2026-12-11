@@ -38,15 +38,21 @@ export const clubAreas = [
 // out on purpose: every club is social, and those labels belong to Events.
 export const tagGroups = [
     {
+        id: "provider",
         label: "Who runs it",
+        initiallyOpen: true,
         tags: Object.values(resourceTypes),
     },
     {
+        id: "support",
         label: "What it helps with",
+        initiallyOpen: false,
         tags: ["Academic", "Jobs & internships", "Mental Health", "DEI"],
     },
     {
+        id: "club-area",
         label: "Club area",
+        initiallyOpen: true,
         tags: clubAreas,
     },
 ];

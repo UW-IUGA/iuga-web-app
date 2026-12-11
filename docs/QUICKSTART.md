@@ -1,159 +1,98 @@
+# IUGA Website Quickstart
 
-Get the **Informatics Undergraduate Association (IUGA)** website running on your machine for development.
-
----
+Run the Informatics Undergraduate Association website on your computer.
 
 ## Prerequisites
 
-- **Node.js 22+** (matches the `node:22-alpine` Docker image used in production)
-- **npm** (bundled with Node.js)
-- **Git**
-- **Docker Desktop / Docker Engine** — local backend startup manages MongoDB automatically. Not needed for frontend-only pages that use mock data.
-
----
+- Node.js 22 (22.12 or later) and npm. See the [Dockerfile](../Dockerfile) for the exact production image.
+- Git.
+- Docker Desktop or Docker Engine 28+ for the backend. Older engines may expose ports published to localhost to other hosts on the same network. Frontend-only work does not need Docker.
 
 ## Installation
 
 ```bash
-# Clone the repository
 git clone https://github.com/UW-IUGA/iuga-web-app
 cd iuga-web-app
-
-# Install root, backend, and frontend dependencies
 npm run setup
+```
 
----
+The setup script installs the root, frontend, and backend dependencies from their lockfiles.
 
 ## Running the App
 
-Run the following commands from the repository root unless otherwise noted.
+Run these commands from the repository root.
 
 ### Full stack (one command)
 
-Run this from the repository root:
+Start Docker. Create a local environment file before the first run:
+
+```bash
+mkdir -p backend/env
+cp backend/.env.example backend/env/.env.dev
+```
+
+Replace `SESSION_SECRET_DEV` in `backend/env/.env.dev` with a strong random value. You do not need to set `DB_URI` for local startup.
 
 ```bash
 npm start
-# npm run dev is an equivalent command
 ```
 
-This starts this checkout's MongoDB, then Express, then Vite with its `/api` proxy pointed at that backend. Vite normally uses port 3000 and automatically selects another if needed. The backend uses `PORT` (normally 7777) as its preferred local port and selects the next available port if occupied, even when `backend/env/.env.dev` sets `PORT`. The selected backend URL is passed to Vite. `npm run deploy` keeps an explicitly configured port fixed and does not start Docker.
+`npm run dev` does the same thing. It starts or reuses this checkout's MongoDB replica set, starts Express, then points Vite's `/api` proxy at Express. Open the Vite URL printed in the terminal, usually **http://localhost:3000**. Open Shop to verify that the catalog loads through the proxy.
+
+The backend prefers `PORT` (normally 7777). If another process holds that port, the backend selects the next available one. Vite also picks another port if 3000 is occupied.
 
 ### Parallel checkouts / worktrees
 
-Run `npm start` from each checkout's root; open the Vite URL each one prints. Each checkout gets its own MongoDB container on an available loopback port, so copied `.env.dev` files cannot accidentally point them all at `27017`. Restarting the same checkout reuses its database data. Ctrl+C stops that checkout's backend and frontend; MongoDB stays available for the next run. Existing containers are not removed or imported, and new databases start empty.
+Run `npm start` in each checkout and open the Vite URL that checkout prints. Each checkout gets a separate MongoDB replica set on a Docker-selected loopback port. Local startup ignores `DB_URI` from the shell and environment file, so copied values cannot make worktrees share a database.
 
-Local `npm start` and backend `npm run debug` always use the managed database, ignoring `DB_URI` from both environment files and the shell. Identical copied or exported values cannot make different worktrees share a database. Deployment still uses its configured `DB_URI`. Starting Vite alone does not pair it with a dynamically selected backend; prefer root `npm start` for API-backed pages such as Shop.
+Ctrl+C stops Express and Vite. MongoDB keeps its data for the next run from the same checkout. The helper does not import existing databases or delete containers.
 
 ### Frontend only (hot reload)
+
 ```bash
 npm run frontend
-or cd frontend (from the root dir) && npm start
 ```
 
-Starts the Vite dev server with hot reload (normally **http://localhost:3000**; Vite selects another port if occupied). The frontend uses **mock data** — no backend or database needed.
+Most pages use mock data. Shop calls `/api` even in development, so use full-stack startup for Shop or other features that need the API. A standalone Vite server does not follow a backend that moves to another port.
 
 ### Backend only
 
 ```bash
 npm run backend-dev
-or cd backend (from the root dir) && npm start
 ```
 
-Local backend startup prefers **http://localhost:7777** (or the configured `PORT`) and selects the next available port if it is occupied. Deployment startup keeps an explicitly configured `PORT` fixed. Backend startup requires an environment file and MongoDB connection.
-
-Backend `npm start` and `npm run debug` also start or reuse this checkout's MongoDB automatically. `npm run docker` from `backend/` starts just the database; `scripts/dev-up.sh` remains a backend-only shortcut.
-
----
+This uses `backend/env/.env.dev` and the same managed database as full-stack startup. To serve the website from Express rather than Vite, first run `npm run build --prefix frontend -- --mode development`. For database-only tools, see the [backend database guide](BACKEND.md#local-mongodb-helper).
 
 ## Environment Setup
 
 ### Backend environment files
 
-The tracked template is `backend/.env.example`. Runtime files live in the ignored `backend/env/` directory because the npm scripts load `env/.env.dev`, `env/.env.debug`, or `env/.env.prod`.
+Copy [the tracked template](../backend/.env.example) to the ignored file for your command. Do not commit credentials.
 
-```
-backend/
-├── .env.example       ← Tracked template
-└── env/
-    ├── .env.dev       ← Used by npm start
-    ├── .env.debug     ← Used by npm run debug
-    └── .env.prod      ← Used by npm run deploy
-```
-
-**To create `.env.dev`:**
-
-```bash
-mkdir -p backend/env
-cp backend/.env.example backend/env/.env.dev
-# Then edit the file with your actual values
-```
-
-Required variables (see `backend/.env.example`):
-
-
-| Variable | Purpose |
+| Command | File |
 |---|---|
-| `PORT` | Preferred port for local `npm start` and `npm run debug` (normally 7777); those commands select another port if it is occupied, including when `PORT` is set. `npm run deploy` treats an explicit value as fixed. |
-| `DEPLOY_ENV` | `development`, `staging`, or `production` |
-| `SESSION_SECRET_DEV` | Strong random string for session signing (development build reads this by `DEPLOY_ENV`) |
-| `DB_URI` | Local startup supplies the checkout's managed MongoDB URI, ignoring copied and exported values. Deployment uses its configured URI unchanged. |
+| Root `npm start` or `npm run backend-dev` | `backend/env/.env.dev` |
+| Root `npm run backend-debug` | `backend/env/.env.debug` |
+| `npm run deploy` from `backend/` | `backend/env/.env.prod` |
 
-### Debug backend setup (optional)
+For local startup, keep `DEPLOY_ENV=development` and set `SESSION_SECRET_DEV`. To use the debug command, create `backend/env/.env.debug` from the same template and set a local session secret.
 
-The `npm run debug` and `npm run backend-debug` commands load `backend/env/.env.debug` with verbose logging.
-
-```
-mkdir -p backend/env
-cp backend/.env.example backend/env/.env.debug
-# Edit with your credentials, then:
-npm run backend-debug
-```
-
-> **Note:** `.env.debug` is not committed to the repository. Create it from the tracked `backend/.env.example`. If it is missing, the debug scripts fail with a missing-file error.
+Deployment does not start a local database or move an explicitly configured port. It uses the deployment environment's `DB_URI`, `PORT`, and session secret. See [Deployment](DEPLOYMENT.md) for production and staging setup.
 
 ### Frontend environment
 
-Frontend environment files are local and should not be committed:
+Standalone Vite proxies `/api` to `http://localhost:7777` by default. Set `VITE_API_URL` in `frontend/.env.development` to point it at a different backend. Full-stack startup supplies the selected backend URL instead.
 
-| File | Variable | Value |
-|---|---|---|
-| `frontend/.env.development` | `VITE_API_URL` | `http://localhost:7777` fallback for standalone Vite; root `npm run dev` overrides it with the selected backend URL |
-| `frontend/.env.production` | `VITE_API_URL` | `https://dev.iuga.info` |
-
-The full-stack `npm run dev` command injects the selected backend URL into Vite. The backend accepts HTTP origins on `localhost` for development (including Vite's alternate ports); other origins remain rejected.
-
----
-
-## How API Calls Work
-
-The frontend uses mock data for most pages in Vite development mode. The Shop page reads its catalog from `/api` in both development and production, so it needs the backend and Vite proxy. The root `npm run dev` command injects the backend's selected URL into that proxy.
-- **Production build**: The frontend makes direct same-origin `fetch()` calls to `/api`. MSAL redirects back to the origin serving the frontend.
-  ```js
-  fetch(`/api/v1/events/upcoming`)
-  ```
-  In production builds the frontend is served as static files by the Express backend, and API requests go directly to the same origin.
-
----
-
-## Verify It Works
-
-1. Run `npm run dev`
-2. Open the frontend URL printed by Vite (normally **http://localhost:3000**).
-3. Confirm the homepage loads.
-4. Open the Shop page to verify its API-backed catalog loads through the proxy.
-5. Confirm no errors appear in the terminal.
-
----
+Vite requires `VITE_API_URL` at production build time. Express serves the built files and the browser makes same-origin requests to `/api`. For more about the frontend environment and authentication, see [Frontend](FRONTEND.md).
 
 ## Next Steps
 
 | If you want to… | Read this |
 |---|---|
 | Understand the project structure | [Architecture](ARCHITECTURE.md) |
-| Start developing features | [Development](DEVELOPMENT.md) |
+| Add a feature or run tests | [Development](DEVELOPMENT.md) |
 | Work on the frontend | [Frontend](FRONTEND.md) |
 | Work on the backend | [Backend](BACKEND.md) |
 | Deploy the app | [Deployment](DEPLOYMENT.md) |
-| Maintain in production | [Maintainers](MAINTAINERS.md) |
-| Fix something broken | [Troubleshooting](TROUBLESHOOTING.md) |
+| Maintain the live app | [Maintainers](MAINTAINERS.md) |
+| Fix a startup problem | [Troubleshooting](TROUBLESHOOTING.md) |

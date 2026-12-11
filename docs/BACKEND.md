@@ -6,7 +6,7 @@
 
 # IUGA Website — Backend
 
-**Tech stack:** Express.js 4, Mongoose 6, MongoDB, express-session, Microsoft MSAL
+**Tech stack:** Express.js 4, Mongoose 9, MongoDB, express-session, Microsoft MSAL. See [the backend manifest](../backend/package.json) for dependency versions.
 
 ---
 
@@ -22,6 +22,7 @@
 
 ## Directory Layout
 
+```text
 backend/
 ├── bin/
 │   └── www.cjs              ← Server entry point (CommonJS)
@@ -250,7 +251,7 @@ Required environment variables for Shop checkout:
 
 Online checkout is not exposed in production: `POST /checkout` returns 503 for a valid cart unless `createShopRouter()` receives `stripeCheckoutExposed: true`, and production wiring does not set it. The Stripe path is kept in the repository. Checkout returns a session ID alongside the hosted URL. The success redirect includes that ID; the frontend keeps a per-session cart snapshot and only removes purchased lines after `/checkout/:sessionId` confirms payment. A canceled or unconfirmed return keeps the cart. Stripe does not automatically email payment receipts for sandbox purchases. Live-mode email receipts depend on Stripe's customer-email settings and an email address collected at checkout.
 
-Manual Venmo checkout uses the `/holds` routes. Signed-out requests get 401 first. Other requests get 503 unless `createShopRouter()` receives `manualCheckoutExposed: true`, which `apiv1.js` sets from `SHOP_MANUAL_CHECKOUT_EXPOSED=true`. Holds use transactions, which need a replica set. Local `npm start` always starts a replica-set container (see `docs/DEVELOPMENT.md`). Deployments set the flag from `shopManualCheckout` in each Jenkinsfile's `cfg` (see `docs/DEPLOYMENT.md`): on for dev and production, off for staging until its MongoDB is a replica set.
+Manual Venmo checkout uses the `/holds` routes. Signed-out requests get 401 first. Other requests get 503 unless `createShopRouter()` receives `manualCheckoutExposed: true`, which `apiv1.js` sets from `SHOP_MANUAL_CHECKOUT_EXPOSED=true`. Holds use transactions, which need a replica set. Local `npm start` always starts a replica set (see [Local MongoDB helper](#local-mongodb-helper)). Deployments set the flag from `shopManualCheckout` in each Jenkinsfile's `cfg` (see `docs/DEPLOYMENT.md`): on for dev and production, off for staging until its MongoDB is a replica set.
 
 Each hold creation first writes the student's `ShopStudentCheckouts` document inside the transaction. This serializes concurrent checkouts even with disjoint products: the later committed hold replaces the earlier active hold. A refused replacement rolls back, leaving the earlier hold and its units intact.
 
@@ -340,34 +341,21 @@ The current frontend uses React Router 6 with `BrowserRouter` and does not use S
 
 ### Local MongoDB helper
 
-Local backend `npm start` and `npm run debug` automatically start or reuse an isolated `mongo:7` container. Run `npm run docker --prefix backend` to start just the database.
-Docker selects an available host port and publishes it only on IPv4 loopback;
-the database itself listens on port `27017` inside each container. A hash of the
-checkout's absolute path determines its stable `iuga-mongo-<hash>` name. Different
-worktrees have separate databases; restarting a checkout preserves its data, and
-new databases start empty. Moving a checkout changes its database identity; old
-containers are retained. The helper does not stop Homebrew MongoDB, replace
-containers, or remove data volumes. Use Docker Engine 28 or newer: older releases
-can expose localhost-published ports to other hosts on the same network segment.
+Local backend startup uses `scripts/start-replica-set-mongodb.sh` to start or reuse a single-node `mongo:7` replica set. Shop holds and order review need transactions, so the backend uses a replica set even when manual checkout is off.
 
-After MongoDB is ready, the helper prints its selected connection URI. Local
-startup passes this URI to the backend automatically, ignoring `DB_URI` in both
-the environment file and the shell so inherited settings cannot cause worktrees
-to share a database. It does not edit `.env.dev` or redirect other running
-backends. Deployment continues to use its configured URI without Docker startup.
-The helper rejects port bindings that are not IPv4 loopback-only.
+To start only the same replica set, run this from the repository root:
+
+```bash
+bash scripts/start-replica-set-mongodb.sh
+```
+
+The script prints `DB_URI` for the app and `SHOP_REPLSET_URI` for backend transaction tests. The container name is `iuga-mongo-replset-<hash>`, based on the checkout's absolute path. Docker assigns a host port on IPv4 loopback. Moving the checkout creates a different container and leaves the old one intact. See [Parallel checkouts / worktrees](QUICKSTART.md#parallel-checkouts--worktrees) for restart behavior.
+
+`npm run docker --prefix backend` starts a separate standalone MongoDB container. Local backend startup does not use its data.
 
 ### Connection
 
-Connection logic is in `models.js` and depends on `DEPLOY_ENV`:
-
-```javascript
-if (DEPLOY_ENV === "production" || DEPLOY_ENV === "staging") {
-  // mongodb://user:pass@mongo:27017/iuga  (Docker network)
-} else {
-  // mongodb+srv://user:pass@cluster0.mongodb.net/  (Atlas)
-}
-```
+`models.js` reads only `DB_URI`. Local startup supplies the URI of its managed replica set. Deployment supplies the URI of its configured database; the model layer does not choose a URI based on `DEPLOY_ENV`.
 
 ### Models
 

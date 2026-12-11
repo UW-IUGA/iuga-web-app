@@ -298,7 +298,7 @@ export default function ShopPickupPage() {
   const [searchText, setSearchText] = useState("");
   const [query, setQuery] = useState("");
   const [accessDenied, setAccessDenied] = useState(null);
-  const [board, setBoard] = useState(null);
+  const [pickupQueue, setPickupQueue] = useState(null);
   const [boardStatus, setBoardStatus] = useState("loading");
   const [boardStale, setBoardStale] = useState(false);
   const [search, setSearch] = useState(EMPTY_SEARCH);
@@ -336,7 +336,7 @@ export default function ShopPickupPage() {
       if (!response.ok || !body?.orders)
         throw new Error("pickup list unavailable");
       setAccessDenied(null);
-      setBoard({
+      setPickupQueue({
         orders: body.orders,
         counts: body.counts,
         truncated: body.truncated,
@@ -410,7 +410,7 @@ export default function ShopPickupPage() {
 
   // Puts an order's latest copy into the ready list and any search results.
   const putBack = (order) => {
-    setBoard((previous) => {
+    setPickupQueue((previous) => {
       if (!previous) return previous;
       const present = previous.orders.some((item) => item.id === order.id);
       const orders = present
@@ -454,7 +454,7 @@ export default function ShopPickupPage() {
     setSavingId(null);
     if (outcome.order) {
       boardSync.current.version += 1;
-      setBoard(
+      setPickupQueue(
         (previous) =>
           previous && {
             ...previous,
@@ -529,7 +529,7 @@ export default function ShopPickupPage() {
   const denied = isAuthenticated ? accessDenied : "signedOut";
   const searching = query !== "";
   const { groups, letters, displayedIds } = pickupReadyList({
-    orders: board ? board.orders : null,
+    orders: pickupQueue ? pickupQueue.orders : null,
     pinned: result.pinnedOrder,
     heldIds: result.heldIds,
     sortBy,
@@ -698,10 +698,10 @@ export default function ShopPickupPage() {
 
             {!searching && (
               <>
-                {!board && boardStatus === "loading" && (
+                {!pickupQueue && boardStatus === "loading" && (
                   <p className="shopAdmin__muted">Loading the pickup list…</p>
                 )}
-                {!board && boardStatus === "error" && (
+                {!pickupQueue && boardStatus === "error" && (
                   <div className="shopAdmin__panel">
                     <p>Couldn't load the pickup list. Try again.</p>
                     <button
@@ -713,18 +713,18 @@ export default function ShopPickupPage() {
                     </button>
                   </div>
                 )}
-                {board && (
+                {pickupQueue && (
                   <>
-                    {board.fulfillment && (
+                    {pickupQueue.fulfillment && (
                       <FulfillmentSummary
-                        fulfillment={board.fulfillment}
+                        fulfillment={pickupQueue.fulfillment}
                         stale={boardStale}
                         onRefresh={refreshBoard}
                       />
                     )}
                     <div className="shopPickup__bar">
                       <p className="shopPickup__progress">
-                        {`${board.counts.ready.toLocaleString()} left to pick up · ${board.counts.pickedUp.toLocaleString()} picked up`}
+                        {`${pickupQueue.counts.ready.toLocaleString()} left to pick up · ${pickupQueue.counts.pickedUp.toLocaleString()} picked up`}
                       </p>
                       <div
                         className="shopAdmin__segmented shopPickup__sort"
@@ -744,17 +744,17 @@ export default function ShopPickupPage() {
                         ))}
                       </div>
                     </div>
-                    {boardStale && !board.fulfillment && (
+                    {boardStale && !pickupQueue.fulfillment && (
                       <p className="shopAdmin__muted">
                         Couldn't refresh the list just now. It will try again.
                       </p>
                     )}
-                    {board.truncated && (
-                      <p className="shopAdmin__muted">{`Showing the first ${board.limit.toLocaleString()} orders. Search for anyone else.`}</p>
+                    {pickupQueue.truncated && (
+                      <p className="shopAdmin__muted">{`Showing the first ${pickupQueue.limit.toLocaleString()} orders. Search for anyone else.`}</p>
                     )}
                     {groups.length === 0 && (
                       <p className="shopAdmin__panel">
-                        {board.counts.ready === 0
+                        {pickupQueue.counts.ready === 0
                           ? "No orders are waiting for pickup."
                           : "New orders appear when you search, change the sort, or dismiss the confirmation."}
                       </p>

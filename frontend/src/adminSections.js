@@ -1,6 +1,6 @@
 /*
  * Purpose: The one list of officer admin pages. The admin bar, the site navbar's Admin link, and the app's
- *          routes all read it, so a new section is added here and nowhere else in the frontend.
+ *          routes all read it. Each page's URL is defined here, not in the component lookup.
  * Authentication/Authorization Requirements: Each section names the permission that shows it. The pages
  *          themselves still check access through the API.
  * Expected Request Information: A pathname, or a can(permission) check from the auth context.
@@ -17,17 +17,17 @@ export const ADMIN_SECTIONS = [
     label: "Shop",
     permission: "shop.purchases.review",
     items: [
-      { path: "/admin/shop/pickup", label: "Pickup" },
-      { path: "/admin/shop/orders", label: "Orders" },
-      { path: "/admin/shop/insights", label: "Insights" },
-      { path: "/admin/shop/schedule", label: "Schedule" },
+      { path: "/admin/shop/pickup", label: "Pickup", page: "shopPickup" },
+      { path: "/admin/shop/orders", label: "Orders", page: "shopOrders" },
+      { path: "/admin/shop/insights", label: "Insights", page: "shopInsights" },
+      { path: "/admin/shop/schedule", label: "Schedule", page: "shopSchedule" },
     ],
   },
   {
     key: "members",
     label: "Members",
     permission: "users.roles.manage",
-    items: [{ path: "/admin/members/roles", label: "Roles" }],
+    items: [{ path: "/admin/members/roles", label: "Roles", page: "memberRoles" }],
   },
 ];
 

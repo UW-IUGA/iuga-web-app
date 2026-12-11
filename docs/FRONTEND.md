@@ -184,9 +184,9 @@ existing Orders drawer via `/admin/shop/orders?order=<purchaseId>`. Members
 managers browse members A to Z, 25 to a page with Previous and Next (`GET /api/v1/roles/users?search=&page=`),
 narrow the list by typing a name or email (it searches after a short pause), assign existing roles through a term end date (Pacific time),
 and remove assignments. To add a section or page, add its entry to that
-list (with its permission) and add the page component to `ADMIN_PAGES` in
-`App.jsx`; the server's list of admin paths in `backend/http/spaRoutes.js` needs
-the new path too. `AuthContext` loads the user's permissions once per sign-in from
+list with its permission, URL, and page key. In `App.jsx`, register the
+component under the same key in `ADMIN_PAGES`, without repeating the URL.
+Add the URL to `backend/http/spaRoutes.js` for direct loads. `AuthContext` loads the user's permissions once per sign-in from
 `GET /api/v1/user/permissions` and exposes `can(permission)`; the account type
 (`uType`) plays no part. Hiding a link is a convenience, not the security
 boundary: each page's API checks the permission on every request. Officer pages

@@ -293,14 +293,14 @@ export default function ShopPickupPage() {
   const searchRef = useRef(null);
   // One ready-list request runs at a time. A request asked for during another waits for it, and a list changed by
   // a handoff while a request ran is read again rather than shown stale.
-  const boardSync = useRef({ busy: false, again: false, version: 0 });
+  const pickupQueueSync = useRef({ busy: false, again: false, version: 0 });
   const [sortBy, setSortBy] = useState(readSortPreference);
   const [searchText, setSearchText] = useState("");
   const [query, setQuery] = useState("");
   const [accessDenied, setAccessDenied] = useState(null);
   const [pickupQueue, setPickupQueue] = useState(null);
-  const [boardStatus, setBoardStatus] = useState("loading");
-  const [boardStale, setBoardStale] = useState(false);
+  const [pickupQueueStatus, setPickupQueueStatus] = useState("loading");
+  const [pickupQueueStale, setPickupQueueStale] = useState(false);
   const [search, setSearch] = useState(EMPTY_SEARCH);
   const [reloadKey, setReloadKey] = useState(0);
   // The order being saved (its id), or null. Only one handoff change is in flight at a time.
@@ -316,8 +316,8 @@ export default function ShopPickupPage() {
     return () => clearTimeout(timer);
   }, [searchText]);
 
-  const refreshBoard = useCallback(async function refreshBoardNow() {
-    const sync = boardSync.current;
+  const refreshPickupQueue = useCallback(async function refreshPickupQueueNow() {
+    const sync = pickupQueueSync.current;
     if (sync.busy) {
       sync.again = true;
       return;
@@ -343,16 +343,16 @@ export default function ShopPickupPage() {
         limit: body.limit,
         fulfillment: body.fulfillment,
       });
-      setBoardStatus("ready");
-      setBoardStale(false);
+      setPickupQueueStatus("ready");
+      setPickupQueueStale(false);
     } catch {
-      setBoardStatus((status) => (status === "ready" ? status : "error"));
-      setBoardStale(true);
+      setPickupQueueStatus((status) => (status === "ready" ? status : "error"));
+      setPickupQueueStale(true);
     } finally {
       sync.busy = false;
       if (sync.again) {
         sync.again = false;
-        refreshBoardNow();
+        refreshPickupQueueNow();
       }
     }
   }, []);
@@ -361,9 +361,9 @@ export default function ShopPickupPage() {
   // and when the tab is shown again. Nothing refreshes while the tab is hidden.
   useEffect(() => {
     if (!isAuthenticated) return undefined;
-    refreshBoard();
+    refreshPickupQueue();
     const onVisible = () => {
-      if (document.visibilityState !== "hidden") refreshBoard();
+      if (document.visibilityState !== "hidden") refreshPickupQueue();
     };
     const timer = window.setInterval(onVisible, REFRESH_MS);
     window.addEventListener("focus", onVisible);
@@ -373,7 +373,7 @@ export default function ShopPickupPage() {
       window.removeEventListener("focus", onVisible);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [isAuthenticated, refreshBoard]);
+  }, [isAuthenticated, refreshPickupQueue]);
 
   // Finds orders across every payment status. An empty search asks for nothing; the ready list shows instead.
   useEffect(() => {
@@ -453,7 +453,7 @@ export default function ShopPickupPage() {
     const outcome = await sendPickup(order, true);
     setSavingId(null);
     if (outcome.order) {
-      boardSync.current.version += 1;
+      pickupQueueSync.current.version += 1;
       setPickupQueue(
         (previous) =>
           previous && {
@@ -475,7 +475,7 @@ export default function ShopPickupPage() {
         setQuery("");
         searchRef.current?.focus();
       }
-      refreshBoard();
+      refreshPickupQueue();
       return;
     }
     setResult({
@@ -486,7 +486,7 @@ export default function ShopPickupPage() {
       pinnedOrder: outcome.current ?? null,
       heldIds: outcome.current ? shownIds : null,
     });
-    refreshBoard();
+    refreshPickupQueue();
   };
 
   const undoPickUp = async (order) => {
@@ -502,13 +502,13 @@ export default function ShopPickupPage() {
       });
       return;
     }
-    boardSync.current.version += 1;
+    pickupQueueSync.current.version += 1;
     putBack(outcome.order);
     setResult({
       ...NO_RESULT,
       text: `Undid picked up: ${orderTitle(outcome.order)}`,
     });
-    refreshBoard();
+    refreshPickupQueue();
   };
 
   const chooseSort = (key) => {
@@ -698,16 +698,16 @@ export default function ShopPickupPage() {
 
             {!searching && (
               <>
-                {!pickupQueue && boardStatus === "loading" && (
+                {!pickupQueue && pickupQueueStatus === "loading" && (
                   <p className="shopAdmin__muted">Loading the pickup list…</p>
                 )}
-                {!pickupQueue && boardStatus === "error" && (
+                {!pickupQueue && pickupQueueStatus === "error" && (
                   <div className="shopAdmin__panel">
                     <p>Couldn't load the pickup list. Try again.</p>
                     <button
                       type="button"
                       className="shopAdmin__button"
-                      onClick={() => refreshBoard()}
+                      onClick={() => refreshPickupQueue()}
                     >
                       Try again
                     </button>
@@ -718,8 +718,8 @@ export default function ShopPickupPage() {
                     {pickupQueue.fulfillment && (
                       <FulfillmentSummary
                         fulfillment={pickupQueue.fulfillment}
-                        stale={boardStale}
-                        onRefresh={refreshBoard}
+                        stale={pickupQueueStale}
+                        onRefresh={refreshPickupQueue}
                       />
                     )}
                     <div className="shopPickup__bar">
@@ -744,7 +744,7 @@ export default function ShopPickupPage() {
                         ))}
                       </div>
                     </div>
-                    {boardStale && !pickupQueue.fulfillment && (
+                    {pickupQueueStale && !pickupQueue.fulfillment && (
                       <p className="shopAdmin__muted">
                         Couldn't refresh the list just now. It will try again.
                       </p>

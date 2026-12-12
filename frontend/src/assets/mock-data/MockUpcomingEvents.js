@@ -63,7 +63,7 @@ export const mockUpcomingEvents = [
         eName: "Study Jam",
         eStartDate: startingIn(2, 12, 30),
         eLocation: "MGH 122",
-        eOrganizers: "IUGA and Black in Informatics",
+        eOrganizers: "IUGA and BINFO",
         eDescription:
             "Bring whatever you are working on this week. RSVP here, then use the optional Google Form to suggest a topic for the next study jam.",
         eAltLink: { url: "https://forms.gle/IugaMockStudyTopics" },

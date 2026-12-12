@@ -68,8 +68,6 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    // One step larger than the title-to-summary gap, so the invite reads as the
-    // next beat of the intro while staying closer to it than to the next section.
     margin-top: $space-6;
 
     h2 {

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import HomePage from "./Home";
+import { DISCORD_INVITE_URL } from "../utils/discordInvite";
 
 let production = false;
 vi.mock("../runtime", () => ({
@@ -94,5 +95,15 @@ describe("HomePage", () => {
       "href",
       "/get-involved",
     );
+  });
+
+  test("offers the footer's Discord invite below the introduction", () => {
+    renderHome();
+
+    const link = screen.getByRole("link", { name: /Join IUGA Discord/ });
+    expect(link).toHaveAttribute("href", DISCORD_INVITE_URL);
+    expect(link).toHaveAttribute("target", "_blank");
+    const iconLink = document.querySelector(".homeDiscordIcon").closest("a");
+    expect(iconLink).toHaveAttribute("href", DISCORD_INVITE_URL);
   });
 });

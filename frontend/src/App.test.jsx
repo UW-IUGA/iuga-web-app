@@ -31,6 +31,8 @@ vi.mock("./context/ShopCartContext", () => ({
 vi.mock("./pages/Shop", () => ({ default: () => <h1>Shop</h1> }));
 vi.mock("./pages/ShopOrders", () => ({ default: () => <h1>Orders</h1> }));
 vi.mock("./pages/ShopPickup", () => ({ default: () => <h1>Pickup</h1> }));
+vi.mock("./pages/ShopInsights", () => ({ default: () => <h1>Insights</h1> }));
+vi.mock("./pages/ShopSchedule", () => ({ default: () => <h1>Schedule</h1> }));
 
 beforeEach(() => {
   auth.can = (permission) => permission === "shop.purchases.review";
@@ -90,6 +92,16 @@ it("shows the admin Pickup page without the site navbar, shop notice, or footer"
   ).not.toBeInTheDocument();
   expect(screen.queryByText("Shop notice")).not.toBeInTheDocument();
   expect(screen.queryByText("Site footer")).not.toBeInTheDocument();
+});
+
+it.each([
+  ["/admin/shop/insights", "Insights"],
+  ["/admin/shop/schedule", "Schedule"],
+  ["/admin/members/roles", "Roles"],
+])("renders the matching officer page at %s", (path, heading) => {
+  renderAt(path);
+
+  expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument();
 });
 
 it("opens the admin area on Pickup for shop fulfillment", () => {

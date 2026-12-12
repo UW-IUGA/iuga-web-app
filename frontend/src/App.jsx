@@ -39,13 +39,13 @@ import {
   visibleAdminSections,
 } from "./adminSections";
 
-// The page component for each admin path in ADMIN_SECTIONS. Routes come from that list.
+// Bind route entries to their components without importing pages into navigation.
 const ADMIN_PAGES = {
-  "/admin/members/roles": MemberRolesPage,
-  "/admin/shop/orders": ShopOrdersPage,
-  "/admin/shop/pickup": ShopPickupPage,
-  "/admin/shop/insights": ShopInsightsPage,
-  "/admin/shop/schedule": ShopSchedulePage,
+  memberRoles: MemberRolesPage,
+  shopOrders: ShopOrdersPage,
+  shopPickup: ShopPickupPage,
+  shopInsights: ShopInsightsPage,
+  shopSchedule: ShopSchedulePage,
 };
 
 function App() {
@@ -111,7 +111,7 @@ function App() {
             }
           />
           {ADMIN_SECTIONS.flatMap((section) => section.items).map((item) => {
-            const Page = ADMIN_PAGES[item.path];
+            const Page = ADMIN_PAGES[item.page];
             return (
               <Route key={item.path} path={item.path} element={<Page />} />
             );

@@ -23,6 +23,7 @@ import { faMagnifyingGlass, faXmark } from "@fortawesome/free-solid-svg-icons";
 import { useAuthContext } from "../context/AuthContext";
 import AdminBar from "../components/AdminBar";
 import { formatDateTime } from "../utils/shopFormat";
+import { pickupReadyList, pickupSearchResults } from "../utils/shopPickupList";
 import {
   saveShopPurchaseChange,
   SHOP_PURCHASES_URL as API,
@@ -83,78 +84,6 @@ function saveSortPreference(sortBy) {
   } catch {
     // Nothing else to do: the choice applies until the page closes.
   }
-}
-
-function plainText(text) {
-  return String(text).normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
-}
-
-// The words an order sorts under: last name then first name, or the reverse when sorting by first name.
-function sortWords(order, sortBy) {
-  const first = order.buyer?.firstName ?? "";
-  const last = order.buyer?.lastName ?? "";
-  return plainText(
-    sortBy === "first" ? `${first} ${last}` : `${last} ${first}`,
-  );
-}
-
-// The letter heading an order sits under: the first letter of its sort name, or "#" for an account that is gone
-// or a name that has no letter.
-function letterOf(order, sortBy) {
-  if (!order.buyer) return "#";
-  const letter = sortWords(order, sortBy).charAt(0).toUpperCase();
-  return /^[A-Z]$/.test(letter) ? letter : "#";
-}
-
-// Letters first, then "#". Within a letter, by name; "#" orders sort by Venmo username.
-function compareOrders(a, b, sortBy) {
-  const letterA = letterOf(a, sortBy);
-  const letterB = letterOf(b, sortBy);
-  if (letterA !== letterB) {
-    if (letterA === "#") return 1;
-    if (letterB === "#") return -1;
-    return letterA.localeCompare(letterB);
-  }
-  const byName =
-    letterA === "#"
-      ? 0
-      : sortWords(a, sortBy).localeCompare(sortWords(b, sortBy), "en", {
-          sensitivity: "base",
-        });
-  return (
-    byName ||
-    plainText(a.venmoUsername).localeCompare(plainText(b.venmoUsername), "en", {
-      sensitivity: "base",
-    }) ||
-    a.id.localeCompare(b.id)
-  );
-}
-
-// The orders in the order the list shows them. A confirmation holds the order it was shown in, so the next tap lands
-// where the officer expects: orders picked up by someone else drop out, and newly ready orders wait. The hold ends
-// when the officer types, changes the sort, dismisses the confirmation, or marks another order. A pinned order (one
-// an officer just tried to hand over) shows its latest copy in its place.
-function listedOrders({ ready, pinned, heldIds, sortBy }) {
-  const current = ready.map((order) =>
-    pinned && order.id === pinned.id ? pinned : order,
-  );
-  if (pinned && !current.some((order) => order.id === pinned.id))
-    current.push(pinned);
-  if (!heldIds) return [...current].sort((a, b) => compareOrders(a, b, sortBy));
-  const byId = new Map(current.map((order) => [order.id, order]));
-  return heldIds.map((id) => byId.get(id)).filter(Boolean);
-}
-
-// Splits the listed orders into runs that share a letter, keeping the list's order.
-function groupByLetter(orders, sortBy) {
-  const groups = [];
-  for (const order of orders) {
-    const letter = letterOf(order, sortBy);
-    const last = groups.at(-1);
-    if (last && last.letter === letter) last.orders.push(order);
-    else groups.push({ letter, orders: [order] });
-  }
-  return groups;
 }
 
 function anchorFor(letter) {
@@ -364,14 +293,14 @@ export default function ShopPickupPage() {
   const searchRef = useRef(null);
   // One ready-list request runs at a time. A request asked for during another waits for it, and a list changed by
   // a handoff while a request ran is read again rather than shown stale.
-  const boardSync = useRef({ busy: false, again: false, version: 0 });
+  const pickupQueueSync = useRef({ busy: false, again: false, version: 0 });
   const [sortBy, setSortBy] = useState(readSortPreference);
   const [searchText, setSearchText] = useState("");
   const [query, setQuery] = useState("");
   const [accessDenied, setAccessDenied] = useState(null);
-  const [board, setBoard] = useState(null);
-  const [boardStatus, setBoardStatus] = useState("loading");
-  const [boardStale, setBoardStale] = useState(false);
+  const [pickupQueue, setPickupQueue] = useState(null);
+  const [pickupQueueStatus, setPickupQueueStatus] = useState("loading");
+  const [pickupQueueStale, setPickupQueueStale] = useState(false);
   const [search, setSearch] = useState(EMPTY_SEARCH);
   const [reloadKey, setReloadKey] = useState(0);
   // The order being saved (its id), or null. Only one handoff change is in flight at a time.
@@ -387,8 +316,8 @@ export default function ShopPickupPage() {
     return () => clearTimeout(timer);
   }, [searchText]);
 
-  const refreshBoard = useCallback(async function refreshBoardNow() {
-    const sync = boardSync.current;
+  const refreshPickupQueue = useCallback(async function refreshPickupQueueNow() {
+    const sync = pickupQueueSync.current;
     if (sync.busy) {
       sync.again = true;
       return;
@@ -407,23 +336,23 @@ export default function ShopPickupPage() {
       if (!response.ok || !body?.orders)
         throw new Error("pickup list unavailable");
       setAccessDenied(null);
-      setBoard({
+      setPickupQueue({
         orders: body.orders,
         counts: body.counts,
         truncated: body.truncated,
         limit: body.limit,
         fulfillment: body.fulfillment,
       });
-      setBoardStatus("ready");
-      setBoardStale(false);
+      setPickupQueueStatus("ready");
+      setPickupQueueStale(false);
     } catch {
-      setBoardStatus((status) => (status === "ready" ? status : "error"));
-      setBoardStale(true);
+      setPickupQueueStatus((status) => (status === "ready" ? status : "error"));
+      setPickupQueueStale(true);
     } finally {
       sync.busy = false;
       if (sync.again) {
         sync.again = false;
-        refreshBoardNow();
+        refreshPickupQueueNow();
       }
     }
   }, []);
@@ -432,9 +361,9 @@ export default function ShopPickupPage() {
   // and when the tab is shown again. Nothing refreshes while the tab is hidden.
   useEffect(() => {
     if (!isAuthenticated) return undefined;
-    refreshBoard();
+    refreshPickupQueue();
     const onVisible = () => {
-      if (document.visibilityState !== "hidden") refreshBoard();
+      if (document.visibilityState !== "hidden") refreshPickupQueue();
     };
     const timer = window.setInterval(onVisible, REFRESH_MS);
     window.addEventListener("focus", onVisible);
@@ -444,7 +373,7 @@ export default function ShopPickupPage() {
       window.removeEventListener("focus", onVisible);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [isAuthenticated, refreshBoard]);
+  }, [isAuthenticated, refreshPickupQueue]);
 
   // Finds orders across every payment status. An empty search asks for nothing; the ready list shows instead.
   useEffect(() => {
@@ -481,7 +410,7 @@ export default function ShopPickupPage() {
 
   // Puts an order's latest copy into the ready list and any search results.
   const putBack = (order) => {
-    setBoard((previous) => {
+    setPickupQueue((previous) => {
       if (!previous) return previous;
       const present = previous.orders.some((item) => item.id === order.id);
       const orders = present
@@ -524,8 +453,8 @@ export default function ShopPickupPage() {
     const outcome = await sendPickup(order, true);
     setSavingId(null);
     if (outcome.order) {
-      boardSync.current.version += 1;
-      setBoard(
+      pickupQueueSync.current.version += 1;
+      setPickupQueue(
         (previous) =>
           previous && {
             ...previous,
@@ -546,7 +475,7 @@ export default function ShopPickupPage() {
         setQuery("");
         searchRef.current?.focus();
       }
-      refreshBoard();
+      refreshPickupQueue();
       return;
     }
     setResult({
@@ -557,7 +486,7 @@ export default function ShopPickupPage() {
       pinnedOrder: outcome.current ?? null,
       heldIds: outcome.current ? shownIds : null,
     });
-    refreshBoard();
+    refreshPickupQueue();
   };
 
   const undoPickUp = async (order) => {
@@ -573,13 +502,13 @@ export default function ShopPickupPage() {
       });
       return;
     }
-    boardSync.current.version += 1;
+    pickupQueueSync.current.version += 1;
     putBack(outcome.order);
     setResult({
       ...NO_RESULT,
       text: `Undid picked up: ${orderTitle(outcome.order)}`,
     });
-    refreshBoard();
+    refreshPickupQueue();
   };
 
   const chooseSort = (key) => {
@@ -599,22 +528,15 @@ export default function ShopPickupPage() {
 
   const denied = isAuthenticated ? accessDenied : "signedOut";
   const searching = query !== "";
-  const pinned = result.pinnedOrder;
-  const readyOrders = board
-    ? listedOrders({
-        ready: board.orders,
-        pinned,
-        heldIds: result.heldIds,
-        sortBy,
-      })
-    : [];
-  const readyIds = searching ? null : readyOrders.map((order) => order.id);
-  const groups = groupByLetter(readyOrders, sortBy);
-  const presentLetters = new Set(groups.map((group) => group.letter));
-  const searchOrders = listedOrders({
-    ready: search.orders,
-    pinned,
-    heldIds: null,
+  const { groups, letters, displayedIds } = pickupReadyList({
+    orders: pickupQueue ? pickupQueue.orders : null,
+    pinned: result.pinnedOrder,
+    heldIds: result.heldIds,
+    sortBy,
+  });
+  const searchOrders = pickupSearchResults({
+    orders: search.orders,
+    pinned: result.pinnedOrder,
     sortBy,
   });
   const resultClass = result.text
@@ -776,33 +698,33 @@ export default function ShopPickupPage() {
 
             {!searching && (
               <>
-                {!board && boardStatus === "loading" && (
+                {!pickupQueue && pickupQueueStatus === "loading" && (
                   <p className="shopAdmin__muted">Loading the pickup list…</p>
                 )}
-                {!board && boardStatus === "error" && (
+                {!pickupQueue && pickupQueueStatus === "error" && (
                   <div className="shopAdmin__panel">
                     <p>Couldn't load the pickup list. Try again.</p>
                     <button
                       type="button"
                       className="shopAdmin__button"
-                      onClick={() => refreshBoard()}
+                      onClick={() => refreshPickupQueue()}
                     >
                       Try again
                     </button>
                   </div>
                 )}
-                {board && (
+                {pickupQueue && (
                   <>
-                    {board.fulfillment && (
+                    {pickupQueue.fulfillment && (
                       <FulfillmentSummary
-                        fulfillment={board.fulfillment}
-                        stale={boardStale}
-                        onRefresh={refreshBoard}
+                        fulfillment={pickupQueue.fulfillment}
+                        stale={pickupQueueStale}
+                        onRefresh={refreshPickupQueue}
                       />
                     )}
                     <div className="shopPickup__bar">
                       <p className="shopPickup__progress">
-                        {`${board.counts.ready.toLocaleString()} left to pick up · ${board.counts.pickedUp.toLocaleString()} picked up`}
+                        {`${pickupQueue.counts.ready.toLocaleString()} left to pick up · ${pickupQueue.counts.pickedUp.toLocaleString()} picked up`}
                       </p>
                       <div
                         className="shopAdmin__segmented shopPickup__sort"
@@ -822,17 +744,17 @@ export default function ShopPickupPage() {
                         ))}
                       </div>
                     </div>
-                    {boardStale && !board.fulfillment && (
+                    {pickupQueueStale && !pickupQueue.fulfillment && (
                       <p className="shopAdmin__muted">
                         Couldn't refresh the list just now. It will try again.
                       </p>
                     )}
-                    {board.truncated && (
-                      <p className="shopAdmin__muted">{`Showing the first ${board.limit.toLocaleString()} orders. Search for anyone else.`}</p>
+                    {pickupQueue.truncated && (
+                      <p className="shopAdmin__muted">{`Showing the first ${pickupQueue.limit.toLocaleString()} orders. Search for anyone else.`}</p>
                     )}
                     {groups.length === 0 && (
                       <p className="shopAdmin__panel">
-                        {board.counts.ready === 0
+                        {pickupQueue.counts.ready === 0
                           ? "No orders are waiting for pickup."
                           : "New orders appear when you search, change the sort, or dismiss the confirmation."}
                       </p>
@@ -854,13 +776,13 @@ export default function ShopPickupPage() {
                               </h2>
                               <ol className="shopPickup__results">
                                 {group.orders.map((order) =>
-                                  renderCard(order, readyIds),
+                                  renderCard(order, displayedIds),
                                 )}
                               </ol>
                             </section>
                           ))}
                         </section>
-                        <LetterRail present={presentLetters} onJump={jumpTo} />
+                        <LetterRail present={letters} onJump={jumpTo} />
                       </div>
                     )}
                   </>

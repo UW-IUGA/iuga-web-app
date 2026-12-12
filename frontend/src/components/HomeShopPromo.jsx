@@ -8,35 +8,14 @@
  *          and pickup details when officers have set them. Nothing while the sale is closed.
  */
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId } from "react";
 import { Link } from "react-router-dom";
 import { finalsCareBags } from "../assets/data/ShopData";
 import { useShopCart } from "../context/ShopCartContext";
 import { formatCents } from "../utils/shopFormat";
 import { openFinalsSale, saleEndsText } from "../utils/finalsPromo";
-import { PICKUP_API, hasPickupSchedule, pickupLines } from "../utils/shopPickup";
-
-function usePickup(enabled) {
-    const [pickup, setPickup] = useState(null);
-    useEffect(() => {
-        if (!enabled) return undefined;
-        let cancelled = false;
-        (async () => {
-            try {
-                const response = await fetch(PICKUP_API);
-                if (!response.ok) return;
-                const body = await response.json();
-                if (!cancelled) setPickup(body?.pickup ?? null);
-            } catch {
-                // Pickup details are a nice-to-have here; the shop and checkout show them too.
-            }
-        })();
-        return () => {
-            cancelled = true;
-        };
-    }, [enabled]);
-    return hasPickupSchedule(pickup) ? pickup : null;
-}
+import usePickupSchedule from "../hooks/usePickupSchedule";
+import { hasPickupSchedule, pickupLines } from "../utils/shopPickup";
 
 function HomeShopPromo() {
     const headingId = useId();
@@ -47,7 +26,8 @@ function HomeShopPromo() {
     }, [ensureCatalog]);
 
     const sale = openFinalsSale(catalog);
-    const pickup = usePickup(Boolean(sale));
+    const schedule = usePickupSchedule({ enabled: Boolean(sale) });
+    const pickup = hasPickupSchedule(schedule) ? schedule : null;
     if (!sale) return null;
     const priceOf = (sku) => sale.items?.find((item) => item.sku === sku)?.unitPriceCents;
 

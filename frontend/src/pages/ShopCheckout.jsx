@@ -20,7 +20,7 @@ import { HEARD_FROM_CHOICES, readReferral } from "../utils/shopReferral";
 import venmoQrCode from "../assets/shop/venmo-qr.webp";
 import EmailContactDialog from "../components/EmailContactDialog";
 import ShopPickupDetails from "../components/ShopPickupDetails";
-import { PICKUP_API } from "../utils/shopPickup";
+import usePickupSchedule from "../hooks/usePickupSchedule";
 
 const VENMO_HANDLE = "IUGA-UW";
 const IUGA_CONTACT_EMAIL = "iuga@uw.edu";
@@ -108,29 +108,6 @@ function paymentEmailDraft(hold) {
             "[Your name]",
         ].join("\n"),
     };
-}
-
-/**
- * @behavior The pickup schedule for checkout, or null while it loads or when it can't be read, so a failed
- *           read hides the card instead of claiming no days are set.
- */
-function usePickupSchedule() {
-    const [pickup, setPickup] = useState(null);
-    useEffect(() => {
-        let active = true;
-        Promise.resolve()
-            .then(() => fetch(PICKUP_API))
-            .then(async (response) => {
-                if (!response?.ok) return;
-                const body = await response.json();
-                if (active && body?.pickup) setPickup(body.pickup);
-            })
-            .catch(() => {});
-        return () => {
-            active = false;
-        };
-    }, []);
-    return pickup;
 }
 
 // Officers see orders by the last four characters of their id, so the buyer sees the same reference.

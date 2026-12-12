@@ -1,109 +1,13 @@
 # IUGA Website — Development Guide
 
-## Prerequisites
-
-- **Node.js** 22+ (matching the Docker image `node:22-alpine`)
-- **npm** (bundled with Node.js)
-- **Git**
-- **Docker Desktop / Docker Engine** (local backend startup manages MongoDB automatically)
-
----
-
-## Quick Start
-
-```bash
-# Run these commands from the repository root.
-# Install dependencies once
-npm run setup
-
-# Start frontend and backend concurrently
-npm start
-# npm run dev is an equivalent command
-```
-`npm start` and `npm run dev` are equivalent. They start or reuse this checkout's MongoDB, then Express, then Vite with its `/api` proxy pointed at the backend's selected port. Vite normally uses port 3000 and chooses another port if it is occupied. The backend uses `PORT` (normally 7777) as its preferred local port and selects the next available port if occupied, even when each worktree has a copied `.env.dev`. Dependencies are installed once with `npm run setup`. See [parallel checkout startup](QUICKSTART.md#parallel-checkouts--worktrees) for database isolation and restarts.
-
----
-
-## Running Parts Individually
-
-| Command | What it does |
-|---|---|
-| `npm run frontend` | Start Vite only (usually `:3000`; Vite selects another port if occupied) |
-| `npm run backend`  | Start Express (usually `:7777`; uses the next available port if occupied) |
-| `npm run backend-debug` | Start backend with debug logging |
-| `npm run debug`    | Legacy frontend build + backend debug mode |
-
-### Frontend-only development
-
-```bash
-cd frontend
-npm install
-npm start
-```
-
-This starts Vite with hot reload, normally at `http://localhost:3000`; if that port is occupied, Vite prints the alternate URL it selected. Most pages use mock data. The Shop page reads its catalog from `/api`, so run a backend for that page.
-
-### Backend-only development
-
-```bash
-cd backend
-npm install
-npm start                    # uses .env.dev
-# or
-npm run deploy               # uses .env.prod
-# or
-npm run debug                # uses .env.debug + verbose logging (create it first!)
-```
-
-> **Note:** `.env.debug` is not committed. Create the ignored `backend/env/` directory and copy the tracked template: `mkdir -p backend/env && cp backend/.env.example backend/env/.env.debug`
-
-The backend requires:
-1. A built frontend at `../frontend/build/`
-2. An environment file loaded by the selected backend script
-3. Docker for local automatically managed MongoDB; deployment uses its configured database
-
----
-
-## Environment Configuration
-
-The tracked template is `backend/.env.example`. Runtime files live in the ignored `backend/env/` directory because the npm scripts load `env/.env.dev`, `env/.env.debug`, or `env/.env.prod`.
-
-```
-backend/
-├── .env.example       ← Tracked template
-└── env/
-    ├── .env.dev       ← npm start
-    ├── .env.debug     ← npm run debug
-    └── .env.prod      ← npm run deploy
-```
-
-Required variables (see `backend/.env.example`):
-
-| Variable | Purpose |
-|---|---|
-| `PORT` | Preferred local server port (normally 7777). Local `npm start` and `npm run debug` select the next available port if it is occupied, even when this value is set. `npm run deploy` treats an explicit value as fixed. |
-| `DEPLOY_ENV` | `development`, `staging`, or `production` |
-| `SESSION_SECRET_DEV` | Strong random string for session signing (development build reads this by `DEPLOY_ENV`) |
-| `DB_URI` | Local startup chooses the database and ignores `DB_URI` in `.env.dev` / `.env.debug` and the shell. It always uses the replica-set container from `scripts/start-replica-set-mongodb.sh`, because Venmo holds and officer order review use transactions. `SHOP_MANUAL_CHECKOUT_EXPOSED` only opens student checkout; it does not change the database. The container is checkout-specific, on a Docker-selected loopback port, and reused across restarts. Data in an older standalone container from `scripts/start-mongodb.sh` is not read by `npm start`. Deployment uses its configured URI unchanged. |
-
-Frontend environment files are local and should not be committed:
-
-| File | Variable | Value |
-|---|---|---|
-| `frontend/.env.development` | `VITE_API_URL` | `http://localhost:7777` fallback for standalone Vite; root `npm run dev` overrides it with the selected backend URL |
-| `frontend/.env.production` | `VITE_API_URL` | `https://dev.iuga.info` |
-
-In Vite development mode, most pages use **mock data** from `src/assets/mock-data/`. The Shop page calls the API in development and production, so it requires the backend and the `/api` proxy. The root `npm run dev` command configures that proxy for the backend's selected port.
-
-The root `npm run dev` command passes the backend's selected URL to Vite. Development CORS and CSRF checks accept HTTP origins on `localhost`, including dynamically selected Vite ports; other origins are rejected.
-
----
+Follow the [Quickstart](QUICKSTART.md) to install dependencies, set up your environment, and run the app. Use this guide for project scripts, seed data, and checks before opening a pull request.
 
 ## Project Scripts (Root `package.json`)
 
 | Script | Action |
 |---|---|
-| `npm start` | Start Vite frontend and Express backend concurrently |
+| `npm run setup` | Install dependencies from the root, frontend, and backend lockfiles |
+| `npm start` | Start the local database and Express, then start Vite with the API proxy configured |
 | `npm run dev` | Same as `npm start` |
 | `npm run debug` | Build frontend → start backend (debug env) |
 | `npm run frontend` | Start Vite dev server only |
@@ -112,9 +16,8 @@ The root `npm run dev` command passes the backend's selected URL to Vite. Develo
 | `npm run backend-debug` | Start backend (debug env) |
 | `npm run seed:roles` | Seed local officer roles and role assignments for the Member Roles page. Needs `DB_URI`; see [Development Data](#development-data) |
 | `npm run seed:shop` | Seed local shop orders and students for the Orders dashboard. Needs `DB_URI`; see [Development Data](#development-data) |
-| `npm run seed:insights` | Seed 90 days of local shop orders and logged posts for the Insights page. Needs `DB_URI`; see [Development Data](#development-data) |
 
-To add a script, see [Writing Project Scripts](SCRIPTS.md).
+For backend-only scripts, run from `backend/` or add `--prefix backend` from the root. To add a script, see [Writing Project Scripts](SCRIPTS.md).
 
 ---
 
@@ -128,7 +31,7 @@ Add `SEED_ROLES=1` to seed five fictional roles (one inactive) and six assignmen
 
 ### Insights data
 
-Add `SEED_INSIGHTS=1` to seed 90 days of fictional orders (about 220, a few dropped) and ten logged posts for the Insights page, built around its edge cases: a reel with a big evening spike and many orders through its tracked link, a story whose 3-day window is still open, two posts on one day, a post in a dead week with no orders before or after, a post near midnight, an 80-character title with no link, a link code no post owns, orders at 12:00 AM and 11:59 PM, and a five-item order. Orders are marked `catalogId: "seed-insights"` and change no stock; older paid ones are already picked up so they don't crowd Pickup. Dates are relative to the run, so `npm start` keeps the data as it was and the posts drift into the past; `npm run seed:insights` resets it to end today.
+Add `SEED_INSIGHTS=1` to seed 90 days of fictional orders (about 220, a few dropped) and ten logged posts for the Insights page, built around its edge cases: a reel with a big evening spike and many orders through its tracked link, a story whose 3-day window is still open, two posts on one day, a post in a dead week with no orders before or after, a post near midnight, an 80-character title with no link, a link code no post owns, orders at 12:00 AM and 11:59 PM, and a five-item order. Orders are marked `catalogId: "seed-insights"` and change no stock; older paid ones are already picked up so they don't crowd Pickup. Dates are relative to the run. Restarting the app keeps the existing data, so the posts drift into the past. To reset the data through today, run `npm run seed:insights --prefix backend` from the root with the local `DB_URI`.
 
 ### Shop orders for the Orders dashboard
 

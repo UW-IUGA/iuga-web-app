@@ -64,6 +64,79 @@
     font-size: $font-size-body;
 }
 
+.homeDiscord {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    // One step larger than the title-to-summary gap, so the invite reads as the
+    // next beat of the intro while staying closer to it than to the next section.
+    margin-top: $space-6;
+
+    h2 {
+        color: theme(heading);
+        font-size: clamp(24px, 2.6vw, 34px);
+        letter-spacing: -0.03em;
+        line-height: 1.1;
+    }
+}
+
+.homeDiscord .homeDiscordIcon {
+    display: inline-block;
+    width: 1.15em;
+    height: 1.15em;
+    margin-left: $space-3;
+    border-radius: 0.28em;
+    vertical-align: -0.2em;
+}
+
+.homeDiscordName {
+    text-transform: uppercase;
+}
+
+.homeDiscordJoin {
+    position: relative;
+    display: inline-block;
+    margin-right: $space-2;
+    padding: 2px $space-4 4px;
+    border-radius: $radius-pill;
+    background: theme(brand);
+    color: theme(on-fill);
+
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border: 2px solid theme(brand);
+        border-radius: inherit;
+        opacity: 0;
+        pointer-events: none;
+    }
+}
+
+@keyframes homeDiscordPulse {
+    0% {
+        opacity: 0.8;
+        transform: scale(1);
+    }
+    70%,
+    100% {
+        opacity: 0;
+        transform: scale(1.35, 1.6);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .homeDiscordJoin::after {
+        animation: homeDiscordPulse 2.4s ease-out infinite;
+    }
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .homeDiscordLink:hover {
+        color: theme(brand);
+    }
+}
+
 .homePrimaryLink {
     display: inline-flex;
     min-height: $pill-height + 4px;

@@ -42,7 +42,11 @@ function HomePage() {
           <h1>Informatics Undergraduate Association</h1>
           <p className="homeSummary">
             IUGA is the undergraduate student government for UW Informatics.
-            Find your community, support, and a say in what happens next.
+            The iSchool offers a lot (events, student organizations, labs,
+            advising), and it's hard to know what's out there. We help you
+            find it and keep up, whether you're already in the major or
+            thinking about joining. Find your community, support, and a say in
+            what happens next.
           </p>
           <div className="homeDiscord">
             <h2>

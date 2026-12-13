@@ -34,6 +34,9 @@ vi.mock("./pages/ShopPickup", () => ({ default: () => <h1>Pickup</h1> }));
 
 beforeEach(() => {
   auth.can = (permission) => permission === "shop.purchases.review";
+  auth.isAuthenticated = true;
+  auth.authLoading = false;
+  auth.permissionsLoading = false;
   vi.spyOn(global, "fetch").mockResolvedValue({ json: async () => [] });
 });
 
@@ -142,3 +145,44 @@ it("lets the admin pages follow the site's dark theme", () => {
     screen.getByRole("heading", { name: "Orders" }).closest("[data-theme]"),
   ).toBe(document.documentElement);
 });
+
+
+it.each(["/admin", "/admin/shop/orders", "/admin/shop/pickup", "/admin/shop/unknown", "/ADMIN/SHOP/ORDERS"])(
+  "keeps the same signed-out denial at %s without mounting an officer page",
+  (path) => {
+    auth.isAuthenticated = false;
+    renderAt(path);
+
+    expect(screen.getByRole("heading", { name: "Not authorized" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to home" })).toHaveAttribute("href", "/");
+    expect(screen.queryByText(/sign in|orders|pickup/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+  },
+);
+
+it("does not render an admin page just because the visitor is signed in", () => {
+  auth.can = () => false;
+  renderAt("/admin");
+
+  expect(screen.getByRole("heading", { name: "Not authorized" })).toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: "Pickup" })).not.toBeInTheDocument();
+});
+
+it("does not let a role manager open an unrelated officer section by URL", () => {
+  auth.can = (permission) => permission === "users.roles.manage";
+  renderAt("/admin/shop/orders");
+
+  expect(screen.getByRole("heading", { name: "Not authorized" })).toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: "Orders" })).not.toBeInTheDocument();
+});
+
+it.each(["authLoading", "permissionsLoading"])(
+  "keeps officer content hidden while %s is true",
+  (state) => {
+    auth[state] = true;
+    renderAt("/admin/shop/orders");
+
+    expect(screen.getByRole("status")).toHaveTextContent("Checking access");
+    expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+  },
+);

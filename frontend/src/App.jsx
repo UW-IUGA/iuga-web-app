@@ -16,7 +16,7 @@ import ShopSchedulePage from "./pages/ShopSchedule";
 import PrivacyPage from "./pages/Privacy";
 import { ToastContainer, Bounce } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import ScrollToTop from "./components/ScrollToTop";
 import AnalyticsTracker from "./components/AnalyticsTracker";
 import Navbar from "./layouts/Navbar";
@@ -29,11 +29,11 @@ import { electionFAQ } from "./assets/data/ElectionFAQData";
 import { iugaTeams } from "./assets/data/AboutData";
 import { useAuthContext } from "./context/AuthContext";
 import SignInRequired from "./components/SignInRequired";
+import PageHeader from "./components/PageHeader";
 import Footer from "./layouts/Footer";
 import { useTheme } from "./utils/theme";
 import {
   ADMIN_ROOT_PATH,
-  ADMIN_HOME_PATH,
   ADMIN_SECTIONS,
   isAdminPath,
   visibleAdminSections,
@@ -49,12 +49,27 @@ const ADMIN_PAGES = {
 };
 
 function App() {
-  const { signIn, signOut, can, authLoading, permissionsLoading } =
+  const { signIn, signOut, can, isAuthenticated, authLoading, permissionsLoading } =
     useAuthContext();
   const { pathname } = useLocation();
   // Admin pages bring their own admin bar instead of the public site navbar and footer.
   const showSiteChrome = !isAdminPath(pathname);
   const { theme } = useTheme();
+
+  const adminLoading = authLoading || permissionsLoading;
+  const adminSections = !adminLoading && isAuthenticated ? visibleAdminSections(can) : [];
+  const adminHome = adminSections[0]?.items[0]?.path;
+
+  function renderAdminPage(page) {
+    if (adminLoading) return <p role="status">Checking access…</p>;
+    return page ?? (
+      <main className="baseContainer">
+        <PageHeader title="Not authorized" intro="You don’t have access to this page.">
+          <Link className="pill-button" to="/">Back to home</Link>
+        </PageHeader>
+      </main>
+    );
+  }
 
   return (
     <div id="rootContainer">
@@ -93,29 +108,17 @@ function App() {
           />
           <Route path="/shop" element={<ShopPage />} />
           <Route path="/shop/checkout/:holdId" element={<ShopCheckoutPage />} />
-          {/* The admin home, plus any unknown admin address, opens the first admin page the user can use. */}
           <Route
             path={`${ADMIN_ROOT_PATH}/*`}
-            element={
-              authLoading || permissionsLoading ? (
-                <p role="status">Checking admin access…</p>
-              ) : (
-                <Navigate
-                  to={
-                    visibleAdminSections(can)[0]?.items[0].path ??
-                    ADMIN_HOME_PATH
-                  }
-                  replace
-                />
-              )
-            }
+            element={renderAdminPage(adminHome ? <Navigate to={adminHome} replace /> : null)}
           />
-          {ADMIN_SECTIONS.flatMap((section) => section.items).map((item) => {
+          {ADMIN_SECTIONS.flatMap((section) => section.items.map((item) => {
             const Page = ADMIN_PAGES[item.path];
+            const allowed = adminSections.includes(section);
             return (
-              <Route key={item.path} path={item.path} element={<Page />} />
+              <Route key={item.path} path={item.path} element={renderAdminPage(allowed ? <Page /> : null)} />
             );
-          })}
+          }))}
           <Route
             path="/elections"
             element={<ElectionPage candidates={iugaCandidates} />}

@@ -79,7 +79,7 @@ pipeline {
             steps {
                 setBuildStatus('github_classic','iuga/jenkins/cicd/staging','pending','Deploying application...')
                 withCredentials([
-                  string(credentialsId: 'DB_URI_STAGING', variable: 'DB_URI_STAGING'),
+                  string(credentialsId: 'DB_URI_STAGING', variable: 'DB_URI'),
                   string(credentialsId: 'SESSION_SECRET_STAGING', variable: 'SESSION_SECRET_STAGING'),
                 ]) {
                     script { deploy.healthGatedDeploy(cfg) }

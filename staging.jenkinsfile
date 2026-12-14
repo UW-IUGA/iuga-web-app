@@ -1,16 +1,17 @@
 // staging.jenkinsfile
 /*
 Purpose: CI/CD pipeline for the staging environment (staging.iuga.info). Builds, pushes,
-         and health-gated-deploys the app image. Runs as a multibranch job that deploys
-         whichever branch triggered it (typically a release candidate reviewed before prod).
+         and health-gated-deploys the app image. Deploys the `dev` branch on every
+         push, so staging is a live mirror of `dev` on its own database.
          Deploy logic is loaded from ci/deploy.groovy; this file only supplies the
          per-environment configuration (image names, ports, mounts, network).
 Authentication/Authorization Requirements: N/A (Jenkins job, triggered by GitHub push webhook)
 
 Expected Request Information:
-- SCM: multibranch `checkout scm`
+- SCM: `checkout scm`; the Jenkins job is configured to build `*/dev`
 - Credentials used (Configure Jenkins > Credentials): dockerhub (image push),
-  DB_URI_STAGING, SESSION_SECRET_STAGING (runtime env var)
+  DB_URI_STAGING (injected as DB_URI), SESSION_SECRET_STAGING, and the DISCORD_*
+  credentials shared with the other environments (runtime env vars)
 - cfg (Map): per-environment values passed to the shared deploy helpers
 
 Expected Response Information:
@@ -32,6 +33,7 @@ def cfg = [
     realPort:  7777,
     uploadsDir: '/var/lib/iuga-web-app/uploads/staging',
     network:   true,   // staging joins the shared docker network
+    discordPublicKey: true,     // forwards the Discord public key so the interactions endpoint mounts
     shopManualCheckout: false,   // keep false until this MongoDB is a replica set; shop holds use transactions
 ]
 
@@ -81,6 +83,16 @@ pipeline {
                 withCredentials([
                   string(credentialsId: 'DB_URI_STAGING', variable: 'DB_URI'),
                   string(credentialsId: 'SESSION_SECRET_STAGING', variable: 'SESSION_SECRET_STAGING'),
+                  string(credentialsId: 'DISCORD_PUBLIC_KEY', variable: 'DISCORD_PUBLIC_KEY'),
+                  string(credentialsId: 'DISCORD_BOT_TOKEN', variable: 'DISCORD_BOT_TOKEN'),
+                  string(credentialsId: 'DISCORD_APP_ID', variable: 'DISCORD_APP_ID'),
+                  string(credentialsId: 'DISCORD_GUILD_ID', variable: 'DISCORD_GUILD_ID'),
+                  string(credentialsId: 'DISCORD_OFFICER_ROLE_ID', variable: 'DISCORD_OFFICER_ROLE_ID'),
+                  string(credentialsId: 'DISCORD_MOD_ROLE_ID', variable: 'DISCORD_MOD_ROLE_ID'),
+                  string(credentialsId: 'DISCORD_IUGA_OFFICER_ROLE_ID', variable: 'DISCORD_IUGA_OFFICER_ROLE_ID'),
+                  string(credentialsId: 'DISCORD_APPROVAL_CHANNEL_ID', variable: 'DISCORD_APPROVAL_CHANNEL_ID'),
+                  string(credentialsId: 'DISCORD_RSO_APPROVAL_CHANNEL_ID', variable: 'DISCORD_RSO_APPROVAL_CHANNEL_ID'),
+                  string(credentialsId: 'DISCORD_ANNOUNCEMENT_CHANNEL_ID', variable: 'DISCORD_ANNOUNCEMENT_CHANNEL_ID'),
                 ]) {
                     script { deploy.healthGatedDeploy(cfg) }
                 }

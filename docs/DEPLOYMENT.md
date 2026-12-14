@@ -12,7 +12,7 @@ Every environment (dev, staging, production) follows the same five-stage pipelin
 
 | Stage | What happens | Responsibility |
 |---|---|---|
-| Checkout | Jenkins clones `github.com/UW-IUGA/iuga-web-app` (dev & prod use explicit branches; staging uses `checkout scm`) using the `github_classic` credential. | Jenkins |
+| Checkout | Jenkins clones `github.com/UW-IUGA/iuga-web-app` (dev and prod check out explicit branches; staging uses `checkout scm` with the job set to `*/dev`) using the `github_classic` credential. | Jenkins |
 | Build | `docker build` receives `--build-arg DEPLOY_ENV` and the public `--build-arg VITE_API_URL` for the target environment. | Jenkins |
 | Push to Registry | `docker push` to Docker Hub after authenticating with the `dockerhub` credential. | Docker Hub |
 | Deploy | `docker pull`, start the new build as a candidate on a temp port, health-check it (`/readyz`), then swap onto the live port only if healthy. **A broken build never takes the site down** — the previous working container keeps serving and the pipeline fails. | Production host |
@@ -22,9 +22,9 @@ Every environment (dev, staging, production) follows the same five-stage pipelin
 
 - **Dev:** A push to the `dev` branch triggers the dev pipeline (checks out `*/dev`).
 - **Production:** Deploy manually. When you’re ready to release, open the [`iuga.info` Jenkins job](https://jenkins.iuga.info/job/iuga.info/) and click **Build Now**. The job checks out the current `main` branch (`*/main`). Merging or pushing to `main` does not deploy automatically, so an accidental push won’t change the live site. Confirm that `main` contains the commit you intend to deploy before starting the job.
-- **Staging:** Uses `checkout scm` (multibranch pipeline — runs for whichever branch/tag triggered the job).
+- **Staging:** A push to the `dev` branch also triggers the staging pipeline. The `staging.iuga.info` job builds `*/dev`, so staging mirrors `dev` against its own `staging` database.
 
-> **Note:** Dev and production have their own branches; staging follows whatever branch triggered its multibranch job. There is no single shared branch for all three.
+> **Note:** There is no `staging` branch. Staging and dev both deploy `dev`; production deploys `main`.
 
 ### Pull request previews
 
@@ -49,14 +49,15 @@ Pull requests also get a frontend-only preview on Netlify, built by GitHub Actio
 
 ### `staging.jenkinsfile` (Staging)
 
-- **Source:** `checkout scm` (Jenkins multibranch pipeline — uses the branch/tag that triggered the job)
+- **Source:** `checkout scm`; the Jenkins job builds `*/dev`
 - **Image name:** `iuga/iuga-web-app-staging`
 - **Container name:** `iuga-web-staging`
 - **Host port:** `7777` → container port `7777`
 - **Network:** `iuga-server-config_default`
 - **Volume:** `/var/lib/iuga-web-app/uploads/staging:/app/backend/public/uploads`
-- **DB credentials:** `DB_URI` (Jenkins Secret text credential, injected as `DB_URI` env var), `SESSION_SECRET_STAGING` (injected as runtime `SESSION_SECRET_STAGING`)
-- **Database:** MongoDB container at `mongo:27017` (via `iuga-server-config_default` network). **Before deploying transactional event approval**, have the staging database operator convert the standalone container in `iuga-server-config` to a replica set. Update Jenkins `DB_URI` to name the set (`replicaSet=...`), verify that the app network can reach its writable primary, and smoke-test approving one staging event before rollout. There is no standalone fallback: approval fails rather than writing a partial event.
+- **DB credentials:** `DB_URI_STAGING` (Jenkins Secret text credential, injected as the `DB_URI` env var), `SESSION_SECRET_STAGING` (injected as runtime `SESSION_SECRET_STAGING`)
+- **Discord:** `discordPublicKey: true`, so the Discord credentials listed in [DISCORD.md](DISCORD.md#secrets-in-jenkins) are bound and forwarded to the container. nginx must let `/api/v1/discord/` through without the site password (see `iuga-server-config`).
+- **Database:** The `staging` database on MongoDB Atlas, reached with a database user that has `readWrite` on `staging` only. Do not copy production data into it.
 - **Shop checkout:** `shopManualCheckout: false`, so the Venmo checkout routes return 503. The database change does not enable checkout.
 - **Deploy pattern:** health-gated candidate swap; temp port `7779` → live port `7777`; tags images `:${BUILD_NUMBER}` and `:last-good`
 - **Commit status context:** `iuga/jenkins/cicd/staging`
@@ -70,7 +71,7 @@ Pull requests also get a frontend-only preview on Netlify, built by GitHub Actio
 - **Volume:** `/var/lib/iuga-web-app/uploads/prod:/app/backend/public/uploads`
 - **DB credentials:** `DB_URI` (Jenkins Secret text credential, injected as `DB_URI` env var), `SESSION_SECRET_PROD` (injected as runtime `SESSION_SECRET_PROD`)
 - **Discord:** `discordPublicKey: true`, so the Discord credentials listed in [DISCORD.md](DISCORD.md#secrets-in-jenkins) are bound and forwarded to the container
-- **Database:** MongoDB container at `mongo:27017` (via `iuga-server-config_default` network)
+- **Database:** The `test` database on MongoDB Atlas (`Cluster0`). The production URI names no database, so the driver uses `test`.
 - **Shop checkout:** A default production build opens the [Finals Care Bags fundraiser](./FINALS_FUNDRAISER.md) for the window set in `prod.jenkinsfile`. Unchecking `OPEN_FINALS_CHECKOUT` in **Build with Parameters** keeps checkout closed. Officer order review and pickup stay available.
 - **Deploy pattern:** health-gated candidate swap; temp port `8890` → live port `8888`; tags images `:${BUILD_NUMBER}` and `:last-good`
 - **Commit status context:** `iuga/jenkins/cicd/prod`
@@ -85,7 +86,8 @@ Jenkins requires these credential IDs (values are **not** in this repository):
 |---|---|---|
 | `github_classic` | Username+Password | GitHub API authentication for checkout and commit status updates |
 | `dockerhub` | Username+Password | Docker Hub login for image push |
-| `DB_URI` | Secret text | Jenkins credential holding the MongoDB connection URI; injected into the app as the `DB_URI` env var for all environments |
+| `DB_URI` | Secret text | MongoDB connection URI for dev and production; injected into the app as the `DB_URI` env var |
+| `DB_URI_STAGING` | Secret text | MongoDB connection URI for the `staging` database; injected into the staging app as the `DB_URI` env var |
 | `SESSION_SECRET_DEV` | Secret text | Development session signing secret; injected as runtime `SESSION_SECRET_DEV` |
 | `SESSION_SECRET_STAGING` | Secret text | Staging session signing secret; injected as runtime `SESSION_SECRET_STAGING` |
 | `SESSION_SECRET_PROD` | Secret text | Production session signing secret; injected as runtime `SESSION_SECRET_PROD` |

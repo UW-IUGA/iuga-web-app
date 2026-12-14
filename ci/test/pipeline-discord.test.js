@@ -43,7 +43,7 @@ function boundCredentials(src) {
     return [...src.matchAll(/string\(credentialsId:\s*'([A-Z_]+)',\s*variable:\s*'\1'\)/g)].map((m) => m[1])
 }
 
-for (const file of ['dev.jenkinsfile', 'prod.jenkinsfile']) {
+for (const file of ['dev.jenkinsfile', 'staging.jenkinsfile', 'prod.jenkinsfile']) {
     test(`${file} forwards Discord and binds every Discord credential`, () => {
         const src = readPipeline(file)
         assert.ok(forwardsDiscord(src), `${file} must set discordPublicKey: true`)

@@ -36,29 +36,16 @@ const eventsSchema = new mongoose.Schema({
     eHost: { type: eventHostSchema, default: null }
 })
 
-/* Feedback Schema:
+/* Participants Schema:
     Participant information for a given event.
 */
 const participantsSchema = new mongoose.Schema({
     pUID: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', required: true },
-    eID: { type: mongoose.Schema.Types.ObjectId, ref: 'Events', required: true },  //
+    eID: { type: mongoose.Schema.Types.ObjectId, ref: 'Events', required: true },
     rsvpAnswers: [{
         qId: { type: String, required: true },
         aString: { type: String, required: true }
     }],
-    confirmationEmailSent: { type: Boolean, default: false },
-    reminderEmailSent: { type: Boolean, default: false },
-})
-
-/* Feedback Schema:
-    Saving information submitted via the feedback form.
-*/
-const feedbackSchema = new mongoose.Schema({
-    fUID: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', required: true },
-    fType: { type: String, default: "General" },
-    fTopic: { type: String, required: true },
-    fDescription: { type: String, required: true },
-    fRating: Number
 })
 
 /* Users Schema:
@@ -66,21 +53,13 @@ const feedbackSchema = new mongoose.Schema({
     Default user account type is Member, unless otherwise noted.
 */
 const usersSchema = new mongoose.Schema({
-    uId: Number,
-    // uPic: {
-    //     data: Buffer,
-    //     contentType: String
-    // },
     uFirstName: String,
     uLastName: String,
     uDisplayName: String,
     uEmail: String,
     uNetId: { type: String, sparse: true, unique: true },
-    // uBio: String,
-    // uMajor: {type:String, default: ""},
     // A label only; it grants no access. Officer permissions come from role assignments.
     uType: { type: String, default: "Member" },
-    uPrivate: { type: Boolean, default: false },
     // Left out of query results (and populated user records) unless a query selects them with "+field".
     uVenmoUsername: { type: String, trim: true, default: null, select: false },
     uPhoneNumber: { type: String, trim: true, default: null, select: false }
@@ -215,24 +194,6 @@ const eventReviewsSchema = new mongoose.Schema({
 eventReviewsSchema.index({ eventRequestId: 1, reviewerRole: 1 }, { unique: true })
 eventReviewsSchema.index({ eventRequestId: 1, reviewerId: 1 }, { unique: true })
 
-/* Officers Schema:
-    ofUID refers to the officer's user id.
-*/
-const officersSchema = new mongoose.Schema({
-    offTitle: { type: String, required: true },
-    offDescription: { type: String, required: true },
-    offTermYear: Number,
-    offUID: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', required: true },
-    offPic: {
-        data: Buffer,
-        contentType: String
-    },
-    offSocials: [{
-        platform: String,
-        link: String
-    }]
-})
-
 /* Committees Schema:
     The cmeMembers field will be an array of userID along with their chosen committee pic.
 */
@@ -247,17 +208,6 @@ const committeesSchema = new mongoose.Schema({
             contentType: String
         }
     }]
-})
-
-/* Organization Schema:
-    For storing both org logo and name.
-*/
-const organizationSchema = new mongoose.Schema({
-    orgName: { type: String, required: true },
-    orgPic: {
-        data: Buffer,
-        contentType: String
-    }
 })
 
 /* Shop Hold Line Schema:
@@ -452,18 +402,26 @@ const shopSettingsSchema = new mongoose.Schema({
     pickupSlots: { type: [shopPickupSlotSchema], default: [] }
 }, { timestamps: true })
 
+/* Committee Recruitment Schema:
+    One application campaign per committee. formUrl is where students apply; closesAt is when applications close.
+    Officers manage campaigns on the admin Recruitment page. The public lookup reports a campaign open only while
+    closesAt is in the future.
+*/
+const committeeRecruitmentSchema = new mongoose.Schema({
+    committee: { type: String, required: true, unique: true },
+    formUrl: { type: String, required: true },
+    closesAt: { type: Date, required: true }
+});
+
 export {
     eventsSchema,
     participantsSchema,
-    feedbackSchema,
     usersSchema,
     rolesSchema,
     roleAssignmentsSchema,
     eventRequestsSchema,
     eventReviewsSchema,
-    officersSchema,
     committeesSchema,
-    organizationSchema,
     shopHoldsSchema,
     shopPurchasesSchema,
     shopPostsSchema,
@@ -472,5 +430,6 @@ export {
     shopStudentCheckoutsSchema,
     shopProductLimitsSchema,
     shopLimitDefaultSchema,
-    shopSettingsSchema
+    shopSettingsSchema,
+    committeeRecruitmentSchema
 };

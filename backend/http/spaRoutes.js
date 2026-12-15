@@ -21,6 +21,7 @@ export const SPA_ROUTES = [
   "/admin/shop/pickup",
   "/admin/shop/insights",
   "/admin/shop/schedule",
+  "/admin/recruitment/campaigns",
   "/admin/members/roles",
   "/elections",
   "/electionfaq",

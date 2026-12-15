@@ -3,7 +3,6 @@ import {
   eventsSchema,
   participantsSchema,
   usersSchema,
-  feedbackSchema,
   rolesSchema,
   roleAssignmentsSchema,
   eventRequestsSchema,
@@ -18,8 +17,8 @@ import {
   shopProductLimitsSchema,
   shopLimitDefaultSchema,
   shopSettingsSchema,
+  committeeRecruitmentSchema,
 } from "./schemas/schemas.js";
-import { committeeRecruitmentSchema } from "./committeeRecruitment.js";
 import { discordSubmissionsSchema } from "./discord/events/submissions.js";
 import { discordEventDraftsSchema } from "./discord/events/drafts.js";
 import { discordRsosSchema } from "./discord/rsos/rsos.js";
@@ -43,7 +42,6 @@ async function connectToDatabase(){
   models.Events = mongoose.model("Events", publicEventsSchema);
   models.Participants = mongoose.model("Participants", participantsSchema);
   models.Users = mongoose.model("Users", usersSchema);
-  models.Feedback = mongoose.model("Feedback", feedbackSchema);
   models.Roles = mongoose.model("Roles", rolesSchema);
   models.RoleAssignments = mongoose.model("RoleAssignments", roleAssignmentsSchema);
   models.ShopHolds = mongoose.model("ShopHolds", shopHoldsSchema);

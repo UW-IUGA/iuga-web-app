@@ -317,7 +317,7 @@ describe("event request API", () => {
       connection.model("Events", eventsSchema);
       await Users.create({
         _id: organizerId, uNetId: "private-net-id", uDisplayName: "Test Organizer",
-        uVenmoUsername: "private.venmo", uPhoneNumber: "2065550123", uType: "Admin", uPrivate: true,
+        uVenmoUsername: "private.venmo", uPhoneNumber: "2065550123", uType: "Admin",
       });
       await models.EventRequests.create({ ...submittedRequest, submittedBy: organizerId });
 
@@ -325,7 +325,7 @@ describe("event request API", () => {
       assert.equal(result.status, 200);
       for (const person of [result.body.eventRequest.requesterId, result.body.eventRequest.organizerId]) {
         assert.equal(person.uDisplayName, "Test Organizer");
-        for (const forbidden of ["uNetId", "uVenmoUsername", "uPhoneNumber", "uType", "uPrivate"]) {
+        for (const forbidden of ["uNetId", "uVenmoUsername", "uPhoneNumber", "uType"]) {
           assert.ok(!Object.hasOwn(person, forbidden), `${forbidden} must not be returned to reviewers`);
         }
       }

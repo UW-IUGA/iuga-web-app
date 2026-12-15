@@ -13,6 +13,7 @@ import ShopOrdersPage from "./pages/ShopOrders";
 import ShopPickupPage from "./pages/ShopPickup";
 import ShopInsightsPage from "./pages/ShopInsights";
 import ShopSchedulePage from "./pages/ShopSchedule";
+import RecruitmentCampaignsPage from "./pages/RecruitmentCampaigns";
 import PrivacyPage from "./pages/Privacy";
 import { ToastContainer, Bounce } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -46,6 +47,7 @@ const ADMIN_PAGES = {
   "/admin/shop/pickup": ShopPickupPage,
   "/admin/shop/insights": ShopInsightsPage,
   "/admin/shop/schedule": ShopSchedulePage,
+  "/admin/recruitment/campaigns": RecruitmentCampaignsPage,
 };
 
 function App() {

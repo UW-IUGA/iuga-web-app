@@ -33,7 +33,6 @@ backend/
 │   ├── session.js           ← Session signing secret and cookie policy
 │   └── spaRoutes.js         ← SPA shell routes served from the compiled frontend
 ├── models.js                ← Database connection + model registration
-├── committeeRecruitment.js  ← Local recruitment campaign schema and Creative seed
 ├── publishedEvents.js       ← Events inserted at startup, with poster, categories, and RSVP link
 ├── schemas/                 ← Shared Mongoose schemas
 ├── routes/
@@ -42,7 +41,6 @@ backend/
 │       ├── controllers/
 │       │   ├── user.js           ← Login, logout, user info
 │       │   ├── events.js         ← Event browsing and RSVP
-│       │   ├── feedback.js       ← Feedback form CRUD
 │       │   ├── roles.js           ← Role catalog and role assignments
 │       │   ├── eventRequests.js   ← Event request workflow and operations
 │       │   ├── recruitment.js     ← Public committee recruitment campaign status
@@ -72,7 +70,7 @@ These routes in `app.js` serve the built frontend (`frontend/build/index.html`) 
 | `GET /get-involved` | Get involved page (team, committees, idea engagement) |
 | `GET /electionfaq` | Election FAQ |
 | `GET /contact` | Contact page |
-| `GET /admin`, `/admin/shop/orders`, `/admin/shop/pickup`, `/admin/shop/insights`, `/admin/shop/schedule` | Officer admin pages. Keep in step with `ADMIN_SECTIONS` in `frontend/src/adminSections.js`. |
+| `GET /admin`, `/admin/shop/orders`, `/admin/shop/pickup`, `/admin/shop/insights`, `/admin/shop/schedule`, `/admin/recruitment/campaigns` | Officer admin pages. Keep in step with `ADMIN_SECTIONS` in `frontend/src/adminSections.js`. |
 
 Each handler reads `../frontend/build/index.html` and sends it. If the build directory is missing, these routes return 500.
 
@@ -100,8 +98,7 @@ Events normally become public when leadership approves an event request (see
 Event administration). That path cannot set a poster, categories, or an
 outside RSVP link, so events that need them are listed in
 `backend/publishedEvents.js`. At startup the server inserts each listed event
-whose `_id` is not in the database yet, using `$setOnInsert`, the same way the
-Creative recruitment record is seeded. It never updates an existing record, so
+whose `_id` is not in the database yet, using `$setOnInsert`. It never updates an existing record, so
 edits and RSVPs made after publishing are kept.
 
 To publish an event:
@@ -142,16 +139,6 @@ record.
 | `POST` | `/:userId` | Yes | Validate a user ID before entering the current self/admin update stub. |
 
 \* `/login` does not require a session but does require a Bearer token from Microsoft.
-
-### Feedback (`/api/v1/feedback`)
-
-The controller provides CRUD. `POST /` requires a logged-in session (`fUID` comes from the session, not the request body):
-
-| Method | Path | Description |
-|---|---|---|
-| `GET` | `/` | Get a feedback form by `fID` query parameter |
-| `POST` | `/` | Submit a new feedback form (requires session). Body: `{ fType, fTopic, fDescription }` — `fUID` comes from the session, not the body |
-| `DELETE` | `/` | Delete a feedback form by `fID` query parameter |
 
 ### Role catalog (`/api/v1/roles`)
 
@@ -199,9 +186,14 @@ Money is displayed as dollars and cents in the UI, then converted to an integer 
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| `GET` | `/creative` | No | Report whether the Creative Committee application is open. Returns `{ application: { isOpen: true, formUrl, closesAt } }` while an open campaign exists, otherwise `{ application: { isOpen: false } }`. Responses set `Cache-Control: no-store`. |
+| `GET` | `/:committee` | No | Report whether that committee's application is open. The committee name is matched exactly, so `Creative` and `creative` are different. Returns `{ application: { isOpen: true, formUrl, closesAt } }` while an open campaign exists, otherwise `{ application: { isOpen: false } }`. |
+| `GET` | `/admin/campaigns` | `recruitment.manage` | Every campaign, open or closed, sorted by committee: `{ campaigns: [{ committee, formUrl, closesAt, isOpen }] }`. |
+| `PUT` | `/admin/campaigns/:committee` | `recruitment.manage` | Create or replace a committee's campaign. Body `{ formUrl, closesAt }`: `formUrl` is an https link up to 500 characters; `closesAt` is an ISO date and time that parses. The committee name is trimmed and is 1 to 80 characters. Returns `{ campaign: { committee, formUrl, closesAt, isOpen } }`. |
+| `DELETE` | `/admin/campaigns/:committee` | `recruitment.manage` | Delete a committee's campaign. Returns 404 when none exists. |
 
-The campaign comes from the locally defined `CommitteeRecruitment` model (not the shared schemas). Startup seeds one Creative record with `$setOnInsert`, so later database edits persist. The server decides openness (`closesAt > now`); the client falls back to the contact dialog on any error.
+Every response sets `Cache-Control: no-store`. The admin routes return 401 without a session and 403 without the permission, and invalid input gets a 400 with a plain-English message. The admin routes live under `/admin/campaigns`, which cannot collide with the public `/:committee` lookup.
+
+Campaigns are stored in the `CommitteeRecruitment` collection and managed by officers on the admin Recruitment page (`/admin/recruitment/campaigns`). Nothing is seeded, so a committee has no campaign until an officer creates one. The server decides openness (`closesAt > now`); the client falls back to the contact dialog on any error.
 
 ### Shop (`/api/v1/shop`)
 
@@ -308,6 +300,7 @@ Attach them in the route chain, e.g. `router.post("/", requireAuth, handler)` or
 | `events.participants.manage` | Viewing or withdrawing another student's RSVP |
 | `feedback.manage` | Deleting feedback |
 | `shop.purchases.review` | The shop Orders dashboard and its order changes |
+| `recruitment.manage` | Listing, creating, changing, and deleting committee recruitment campaigns (`/api/v1/recruitment/admin/campaigns`) |
 
 To add a permission, add it to the list in `utils/auth.js` and protect its
 routes with `requirePermission`. The roles API accepts only names on that list.
@@ -371,11 +364,11 @@ Mongoose models are registered at startup:
 | `EventRequests` | `eventRequestsSchema` | `eventrequests` |
 | `EventReviews` | `eventReviewsSchema` | `eventreviews` |
 | `Committees` | `committeesSchema` | `committees` |
-| `CommitteeRecruitment` | `committeeRecruitmentSchema` (local) | `committeerecruitments` |
+| `CommitteeRecruitment` | `committeeRecruitmentSchema` | `committeerecruitments` |
 | `ShopPurchases` | `shopPurchasesSchema` | `shoppurchases` |
 | `ShopPosts` | `shopPostsSchema` | `shopposts` |
 
-The shared schemas live in `backend/schemas/`. The `CommitteeRecruitment` schema lives in `backend/committeeRecruitment.js`.
+All schemas live in `backend/schemas/schemas.js`.
 
 ### Schema details
 
@@ -393,7 +386,7 @@ Based on controller usage, the schemas include these fields:
 
 **Committees**: `cmeName`, `cmeDescription`, `cmeYear`, `cmeMembers` (array of objects with `cmeUID` (ref → Users) and `memberPic`)
 
-**CommitteeRecruitment** (defined in `backend/committeeRecruitment.js`): `committee` (unique), `formUrl`, `closesAt`
+**CommitteeRecruitment**: `committee` (unique), `formUrl` (required), `closesAt` (required Date)
 
 **EventRequests**: session-derived requester/organizer, requesting group, event details, lifecycle status, ordered checkpoints, finance and booking data, selected slide template, external review link/receipt, published event link, and actor/timestamp audit fields.
 

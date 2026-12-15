@@ -59,6 +59,13 @@ describe("createSpaRouter", () => {
     assert.match(await response.text(), /app shell/);
   });
 
+  it("serves the app shell when the admin recruitment page is loaded directly", async () => {
+    const response = await fetch(`${baseUrl}/admin/recruitment/campaigns`);
+
+    assert.equal(response.status, 200);
+    assert.match(await response.text(), /app shell/);
+  });
+
   it("serves the app shell when Roles is loaded directly", async () => {
     const response = await fetch(`${baseUrl}/admin/members/roles`);
 

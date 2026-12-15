@@ -28,6 +28,7 @@ const knownPermissions = new Set([
   "events.participants.manage",
   "feedback.manage",
   "shop.purchases.review",
+  "recruitment.manage",
 ]);
 
 /*

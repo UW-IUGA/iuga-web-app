@@ -83,6 +83,12 @@ describe("global navigation", () => {
         expect(screen.queryByRole("button", { name: "Admin" })).not.toBeInTheDocument();
     });
 
+    test("shows the Admin link to an officer who only manages recruitment", () => {
+        auth.permissions = ["recruitment.manage"];
+        renderNavigation();
+        expect(screen.getByRole("link", { name: "Admin" })).toHaveAttribute("href", "/admin");
+    });
+
     test("keeps the Admin link in the mobile menu list with the other primary links", () => {
         auth.permissions = ["shop.purchases.review"];
         renderNavigation();
@@ -99,7 +105,7 @@ describe("global navigation", () => {
         expect(screen.getByRole("button", { name: "Yonie account" })).toHaveAttribute("aria-expanded", "false");
     });
 
-    test.each(["/admin", "/admin/shop/orders", "/admin/shop/pickup"])(
+    test.each(["/admin", "/admin/shop/orders", "/admin/shop/pickup", "/admin/recruitment/campaigns"])(
         "on %s, marks Admin as the current page",
         (path) => {
             auth.permissions = ["shop.purchases.review"];

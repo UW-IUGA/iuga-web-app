@@ -24,4 +24,9 @@ describe("visibleAdminSections", () => {
         expect(visibleAdminSections((permission) => permission === "shop.purchases.review")
             .map((section) => section.label)).toEqual(["Shop"]);
     });
+
+    test("lists Recruitment only to officers who manage recruitment", () => {
+        expect(visibleAdminSections((permission) => permission === "recruitment.manage")
+            .map((section) => section.label)).toEqual(["Recruitment"]);
+    });
 });

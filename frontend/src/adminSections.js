@@ -29,6 +29,12 @@ export const ADMIN_SECTIONS = [
     permission: "users.roles.manage",
     items: [{ path: "/admin/members/roles", label: "Roles" }],
   },
+  {
+    key: "recruitment",
+    label: "Recruitment",
+    permission: "recruitment.manage",
+    items: [{ path: "/admin/recruitment/campaigns", label: "Campaigns" }],
+  },
 ];
 
 // Where /admin sends visitors who cannot use any admin section; that page then explains they lack permission.

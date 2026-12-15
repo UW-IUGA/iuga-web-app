@@ -23,3 +23,17 @@ test("offers only current committees and their leaders", async () => {
     expect(screen.queryByText(/Nitya Shankar/)).not.toBeInTheDocument();
     expect(await screen.findAllByRole("button", { name: /Contact/ })).toHaveLength(2);
 });
+
+test("asks the recruitment API for the Creative committee's application status", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ status: "success", application: { isOpen: false } }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<MemoryRouter><GetInvolvedPage /></MemoryRouter>);
+
+    await screen.findAllByRole("button", { name: /Contact/ });
+    expect(fetchMock).toHaveBeenCalledWith("/api/v1/recruitment/Creative", { cache: "no-store" });
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/creative"))).toBe(false);
+});

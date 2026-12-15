@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import eventsRouter from "../routes/api/v1/controllers/events.js";
 import eventRequestsRouter from "../routes/api/v1/controllers/eventRequests.js";
-import feedbackRouter from "../routes/api/v1/controllers/feedback.js";
 import userRouter from "../routes/api/v1/controllers/user.js";
 import { makeTestApi, roleAssignmentsGranting } from "./testApi.js";
 const validId = "507f1f77bcf86cd799439011";
@@ -21,7 +20,6 @@ function unusedModel() {
 describe("request validation", () => {
   let eventsApi;
   let eventRequestsApi;
-  let feedbackApi;
   let userApi;
   before(async () => {
     eventsApi = await makeTestApi({
@@ -42,15 +40,6 @@ describe("request validation", () => {
       },
       session: { isAuthenticated: true, userId: validId },
     });
-    feedbackApi = await makeTestApi({
-      router: feedbackRouter,
-      mountPath: "/api/v1/feedback",
-      models: {
-        Feedback: unusedModel(),
-        RoleAssignments: roleAssignmentsGranting(["feedback.manage"]),
-      },
-      session: { isAuthenticated: true, userId: validId },
-    });
     userApi = await makeTestApi({
       router: userRouter,
       mountPath: "/api/v1/user",
@@ -63,7 +52,6 @@ describe("request validation", () => {
     await Promise.all([
       eventsApi.close(),
       eventRequestsApi.close(),
-      feedbackApi.close(),
       userApi.close(),
     ]);
   });
@@ -107,25 +95,6 @@ describe("request validation", () => {
 
     assert.equal(response.status, 400);
     assert.equal(response.body.status, "error");
-  });
-
-  it("refuses feedback deletion without the feedback permission, even for an Admin account", async () => {
-    const response = await feedbackApi.request("DELETE", `/api/v1/feedback/?fID=${validId}`, undefined, {
-      models: { Feedback: unusedModel(), RoleAssignments: roleAssignmentsGranting([]) },
-      session: { isAdmin: true, memberType: "Admin" },
-    });
-
-    assert.equal(response.status, 403);
-  });
-
-  it("rejects malformed feedback identifiers before deletion", async () => {
-    const response = await feedbackApi.request("DELETE", "/api/v1/feedback/?fID=not-an-object-id");
-
-    assert.equal(response.status, 400);
-    assert.deepEqual(response.body, {
-      status: "error",
-      message: "Invalid feedback ID",
-    });
   });
 
   it("rejects malformed user identifiers before database access", async () => {

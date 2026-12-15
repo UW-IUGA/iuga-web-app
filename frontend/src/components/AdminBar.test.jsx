@@ -30,6 +30,7 @@ function renderBar(path = "/admin/shop/orders") {
             <Routes>
                 <Route path="/admin/shop/orders" element={<h1>Orders page</h1>} />
                 <Route path="/admin/shop/pickup" element={<h1>Pickup page</h1>} />
+                <Route path="/admin/recruitment/campaigns" element={<h1>Campaigns page</h1>} />
             </Routes>
         </MemoryRouter>
     );
@@ -76,6 +77,15 @@ describe("admin bar", () => {
         expect(screen.getByRole("heading", { name: "Pickup page" })).toBeInTheDocument();
         expect(within(pages()).getByRole("link", { name: "Pickup" })).toHaveAttribute("aria-current", "page");
         expect(within(pages()).getByRole("link", { name: "Orders" })).not.toHaveAttribute("aria-current");
+    });
+
+    test("links to Campaigns for an officer who manages recruitment, without the Shop pages", () => {
+        auth.permissions = ["recruitment.manage"];
+        renderBar("/admin/recruitment/campaigns");
+
+        expect(within(pages()).getByRole("link", { name: "Campaigns" })).toHaveAttribute("aria-current", "page");
+        expect(within(pages()).queryByRole("link", { name: "Orders" })).not.toBeInTheDocument();
+        expect(within(pages()).queryByRole("link", { name: "Pickup" })).not.toBeInTheDocument();
     });
 
     test("hides the Shop pages from an officer who lacks its permission, and keeps the rest of the bar", () => {

@@ -32,6 +32,7 @@ const ROLES = [
       "events.participants.manage",
       "feedback.manage",
       "shop.purchases.review",
+      "recruitment.manage",
     ],
   },
   {

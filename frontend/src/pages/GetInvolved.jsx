@@ -5,6 +5,7 @@ import EmailContactDialog from "../components/EmailContactDialog";
 import StudentProfileCard from "../components/StudentProfileCard";
 import PageHeader from "../components/PageHeader";
 
+const CREATIVE_COMMITTEE = "Creative";
 const committeeLeaders = team_2026[groupType.OFFICERS];
 const getCommitteeLeader = (name) => committeeLeaders.find((leader) => leader.name === name);
 const fallbackContactEmail = "iuga@uw.edu";
@@ -67,7 +68,7 @@ function GetInvolvedPage() {
 
         const loadCreativeApplication = async () => {
             try {
-                const response = await fetch("/api/v1/recruitment/creative", { cache: "no-store" });
+                const response = await fetch(`/api/v1/recruitment/${encodeURIComponent(CREATIVE_COMMITTEE)}`, { cache: "no-store" });
 
                 if (!response.ok) {
                     throw new Error(`Creative application status request failed: ${response.status}`);

@@ -1,7 +1,7 @@
 // ci/deploy.groovy
 /*
 Purpose: DRY the Docker build + push + health-gated deploy shared by the per-env Jenkinsfiles
-         (dev.jenkinsfile, staging.jenkinsfile, prod.jenkinsfile). Loaded via `load 'ci/deploy.groovy'`,
+         (staging.jenkinsfile, prod.jenkinsfile). Loaded via `load 'ci/deploy.groovy'`,
          so all build/push/deploy logic lives here exactly once and the pipelines cannot drift
          (e.g. the earlier bug where staging mounted the prod uploads directory).
 Authentication/Authorization Requirements: N/A (pipeline helper, runs on the Jenkins agent)

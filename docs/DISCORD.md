@@ -118,7 +118,7 @@ Create each of these as a Secret text credential:
 - `DISCORD_RSO_APPROVAL_CHANNEL_ID`
 - `DISCORD_ANNOUNCEMENT_CHANNEL_ID`
 
-`DISCORD_PUBLIC_KEY` is a Secret text credential too. `dev.jenkinsfile` and `prod.jenkinsfile` bind all of them in the Deploy stage, and `ci/deploy.groovy` passes them to the container with `docker run -e`. The image itself doesn't contain any of them. If a credential is missing in Jenkins, the Deploy stage fails before the container starts.
+`DISCORD_PUBLIC_KEY` is a Secret text credential too. `staging.jenkinsfile` and `prod.jenkinsfile` bind all of them in the Deploy stage, and `ci/deploy.groovy` passes them to the container with `docker run -e`. The image itself doesn't contain any of them. If a credential is missing in Jenkins, the Deploy stage fails before the container starts.
 
 ## Interactions Endpoint URL
 
@@ -128,7 +128,7 @@ Discord needs to know where to send interactions. In the Developer Portal, open 
 https://iuga.info/api/v1/discord/interactions
 ```
 
-Discord sends every interaction to this one URL, so only the site it names handles `/event` and `/rso-verify`. To test bot changes on dev, point it at `https://dev.iuga.info/api/v1/discord/interactions` and switch it back afterwards.
+Discord sends every interaction to this one URL, so only the site it names handles `/event` and `/rso-verify`. Staging and production share one Discord application, so pointing the URL at `https://staging.iuga.info/api/v1/discord/interactions` moves the live bot's buttons and commands to staging. Test there only briefly and switch it back, or give staging its own Discord test application.
 
 Save this only after the route is deployed and `DISCORD_PUBLIC_KEY` is set on that container. When you save, Discord sends a signed PING to the URL, and the route has to answer it or Discord rejects the save. Unsigned requests get a 401.
 
@@ -171,7 +171,7 @@ The mount also sits outside the session and CSRF stack, because Discord doesn't 
 
 Officers and moderators only ever see a short, generic reply, such as "The approval post failed, so your event was not submitted." The details go to the server log, not to Discord.
 
-Read them on the VM, from `iuga-web-prod` for production or `iuga-web-dev` for dev:
+Read them on the VM, from `iuga-web-prod` for production or `iuga-web-staging` for staging:
 
 ```sh
 docker logs iuga-web-prod --tail 200 | grep -E "Approval card post failed|Event publish failed|Denial DM failed|RSO request card post failed|RSO request DM failed|Duplicate RSO role cleanup failed|Discord interaction failed"

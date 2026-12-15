@@ -16,11 +16,10 @@ These commands are safe to run on any host. They do **not** modify state.
 docker ps --filter name=iuga-web-
 ```
 
-Expected output shows three containers (if all are deployed):
+Expected output shows both containers:
 
 ```
 CONTAINER ID   IMAGE                              COMMAND                  CREATED       STATUS       PORTS                      NAMES
-abc12345       iuga/iuga-web-app-development      "npm run deploy"         2 hours ago   Up 2 hours   127.0.0.1:6666->7777/tcp   iuga-web-dev
 def67890       iuga/iuga-web-app-staging          "npm run deploy"         2 hours ago   Up 2 hours   127.0.0.1:7777->7777/tcp   iuga-web-staging
 ghi11223       iuga/iuga-web-app-production       "npm run deploy"         2 hours ago   Up 2 hours   127.0.0.1:8888->7777/tcp   iuga-web-prod
 ```
@@ -28,7 +27,7 @@ ghi11223       iuga/iuga-web-app-production       "npm run deploy"         2 hou
 ### 1.2 Check container resource usage
 
 ```bash
-docker stats --no-stream iuga-web-prod iuga-web-staging iuga-web-dev
+docker stats --no-stream iuga-web-prod iuga-web-staging
 ```
 
 Watch for CPU > 80% or memory growing steadily (possible leak).
@@ -47,19 +46,18 @@ Look for:
 ### 1.4 Check HTTP health from the host
 
 ```bash
-for port in 6666 7777 8888; do
+for port in 7777 8888; do
   echo -n "localhost:$port → "
   curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:$port/readyz
   echo
 done
 ```
 
-All three should return `200`.
+Both should return `200`.
 
 ### 1.5 Check public endpoints (external)
 
 ```bash
-curl -s -o /dev/null -w "%{http_code}" https://dev.iuga.info/
 curl -s -o /dev/null -w "%{http_code}" https://staging.iuga.info/
 curl -s -o /dev/null -w "%{http_code}" https://iuga.info/
 ```
@@ -268,7 +266,7 @@ See [Pull Request Previews](NETLIFY_PREVIEWS.md) for how the secrets are used.
 |---|---|---|
 | Jenkins server | <!-- E.g., DevOps team / Slack #infra --> | |
 | Docker Hub org | <!-- E.g., DevOps team --> | |
-| DNS / nginx | <!-- E.g., Sysadmin --> | `dev.iuga.info`, `staging.iuga.info`, `iuga.info` |
+| DNS / nginx | <!-- E.g., Sysadmin --> | `staging.iuga.info`, `iuga.info` |
 | MongoDB Atlas | <!-- E.g., Database admin --> | Dev cluster |
 | Production host | <!-- E.g., Sysadmin --> | Physical server access |
 | GitHub repo admin | <!-- E.g., Tech lead --> | `github_classic` token management |

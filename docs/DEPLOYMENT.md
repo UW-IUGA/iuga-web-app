@@ -8,11 +8,11 @@
 
 ## Pipeline Overview
 
-Every environment (dev, staging, production) follows the same five-stage pipeline:
+Every deployed environment (staging, production) follows the same five-stage pipeline:
 
 | Stage | What happens | Responsibility |
 |---|---|---|
-| Checkout | Jenkins clones `github.com/UW-IUGA/iuga-web-app` (dev and prod check out explicit branches; staging uses `checkout scm` with the job set to `*/dev`) using the `github_classic` credential. | Jenkins |
+| Checkout | Jenkins clones `github.com/UW-IUGA/iuga-web-app` (production checks out `*/main`; staging uses `checkout scm` with the job set to `*/dev`) using the `github_classic` credential. | Jenkins |
 | Build | `docker build` receives `--build-arg DEPLOY_ENV` and the public `--build-arg VITE_API_URL` for the target environment. | Jenkins |
 | Push to Registry | `docker push` to Docker Hub after authenticating with the `dockerhub` credential. | Docker Hub |
 | Deploy | `docker pull`, start the new build as a candidate on a temp port, health-check it (`/readyz`), then swap onto the live port only if healthy. **A broken build never takes the site down** — the previous working container keeps serving and the pipeline fails. | Production host |
@@ -20,11 +20,10 @@ Every environment (dev, staging, production) follows the same five-stage pipelin
 
 ### Trigger
 
-- **Dev:** A push to the `dev` branch triggers the dev pipeline (checks out `*/dev`).
 - **Production:** Deploy manually. When you’re ready to release, open the [`iuga.info` Jenkins job](https://jenkins.iuga.info/job/iuga.info/) and click **Build Now**. The job checks out the current `main` branch (`*/main`). Merging or pushing to `main` does not deploy automatically, so an accidental push won’t change the live site. Confirm that `main` contains the commit you intend to deploy before starting the job.
-- **Staging:** A push to the `dev` branch also triggers the staging pipeline. The `staging.iuga.info` job builds `*/dev`, so staging mirrors `dev` against its own `staging` database.
+- **Staging:** A push to the `dev` branch triggers the staging pipeline. The `staging.iuga.info` job builds `*/dev`, so staging mirrors `dev` against its own `staging` database.
 
-> **Note:** There is no `staging` branch. Staging and dev both deploy `dev`; production deploys `main`.
+> **Note:** There is no `staging` branch and no deployed dev site. Develop locally against the Docker database ([DEVELOPMENT.md](DEVELOPMENT.md)); staging deploys `dev`; production deploys `main`.
 
 ### Pull request previews
 
@@ -34,18 +33,6 @@ Pull requests also get a frontend-only preview on Netlify, built by GitHub Actio
 
 ## Jenkinsfile Comparison
 
-### `dev.jenkinsfile` (Development)
-
-- **Image name:** `iuga/iuga-web-app-development`
-- **Container name:** `iuga-web-dev`
-- **Host port:** `6666` → container port `7777`
-- **Network:** None (default bridge)
-- **Volume:** `/var/lib/iuga-web-app/uploads/dev:/app/backend/public/uploads`
-- **DB credentials:** `DB_URI` (Jenkins Secret text credential, injected as `DB_URI` env var), `SESSION_SECRET_DEV` (injected as runtime `SESSION_SECRET_DEV`)
-- **Database:** MongoDB Atlas (dev database)
-- **Shop checkout:** `shopManualCheckout: true`, passed to the app as `SHOP_MANUAL_CHECKOUT_EXPOSED=true`. Atlas is a replica set, which shop holds need.
-- **Deploy pattern:** health-gated candidate swap; temp port `6667` → live port `6666`; tags images `:${BUILD_NUMBER}` and `:last-good`
-- **Commit status context:** `iuga/jenkins/cicd/dev`
 
 ### `staging.jenkinsfile` (Staging)
 
@@ -88,7 +75,6 @@ Jenkins requires these credential IDs (values are **not** in this repository):
 | `dockerhub` | Username+Password | Docker Hub login for image push |
 | `DB_URI` | Secret text | MongoDB connection URI for dev and production; injected into the app as the `DB_URI` env var |
 | `DB_URI_STAGING` | Secret text | MongoDB connection URI for the `staging` database; injected into the staging app as the `DB_URI` env var |
-| `SESSION_SECRET_DEV` | Secret text | Development session signing secret; injected as runtime `SESSION_SECRET_DEV` |
 | `SESSION_SECRET_STAGING` | Secret text | Staging session signing secret; injected as runtime `SESSION_SECRET_STAGING` |
 | `SESSION_SECRET_PROD` | Secret text | Production session signing secret; injected as runtime `SESSION_SECRET_PROD` |
 
@@ -105,7 +91,6 @@ The [Dockerfile](../Dockerfile) is a multi-stage build:
 
      | `DEPLOY_ENV` | API URL in build | Served domain |
      |---|---|---|
-     | `development` | `https://dev.iuga.info` | `localhost:6666` (via nginx proxy) |
      | `staging` | `https://staging.iuga.info` | `staging.iuga.info` (via nginx proxy) |
      | `production` | `https://iuga.info` | `iuga.info` (via nginx proxy) |
 
@@ -130,10 +115,10 @@ The [Dockerfile](../Dockerfile) is a multi-stage build:
                     │  _default network  │
                     └─────────┬──────────┘
                               │
-         ┌────────────────────┼────────────────────┐
-         │                    │                    │
-  iuga-web-dev          iuga-web-staging     iuga-web-prod
-  :6666 → :7777         :7777 → :7777        :8888 → :7777
+              ┌───────────────┴───────────────┐
+              │                               │
+       iuga-web-staging                 iuga-web-prod
+       :7777 → :7777                    :8888 → :7777
          │                    │                    │
          │              ┌─────┴─────┐              │
          │              │  mongo:27017 (MongoDB container via external config)
@@ -185,7 +170,7 @@ On a successful deploy, the image is tagged `:last-good` so the fallback image i
 
 - Application code (backend Express server + frontend React SPA)
 - Docker build
-- Jenkins pipeline definitions (`dev.jenkinsfile`, `staging.jenkinsfile`, `prod.jenkinsfile`)
+- Jenkins pipeline definitions (`staging.jenkinsfile`, `prod.jenkinsfile`)
 
 ### What is NOT managed by this repository (external boundaries)
 
@@ -194,7 +179,7 @@ On a successful deploy, the image is tagged `:last-good` so the fallback image i
 - **MongoDB container:** The `mongo` service and the `iuga-server-config_default` Docker network are created and managed externally.
 - **MongoDB Atlas cluster:** Dev database is a SaaS resource configured outside this repo.
 - **Docker Hub account:** The `iuga/` organization on Docker Hub is managed separately.
-- **DNS records:** `dev.iuga.info`, `staging.iuga.info`, `iuga.info` are configured outside this repo.
+- **DNS records:** `staging.iuga.info` and `iuga.info` are configured outside this repo.
 - **Upload volume directory:** `/var/lib/iuga-web-app/uploads/` must exist on the host before deployment.
 
 ---
@@ -209,7 +194,7 @@ Navigate to the Jenkins job for the target environment and confirm the pipeline 
 
 ```bash
 # Requires host access
-docker ps --filter name=iuga-web-<env>   # e.g., iuga-web-prod, iuga-web-staging, iuga-web-dev
+docker ps --filter name=iuga-web-<env>   # e.g., iuga-web-prod, iuga-web-staging
 ```
 
 Expected output: `STATUS Up <time>`, port mapping matches the table above.
@@ -219,7 +204,7 @@ Expected output: `STATUS Up <time>`, port mapping matches the table above.
 ```bash
 # From the host
 curl -s -o /dev/null -w "%{http_code}" http://localhost:<port>/readyz
-# Dev: 6666, Staging: 7777, Prod: 8888
+# Staging: 7777, Prod: 8888
 ```
 
 Expected: `200`
@@ -287,7 +272,6 @@ docker run ... iuga/iuga-web-app-<env>:last-good
 
 | Environment | Internal Port | Host Port | Container Name |
 |---|---|---|---|
-| Development | 7777 | 6666 | `iuga-web-dev` |
 | Staging | 7777 | 7777 | `iuga-web-staging` |
 | Production | 7777 | 8888 | `iuga-web-prod` |
 
@@ -297,8 +281,6 @@ All environments deploy to the same host, along with services from other reposit
 
 | Host Port | Owner | Defined in |
 |---|---|---|
-| 6666 | Development site (live) | `dev.jenkinsfile` |
-| 6667 | Development site (candidate) | `dev.jenkinsfile` |
 | 7777 | Staging site (live) | `staging.jenkinsfile` |
 | 7778 | Development admin console (`dev-admin.iuga.info`) | `UW-IUGA/iuga-admin-console` |
 | 7779 | Staging site (candidate) | `staging.jenkinsfile` |

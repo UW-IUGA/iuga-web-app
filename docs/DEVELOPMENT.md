@@ -185,7 +185,7 @@ One branch = one concern = one worktree = one pull request. A worktree per branc
     git branch -D fix/events-pagination
     ```
 
-Merged pull requests appear in `git log` with the PR number appended, e.g. `(#150)`. Where a branch lands matters: merging into `dev` deploys dev.iuga.info, and `main` is production (iuga.info) — nothing reaches production except through the pull request flow.
+Merged pull requests appear in `git log` with the PR number appended, e.g. `(#150)`. Where a branch lands matters: merging into `dev` deploys staging.iuga.info, and `main` is production (iuga.info) — nothing reaches production except through the pull request flow.
 
 ---
 

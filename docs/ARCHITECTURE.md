@@ -10,7 +10,6 @@ iuga-web-app/
 ├── backend/           → Express.js API server
 ├── backend/schemas/   → Shared Mongoose schemas
 ├── Dockerfile         → Multi-stage build for production deployment
-├── dev.jenkinsfile    → Jenkins pipeline (dev environment)
 ├── staging.jenkinsfile
 ├── prod.jenkinsfile
 └── package.json       → Root convenience scripts (dev, debug, frontend, backend)
@@ -150,7 +149,7 @@ After login, session-authenticated state changes must include an `Origin` header
 
 The Docker image runs the backend Node.js process which serves both the API and the static SPA. In production, a reverse proxy (nginx, external to this repo) forwards requests to the container.
 
-**Jenkins pipelines** (`dev.jenkinsfile`, `staging.jenkinsfile`, `prod.jenkinsfile`) handle the CI/CD process — they are not documented here because they reference external infrastructure.
+**Jenkins pipelines** (`staging.jenkinsfile`, `prod.jenkinsfile`) handle the CI/CD process — they are not documented here because they reference external infrastructure.
 
 ---
 ## Navigation

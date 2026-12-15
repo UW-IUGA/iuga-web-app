@@ -40,7 +40,6 @@ See [Quickstart Guide](docs/QUICKSTART.md) for full setup instructions.
 │   └── schemas/       # Shared Mongoose schemas
 ├── docs/              # Project documentation (start here)
 ├── Dockerfile         # Multi-stage production build
-├── dev.jenkinsfile    # CI/CD pipeline — development
 ├── staging.jenkinsfile
 └── prod.jenkinsfile
 ```

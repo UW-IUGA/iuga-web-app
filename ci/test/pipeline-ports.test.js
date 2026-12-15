@@ -18,7 +18,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.join(__dirname, '..', '..')
 
 const DOC_PATH = 'docs/DEPLOYMENT.md'
-const PIPELINES = ['dev.jenkinsfile', 'staging.jenkinsfile', 'prod.jenkinsfile']
+const PIPELINES = ['staging.jenkinsfile', 'prod.jenkinsfile']
 
 // Host ports published by pipelines outside this repo (UW-IUGA/iuga-admin-console).
 // Update these if the admin console's ports change.

@@ -4,7 +4,6 @@ export const REQUEST_BODY_LIMIT = "32kb";
 export const ALLOWED_ORIGINS = [
   "https://iuga.info",
   "https://staging.iuga.info",
-  "https://dev.iuga.info",
 ];
 
 export function isAllowedOrigin(origin) {

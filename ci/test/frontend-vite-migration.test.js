@@ -62,13 +62,11 @@ test("local debugging builds the frontend in development mode", () => {
 test("Docker passes the public Vite API URL at build time", () => {
     const dockerfile = readFileSync(path.join(repoRoot, "Dockerfile"), "utf8");
     const deployScript = readFileSync(path.join(repoRoot, "ci/deploy.groovy"), "utf8");
-    const devPipeline = readFileSync(path.join(repoRoot, "dev.jenkinsfile"), "utf8");
     const stagingPipeline = readFileSync(path.join(repoRoot, "staging.jenkinsfile"), "utf8");
     const productionPipeline = readFileSync(path.join(repoRoot, "prod.jenkinsfile"), "utf8");
 
     assert.match(dockerfile, /ARG VITE_API_URL/);
     assert.match(deployScript, /--build-arg VITE_API_URL=/);
-    assert.match(devPipeline, /apiUrl:\s+'https:\/\/dev\.iuga\.info'/);
     assert.match(stagingPipeline, /apiUrl:\s+'https:\/\/staging\.iuga\.info'/);
     assert.match(productionPipeline, /apiUrl:\s+'https:\/\/iuga\.info'/);
     assert.doesNotMatch(dockerfile, /sed -i/);
@@ -86,7 +84,6 @@ test("only production builds turn on Google Analytics", () => {
     assert.match(dockerfile, /ENV VITE_ENABLE_ANALYTICS=\$\{VITE_ENABLE_ANALYTICS\}/);
     assert.match(deployScript, /--build-arg VITE_ENABLE_ANALYTICS=\$\{cfg\.analytics \? 'true' : 'false'\}/);
     assert.match(pipeline("prod.jenkinsfile"), /analytics:\s+true/);
-    assert.doesNotMatch(pipeline("dev.jenkinsfile"), /analytics:\s+true/);
     assert.doesNotMatch(pipeline("staging.jenkinsfile"), /analytics:\s+true/);
 });
 

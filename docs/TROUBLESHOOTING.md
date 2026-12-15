@@ -239,7 +239,6 @@ The application listens on port 7777 inside the container. The host port depends
 
 | Environment | Host port | Container port |
 |---|---|---|
-| Dev | 6666 | 7777 |
 | Staging | 7777 | 7777 |
 | Production | 8888 | 7777 |
 

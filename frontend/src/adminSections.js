@@ -1,10 +1,10 @@
 /*
  * Purpose: The one list of officer admin pages. The admin bar, the site navbar's Admin link, and the app's
  *          routes all read it, so a new section is added here and nowhere else in the frontend.
- * Authentication/Authorization Requirements: Each section names the permission that shows it. The pages
- *          themselves still check access through the API.
+ * Authentication/Authorization Requirements: Each section names the permission required to open its pages.
+ *          The API still enforces access to admin data and actions.
  * Expected Request Information: A pathname, or a can(permission) check from the auth context.
- * Expected Response Information: The admin paths, the admin home path, and the sections an officer may see.
+ * Expected Response Information: The admin root path and the sections an officer may access.
  *
  * The server keeps its own list of these paths for direct page loads (backend/http/spaRoutes.js). Keep the two in step.
  */
@@ -30,9 +30,6 @@ export const ADMIN_SECTIONS = [
     items: [{ path: "/admin/members/roles", label: "Roles" }],
   },
 ];
-
-// Where /admin sends visitors who cannot use any admin section; that page then explains they lack permission.
-export const ADMIN_HOME_PATH = ADMIN_SECTIONS[0].items[0].path;
 
 export function isAdminPath(pathname) {
   return (

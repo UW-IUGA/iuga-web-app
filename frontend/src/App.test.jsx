@@ -28,12 +28,18 @@ vi.mock("./components/HomeShopPromo", () => ({ default: () => null }));
 vi.mock("./context/ShopCartContext", () => ({
   ShopCartProvider: ({ children }) => children,
 }));
+vi.mock("./pages/Home", () => ({ default: () => <h1>Home</h1> }));
 vi.mock("./pages/Shop", () => ({ default: () => <h1>Shop</h1> }));
 vi.mock("./pages/ShopOrders", () => ({ default: () => <h1>Orders</h1> }));
 vi.mock("./pages/ShopPickup", () => ({ default: () => <h1>Pickup</h1> }));
 
 beforeEach(() => {
-  auth.can = (permission) => permission === "shop.purchases.review";
+  Object.assign(auth, {
+    isAuthenticated: true,
+    authLoading: false,
+    permissionsLoading: false,
+    can: (permission) => permission === "shop.purchases.review",
+  });
   vi.spyOn(global, "fetch").mockResolvedValue({ json: async () => [] });
 });
 
@@ -90,6 +96,60 @@ it("shows the admin Pickup page without the site navbar, shop notice, or footer"
   ).not.toBeInTheDocument();
   expect(screen.queryByText("Shop notice")).not.toBeInTheDocument();
   expect(screen.queryByText("Site footer")).not.toBeInTheDocument();
+});
+
+it.each(["/admin", "/admin/shop/pickup"])(
+  "sends signed-out visitors at %s to the public site",
+  (path) => {
+    auth.isAuthenticated = false;
+    renderAt(path);
+
+    expect(
+      screen.getByRole("navigation", { name: "Site navigation" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Pickup" }),
+    ).not.toBeInTheDocument();
+  },
+);
+
+it.each(["authLoading", "permissionsLoading"])(
+  "keeps the public home visible while %s is true",
+  (loading) => {
+    auth[loading] = true;
+    renderAt("/admin/shop/pickup");
+
+    expect(screen.getByRole("heading", { name: "Home" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("navigation", { name: "Site navigation" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Pickup" }),
+    ).not.toBeInTheDocument();
+  },
+);
+
+it("sends signed-in users with no admin permissions to the public site", () => {
+  auth.can = () => false;
+  renderAt("/admin/shop/pickup");
+
+  expect(
+    screen.getByRole("navigation", { name: "Site navigation" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("heading", { name: "Pickup" }),
+  ).not.toBeInTheDocument();
+});
+
+it("sends a Roles manager from Pickup to Roles", () => {
+  auth.can = (permission) => permission === "users.roles.manage";
+  renderAt("/admin/shop/pickup");
+
+  expect(screen.getByRole("heading", { name: "Roles" })).toBeInTheDocument();
+  expect(
+    screen.queryByRole("heading", { name: "Pickup" }),
+  ).not.toBeInTheDocument();
 });
 
 it("opens the admin area on Pickup for shop fulfillment", () => {

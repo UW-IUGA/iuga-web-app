@@ -28,6 +28,7 @@ vi.mock("./components/HomeShopPromo", () => ({ default: () => null }));
 vi.mock("./context/ShopCartContext", () => ({
   ShopCartProvider: ({ children }) => children,
 }));
+vi.mock("./pages/Home", () => ({ default: () => <h1>Home</h1> }));
 vi.mock("./pages/Shop", () => ({ default: () => <h1>Shop</h1> }));
 vi.mock("./pages/ShopOrders", () => ({ default: () => <h1>Orders</h1> }));
 vi.mock("./pages/ShopPickup", () => ({ default: () => <h1>Pickup</h1> }));
@@ -113,12 +114,16 @@ it.each(["/admin", "/admin/shop/pickup"])(
 );
 
 it.each(["authLoading", "permissionsLoading"])(
-  "does not show Pickup while %s is true",
+  "keeps the public home visible while %s is true",
   (loading) => {
     auth[loading] = true;
     renderAt("/admin/shop/pickup");
 
-    expect(screen.getByRole("status")).toHaveTextContent("Loading…");
+    expect(screen.getByRole("heading", { name: "Home" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("navigation", { name: "Site navigation" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("heading", { name: "Pickup" }),
     ).not.toBeInTheDocument();

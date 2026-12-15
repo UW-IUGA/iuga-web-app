@@ -60,8 +60,10 @@ function App() {
   );
   const adminFallback = <Navigate to={adminPages[0]?.path ?? "/"} replace />;
   const { pathname } = useLocation();
-  // Admin pages bring their own admin bar instead of the public site navbar and footer.
-  const showSiteChrome = !isAdminPath(pathname);
+  const isAdminRoute = isAdminPath(pathname.toLowerCase());
+  const checkingAdminAccess =
+    isAdminRoute && (authLoading || permissionsLoading);
+  const showSiteChrome = !isAdminRoute || checkingAdminAccess;
   const { theme } = useTheme();
 
   return (
@@ -84,7 +86,7 @@ function App() {
       <ShopCartProvider>
         {showSiteChrome && <FinalsPromoBar />}
         {showSiteChrome && <ShopMaintenanceBanner />}
-        <Routes>
+        <Routes location={checkingAdminAccess ? "/" : undefined}>
           <Route path="/" element={<HomePage />} />
           <Route path="/events" element={<EventsPage />} />
           <Route
@@ -104,9 +106,7 @@ function App() {
           <Route
             path={ADMIN_ROOT_PATH}
             element={
-              authLoading || permissionsLoading ? (
-                <p role="status">Loading…</p>
-              ) : !isAuthenticated || adminPages.length === 0 ? (
+              !isAuthenticated || adminPages.length === 0 ? (
                 <Navigate to="/" replace />
               ) : (
                 <Outlet />

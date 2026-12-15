@@ -16,7 +16,7 @@ import ShopSchedulePage from "./pages/ShopSchedule";
 import PrivacyPage from "./pages/Privacy";
 import { ToastContainer, Bounce } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import ScrollToTop from "./components/ScrollToTop";
 import AnalyticsTracker from "./components/AnalyticsTracker";
 import Navbar from "./layouts/Navbar";
@@ -33,8 +33,6 @@ import Footer from "./layouts/Footer";
 import { useTheme } from "./utils/theme";
 import {
   ADMIN_ROOT_PATH,
-  ADMIN_HOME_PATH,
-  ADMIN_SECTIONS,
   isAdminPath,
   visibleAdminSections,
 } from "./adminSections";
@@ -49,8 +47,18 @@ const ADMIN_PAGES = {
 };
 
 function App() {
-  const { signIn, signOut, can, authLoading, permissionsLoading } =
-    useAuthContext();
+  const {
+    signIn,
+    signOut,
+    isAuthenticated,
+    can,
+    authLoading,
+    permissionsLoading,
+  } = useAuthContext();
+  const adminPages = visibleAdminSections(can).flatMap(
+    (section) => section.items,
+  );
+  const adminFallback = <Navigate to={adminPages[0]?.path ?? "/"} replace />;
   const { pathname } = useLocation();
   // Admin pages bring their own admin bar instead of the public site navbar and footer.
   const showSiteChrome = !isAdminPath(pathname);
@@ -93,29 +101,25 @@ function App() {
           />
           <Route path="/shop" element={<ShopPage />} />
           <Route path="/shop/checkout/:holdId" element={<ShopCheckoutPage />} />
-          {/* The admin home, plus any unknown admin address, opens the first admin page the user can use. */}
           <Route
-            path={`${ADMIN_ROOT_PATH}/*`}
+            path={ADMIN_ROOT_PATH}
             element={
               authLoading || permissionsLoading ? (
-                <p role="status">Checking admin access…</p>
+                <p role="status">Loading…</p>
+              ) : !isAuthenticated || adminPages.length === 0 ? (
+                <Navigate to="/" replace />
               ) : (
-                <Navigate
-                  to={
-                    visibleAdminSections(can)[0]?.items[0].path ??
-                    ADMIN_HOME_PATH
-                  }
-                  replace
-                />
+                <Outlet />
               )
             }
-          />
-          {ADMIN_SECTIONS.flatMap((section) => section.items).map((item) => {
-            const Page = ADMIN_PAGES[item.path];
-            return (
-              <Route key={item.path} path={item.path} element={<Page />} />
-            );
-          })}
+          >
+            {adminPages.map(({ path }) => {
+              const Page = ADMIN_PAGES[path];
+              return <Route key={path} path={path} element={<Page />} />;
+            })}
+            <Route index element={adminFallback} />
+            <Route path="*" element={adminFallback} />
+          </Route>
           <Route
             path="/elections"
             element={<ElectionPage candidates={iugaCandidates} />}

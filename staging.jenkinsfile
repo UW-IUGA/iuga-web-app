@@ -8,7 +8,7 @@ Purpose: CI/CD pipeline for the staging environment (staging.iuga.info). Builds,
 Authentication/Authorization Requirements: N/A (Jenkins job, triggered by GitHub push webhook)
 
 Expected Request Information:
-- SCM: `checkout scm`; the Jenkins job is configured to build `*/dev`
+- SCM: `checkout scm`; the Jenkins job is configured to build the dev branch
 - Credentials used (Configure Jenkins > Credentials): dockerhub (image push),
   DB_URI_STAGING (injected as DB_URI), SESSION_SECRET_STAGING, and the DISCORD_*
   credentials shared with the other environments (runtime env vars)

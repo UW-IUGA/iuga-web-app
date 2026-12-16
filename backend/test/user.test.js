@@ -391,6 +391,28 @@ describe("GET /user", () => {
   });
 });
 
+describe("/user/:userId", () => {
+  // These routes never answered the owner or an admin, so a request must not wait on them.
+  test("is not served, so a profile request gets an answer", { timeout: 5000 }, async () => {
+    const api = await makeTestApi({
+      router: usersRouter,
+      mountPath: "/user",
+      models: makeModels([makeUserDoc({ _id: "507f1f77bcf86cd799439011" })]),
+      session: { isAuthenticated: true, userId: "507f1f77bcf86cd799439011" },
+    });
+
+    try {
+      for (const method of ["GET", "POST"]) {
+        const body = method === "POST" ? {} : undefined;
+        const result = await api.request(method, "/user/507f1f77bcf86cd799439012", body);
+        assert.equal(result.status, 404, method);
+      }
+    } finally {
+      await api.close();
+    }
+  });
+});
+
 describe("GET /user/permissions", () => {
   async function requestPermissions(session, RoleAssignments) {
     const api = await makeTestApi({

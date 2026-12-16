@@ -87,6 +87,12 @@ describe("the backfill command", () => {
     assert.match(result.stderr, /comma-separated list of post ids/);
   });
 
+  it("refuses --ids with nothing after it", () => {
+    const result = runScript("mongodb://127.0.0.1:1/iuga", ["--ids"]);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /comma-separated list of post ids/);
+  });
+
   it("refuses --ids given twice, so no listed post is quietly dropped", () => {
     const result = runScript("mongodb://127.0.0.1:1/iuga", [
       "--ids",
@@ -278,5 +284,24 @@ run("copying promotional post fields to their new names", () => {
       ...posts.oldOnly,
       kind: "story",
     });
+  });
+
+  it("does not overwrite a new field set after the post was read", async () => {
+    for (const change of [{ format: "post" }, { publishedAt: later }]) {
+      await Posts.collection.replaceOne(
+        { _id: posts.oldOnly._id },
+        posts.oldOnly,
+      );
+      const read = await stored(posts.oldOnly);
+      await Posts.collection.updateOne(
+        { _id: posts.oldOnly._id },
+        { $set: change },
+      );
+      assert.equal(await copyMissingFields(Posts, read), false);
+      assert.deepEqual(await stored(posts.oldOnly), {
+        ...posts.oldOnly,
+        ...change,
+      });
+    }
   });
 });

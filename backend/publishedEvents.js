@@ -1,7 +1,6 @@
 /*
-Purpose: Publish events that are announced outside the event request workflow,
-         with the fields that workflow cannot set: a poster, categories, and an
-         outside RSVP link.
+Purpose: Publish events that need a poster, which the Discord event form
+         cannot set. The form already sets categories and an event link.
 
 Authentication/Authorization Requirements: None at runtime. This runs once at
          server startup; adding an event here is a code change that goes

@@ -9,7 +9,7 @@ This guide follows the event from its source, through the API and page, to the c
 The calendar reads event records from the backend. IUGA creates those records in two ways:
 
 1. **A Discord submission is approved.** A verified RSO officer submits an event with `/event`, and a moderator approves it in Discord. Approval creates an `Events` record and links it to the submission. See [DISCORD.md](./DISCORD.md#event-approval).
-2. **An event is added directly.** Events that need a poster, public categories, or an outside sign-up link are listed in `backend/publishedEvents.js`. The server inserts these records at startup if their IDs are not already in the database. It does not overwrite records that already exist.
+2. **An event is added directly.** Events that need a poster, which the Discord form cannot set, are listed in `backend/publishedEvents.js`. The server inserts these records at startup if their IDs are not already in the database. It does not overwrite records that already exist.
 
 The Discord submission and the published event are separate records. The submission is the moderation record. The published event is what the homepage and calendar display. See [BACKEND.md](./BACKEND.md) for the API contract and instructions for adding a directly published event.
 

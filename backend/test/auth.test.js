@@ -177,11 +177,11 @@ describe("isOwnerOrPermitted", () => {
 describe("grantsAllPermissionsLocally", () => {
   const grants = (env) => grantsAllPermissionsLocally(env);
 
-  it("is on only when the flag is true outside production and staging", () => {
-    assert.strictEqual(grants({ DEV_GRANT_ALL_PERMISSIONS: "true", DEPLOY_ENV: "development" }), true);
-    assert.strictEqual(grants({ DEV_GRANT_ALL_PERMISSIONS: "true" }), true);
-    assert.strictEqual(grants({ DEV_GRANT_ALL_PERMISSIONS: "true", DEPLOY_ENV: "production" }), false);
-    assert.strictEqual(grants({ DEV_GRANT_ALL_PERMISSIONS: "true", DEPLOY_ENV: "staging" }), false);
+  it("is on only for the local startup script, never on a deployed server", () => {
+    assert.strictEqual(grants({ IUGA_LOCAL_DEV: "1", DEPLOY_ENV: "development" }), true);
     assert.strictEqual(grants({ DEPLOY_ENV: "development" }), false);
+    assert.strictEqual(grants({ IUGA_LOCAL_DEV: "1", DEPLOY_ENV: "production" }), false);
+    assert.strictEqual(grants({ IUGA_LOCAL_DEV: "1", DEPLOY_ENV: "staging" }), false);
+    assert.strictEqual(grants({}), false);
   });
 });

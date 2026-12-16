@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Local startup owns the database connection; dotenv loads the remaining settings.
 # Copied environment files and inherited shell values cannot share databases.
-# It always starts the replica-set container: shop holds and officer order review use
-# transactions, whatever SHOP_MANUAL_CHECKOUT_EXPOSED says about opening checkout.
+# It always starts the replica-set container: shop holds and officer order review use transactions.
+# Local development turns on everything a developer needs: every permission, manual checkout,
+# and seeded orders, roles, and insights. No setting is needed to get them.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -22,23 +23,13 @@ if [[ -z "$DB_URI" ]]; then
     exit 1
 fi
 
-export DB_URI IUGA_LOCAL_DEV=1
+export DB_URI IUGA_LOCAL_DEV=1 SHOP_MANUAL_CHECKOUT_EXPOSED=true
 
-# Opt-in local seed for the Orders dashboard. --if-empty keeps restarts from resetting changes
-# made to seeded orders. A failed seed stops startup, so the error is not hidden.
-if [[ "${SEED_SHOP:-}" == "1" ]]; then
-    node "$REPO_ROOT/backend/scripts/seed-shop-orders.mjs" --if-empty
-fi
-
-# Opt-in local seed for the Member Roles page, kept on restarts the same way.
-if [[ "${SEED_ROLES:-}" == "1" ]]; then
-    node "$REPO_ROOT/backend/scripts/seed-roles.mjs" --if-empty
-fi
-
-# Opt-in local seed for the Insights page: 90 days of fictional orders and logged posts.
-if [[ "${SEED_INSIGHTS:-}" == "1" ]]; then
-    node "$REPO_ROOT/backend/scripts/seed-shop-insights.mjs" --if-empty
-fi
+# Seed the Orders, Member Roles, and Insights pages. --if-empty keeps restarts from resetting
+# changes made to seeded records. A failed seed stops startup, so the error is not hidden.
+node "$REPO_ROOT/backend/scripts/seed-shop-orders.mjs" --if-empty
+node "$REPO_ROOT/backend/scripts/seed-roles.mjs" --if-empty
+node "$REPO_ROOT/backend/scripts/seed-shop-insights.mjs" --if-empty
 
 cd "$REPO_ROOT/backend"
 exec node ./bin/www.cjs

@@ -6,7 +6,7 @@ Usage:   DB_URI=<local uri> node backend/scripts/seed-shop-orders.mjs [--extra N
          --extra N adds N more pending orders (use more than 25 to try "Load more").
           --if-empty skips a complete seed or resumes a partial one, preserving existing seeded
           purchases and their edits. Without it, the script always resets the seeded rows.
-         npm start runs it with --if-empty when SEED_SHOP=1 is set in backend/env/.env.dev.
+         npm start runs it with --if-empty on every local start.
 Marks:   Seed users have uNetId "seed-*" and an @example.com email. Seed holds and purchases have
          catalogVersion "seed" and catalogId "seed-fall-2026".
 Stock:   Writes only the stock counters for the seed drop ("seed-fall-2026") and for seed buyers. Each

@@ -69,12 +69,12 @@ export function requireAuth(req, res, next) {
     @helper: grantsAllPermissionsLocally
     @description: Whether every signed-in user holds every permission, for
                   testing the admin pages in a local or Docker backend.
-                  Requires DEV_GRANT_ALL_PERMISSIONS=true and is ignored when
-                  DEPLOY_ENV is production or staging.
+                  On only when the local startup script sets IUGA_LOCAL_DEV=1,
+                  and never when DEPLOY_ENV is production or staging.
 */
 export function grantsAllPermissionsLocally(env = process.env) {
   return (
-    env.DEV_GRANT_ALL_PERMISSIONS === "true" &&
+    env.IUGA_LOCAL_DEV === "1" &&
     !["production", "staging"].includes(env.DEPLOY_ENV)
   );
 }

@@ -245,7 +245,7 @@ Required environment variables for Shop checkout:
 
 - `STRIPE_SECRET_KEY` — Stripe secret API key (`sk_test_...` in development). When unconfigured, `/checkout` fails closed with 503.
 - `SHOP_RETURN_BASE_URL` — Return base URL for redirecting buyers after completion or cancellation (e.g. `http://localhost:3000`, no trailing slash). When unconfigured, `/checkout` fails closed with 503.
-- `SHOP_MANUAL_CHECKOUT_EXPOSED` — Optional. `true` opens the manual Venmo checkout (`/holds` routes). Off by default. Dev and production set it to `true` in their Jenkinsfiles, since both MongoDB deployments are replica sets; staging keeps it off.
+- `SHOP_MANUAL_CHECKOUT_EXPOSED` — Optional. `true` opens the manual Venmo checkout (`/holds` routes). Off by default. Local `npm start` always sets it to `true`; production sets it in its Jenkinsfile, since its MongoDB deployment is a replica set; staging keeps it off.
 - `SHOP_LIMIT_CACHE_SECONDS` — Optional. How long per-student limits stay in memory before the database is read again. Defaults to 60. `0` turns the cache off; the smoke test sets it so limit changes apply at once.
 - `SHOP_HOLD_MINUTES` — Optional. How long a checkout hold lasts, in minutes. Defaults to 15. A testing environment can set a shorter value such as `1`; production keeps the default. Must be a positive number, or the backend fails at startup.
 

@@ -23,31 +23,26 @@ For backend-only scripts, run from `backend/` or add `--prefix backend` from the
 
 ## Development Data
 
-### Admin access and officer roles
+`npm start` gives a developer everything below, with no settings to add:
 
-To open every admin page locally without assigning yourself a role, add `DEV_GRANT_ALL_PERMISSIONS=true` to `backend/env/.env.dev`. Every signed-in account then holds every permission. The setting is ignored when `DEPLOY_ENV` is `production` or `staging`.
+- **Every permission.** Every signed-in account holds every permission, so every admin page opens without assigning yourself a role. Only the local startup script turns this on (`npm start`, `npm run backend`, `npm run debug`); a deployed server never does, even one built with `DEPLOY_ENV=development`.
+- **Manual checkout** is open (`SHOP_MANUAL_CHECKOUT_EXPOSED=true`), since the local database is a replica set.
+- **Seeded data** for the Orders, Member Roles, and Insights pages, described below.
+- **A packed year of sample events** on the calendar and event lists. These are frontend sample data, not database records, from `frontend/src/assets/mock-data/eventData.js`. It is dated from today and puts the hardest cases in the next two weeks: a day with sixteen events, four of them at the same minute; text that cannot wrap; multi-day and all-day events.
 
-Add `SEED_ROLES=1` to seed five fictional roles (one inactive) and six assignments (one deactivated, one expired) for the seeded `seed-*` students. Like the shop seed, `npm start` leaves existing seeded roles alone. `npm run seed:roles` resets them. If a manual `seed:shop` reset recreates the students, the next `npm start` reseeds the roles.
+Each seed runs with `--if-empty`: it fills in missing seeded records and leaves existing ones alone, so your edits survive restarts. A seed failure stops startup, so the error is visible. Every seed refuses a database that is not on this machine.
+
+### Officer roles
+
+Five fictional roles (one inactive) and six assignments (one deactivated, one expired) for the seeded `seed-*` students. `npm run seed:roles` resets them. If a manual `seed:shop` reset recreates the students, the next `npm start` reseeds the roles.
 
 ### Insights data
 
-Add `SEED_INSIGHTS=1` to seed 90 days of fictional orders (about 220, a few dropped) and ten logged posts for the Insights page, built around its edge cases: a reel with a big evening spike and many orders through its tracked link, a story whose 3-day window is still open, two posts on one day, a post in a dead week with no orders before or after, a post near midnight, an 80-character title with no link, a link code no post owns, orders at 12:00 AM and 11:59 PM, and a five-item order. Orders are marked `catalogId: "seed-insights"` and change no stock; older paid ones are already picked up so they don't crowd Pickup. Dates are relative to the run. Restarting the app keeps the existing data, so the posts drift into the past. To reset the data through today, run `npm run seed:insights --prefix backend` from the root with the local `DB_URI`.
+90 days of fictional orders (about 220, a few dropped) and ten logged posts for the Insights page, built around its edge cases: a reel with a big evening spike and many orders through its tracked link, a story whose 3-day window is still open, two posts on one day, a post in a dead week with no orders before or after, a post near midnight, an 80-character title with no link, a link code no post owns, orders at 12:00 AM and 11:59 PM, and a five-item order. Orders are marked `catalogId: "seed-insights"` and change no stock; older paid ones are already picked up so they don't crowd Pickup. Dates are relative to the run. Restarting the app keeps the existing data, so the posts drift into the past. To reset the data through today, run `npm run seed:insights --prefix backend` from the root with the local `DB_URI`.
 
 ### Shop orders for the Orders dashboard
 
-The Orders dashboard (`/admin/shop/orders`) reads purchases from the database, so a fresh database shows nothing. The seed writes realistic fictional data into your local database so you can work on the dashboard straight away.
-
-The script writes five students (logins `seed-*`, emails on `example.com`, phone numbers in the fictional 555-01xx range) and eleven orders that cover every status, one short payment, and one order whose buyer has no user record. Stock for seeded orders is kept on a separate seed drop (`seed-fall-2026`), so seeding never changes the counts real checkout uses.
-
-#### Seed on `npm start` (recommended)
-
-Add this line to `backend/env/.env.dev`:
-
-```
-SEED_SHOP=1
-```
-
-On each `npm start`, the backend checks the local database after it is up. If a previous seed stopped partway, it adds the missing orders; if the seed is complete, it leaves orders alone, so your edits survive restarts. Set `SEED_SHOP=0` or remove the line to turn it off. A seed failure stops startup, so the error is visible.
+The Orders dashboard (`/admin/shop/orders`) reads purchases from the database. The seed writes five students (logins `seed-*`, emails on `example.com`, phone numbers in the fictional 555-01xx range) and eleven orders that cover every status, one short payment, and one order whose buyer has no user record. Stock for seeded orders is kept on a separate seed drop (`seed-fall-2026`), so seeding never changes the counts real checkout uses.
 
 #### Seed by hand
 

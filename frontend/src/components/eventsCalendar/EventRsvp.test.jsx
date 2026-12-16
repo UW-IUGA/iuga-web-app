@@ -352,6 +352,17 @@ describe("EventRsvp", () => {
     expect(link).toHaveAttribute("href", "https://example.org");
   });
 
+  it("does not link to a stored link that is not a web address", async () => {
+    const unsafe = { title: "Event link", url: "javascript:alert(1)" };
+    mockApi({ rsvpEnabled: false, eAltLink: unsafe });
+    renderDetail({ listed: { ...LISTED, eAltLink: unsafe } });
+
+    expect(
+      await screen.findByText("RSVP isn't available for this event."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
   it("says RSVP is not available when the event has neither RSVP nor a sign-up link", async () => {
     mockApi({ rsvpEnabled: false });
     renderDetail();

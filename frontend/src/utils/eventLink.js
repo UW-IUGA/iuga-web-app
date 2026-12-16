@@ -48,3 +48,10 @@ export function altLinkAction(altLink) {
   const detected = url && PLATFORMS.find((platform) => platform.matches(url));
   return detected ? detected.action : DEFAULT_LINK_ACTION;
 }
+
+// An event's link as the page may open it: only http and https, since stored links were not always checked.
+export function openableLink(altLink) {
+  const url = parseUrl(altLink?.url);
+  if (url?.protocol !== "https:" && url?.protocol !== "http:") return null;
+  return { title: altLink.title, url: altLink.url };
+}

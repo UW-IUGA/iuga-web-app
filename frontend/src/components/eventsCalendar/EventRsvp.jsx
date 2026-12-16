@@ -6,7 +6,7 @@ import {
 import { useEffect, useId, useRef, useState } from "react";
 import { useAuthContext } from "../../context/AuthContext";
 import { isProduction } from "../../runtime";
-import { altLinkAction } from "../../utils/eventLink";
+import { altLinkAction, openableLink } from "../../utils/eventLink";
 import { useEventRsvp } from "./EventRsvpContext";
 
 // Sample events have no server record to RSVP to, so local development
@@ -147,7 +147,7 @@ function EventRsvp({ event }) {
   if (!hasNotStarted) return null;
 
   // The event's own sign-up page, if it has one. It shows whether or not the event also takes an RSVP here.
-  const signUpLink = details?.eAltLink?.url ? details.eAltLink : null;
+  const signUpLink = openableLink(details?.eAltLink);
 
   let content;
   if (status === "loading") {

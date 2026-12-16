@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { altLinkAction, DEFAULT_LINK_ACTION } from "./eventLink";
+import { altLinkAction, DEFAULT_LINK_ACTION, openableLink } from "./eventLink";
 
 describe("altLinkAction", () => {
   it("falls back to More info without a link", () => {
@@ -39,5 +39,23 @@ describe("altLinkAction", () => {
   it("does not mistake a lookalike host for a platform", () => {
     expect(altLinkAction({ url: "https://notluma.com/x" })).toBe(DEFAULT_LINK_ACTION);
     expect(altLinkAction({ url: "https://example.org/rsvp" })).toBe(DEFAULT_LINK_ACTION);
+  });
+});
+
+describe("openableLink", () => {
+  it("keeps a web link with its title", () => {
+    expect(openableLink({ title: "Event link", url: "https://lu.ma/x" })).toEqual({
+      title: "Event link",
+      url: "https://lu.ma/x",
+    });
+    expect(openableLink({ url: "http://example.org" })).toEqual({ title: undefined, url: "http://example.org" });
+  });
+
+  it("drops a missing, unreadable or non-web link", () => {
+    expect(openableLink(undefined)).toBeNull();
+    expect(openableLink({})).toBeNull();
+    expect(openableLink({ url: "not a url" })).toBeNull();
+    expect(openableLink({ url: "javascript:alert(1)" })).toBeNull();
+    expect(openableLink({ url: "data:text/html,hi" })).toBeNull();
   });
 });

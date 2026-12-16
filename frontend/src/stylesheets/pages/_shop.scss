@@ -512,7 +512,7 @@
     }
 }
 
-.shopPage--fundraiser {
+.shopPage--betweenDrops {
     .shopPage__hero {
         margin-bottom: $space-9;
     }
@@ -531,26 +531,18 @@
         }
     }
 
-    .shopPage__catalogNotice {
-        justify-content: flex-start;
+    .shopCard__info {
+        text-align: start;
+    }
+
+    .shopPage__nextDrop {
+        margin: $space-8 0 0;
+        line-height: 1.5;
 
         a {
             color: theme(heading);
-            text-underline-offset: 0.2em;
-        }
-    }
-
-    .shopCard__imageWrap {
-        aspect-ratio: 13 / 6;
-    }
-
-    .shopCard__info {
-        text-align: start;
-
-        .shopCard__price {
-            margin-bottom: $space-3;
-            color: theme(heading);
             font-weight: $font-weight-bold;
+            text-underline-offset: 0.2em;
         }
     }
 
@@ -571,12 +563,6 @@
 
         .shopPage__collectionHeader {
             margin-bottom: $space-4;
-        }
-    }
-
-    @include media(">=tablet") {
-        .shopPage__grid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
         }
     }
 }

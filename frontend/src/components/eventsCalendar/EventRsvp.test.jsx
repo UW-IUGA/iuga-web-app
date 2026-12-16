@@ -411,4 +411,35 @@ describe("EventRsvp", () => {
       await screen.findByText("RSVP isn't available for this event."),
     ).toBeInTheDocument();
   });
+
+  it("links to the listed link, not one the details answer with", async () => {
+    mockApi({
+      rsvpQuestions: [],
+      eAltLink: { title: "Other", url: "https://example.org/other" },
+    });
+    renderDetail({ listed: { ...LISTED, eAltLink: SIGN_UP_LINK } });
+
+    await screen.findByRole("button", { name: "RSVP" });
+    expect(screen.getByRole("link", { name: /More info/ })).toHaveAttribute(
+      "href",
+      SIGN_UP_LINK.url,
+    );
+  });
+
+  it("offers the event's link instead of saying RSVP is unavailable", async () => {
+    mockApi({ rsvpEnabled: false });
+    renderDetail({ listed: { ...LISTED, eAltLink: SIGN_UP_LINK } });
+
+    const link = await screen.findByRole("link", { name: /More info/ });
+    await waitFor(() => expect(detailRequests()).toHaveLength(1));
+    await waitFor(() =>
+      expect(
+        screen.queryByText("Loading RSVP details…"),
+      ).not.toBeInTheDocument(),
+    );
+    expect(
+      screen.queryByText("RSVP isn't available for this event."),
+    ).not.toBeInTheDocument();
+    expect(link).toHaveAttribute("rel", expect.stringContaining("noreferrer"));
+  });
 });

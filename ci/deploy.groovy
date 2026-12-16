@@ -36,7 +36,10 @@ void healthGatedDeploy(Map cfg) {
     def netFlag = cfg.network ? "--network iuga-server-config_default" : ""
     // Forward the deployment-specific secret under its own runtime name so the
     // app can select it by DEPLOY_ENV (backend/http/session.js).
-    def secretEnv = cfg.deployEnv == 'development' ? 'SESSION_SECRET_DEV' : cfg.deployEnv == 'staging' ? 'SESSION_SECRET_STAGING' : 'SESSION_SECRET_PROD'
+    if (!(cfg.deployEnv in ['staging', 'production'])) {
+        error("deployEnv must be staging or production, got '${cfg.deployEnv}'")
+    }
+    def secretEnv = cfg.deployEnv == 'staging' ? 'SESSION_SECRET_STAGING' : 'SESSION_SECRET_PROD'
     // Discord values are forwarded only where cfg.discordPublicKey is set.
     // The app mounts the Discord endpoint only when DISCORD_PUBLIC_KEY is non-empty.
     def discordEnv = cfg.discordPublicKey ? (

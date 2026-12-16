@@ -3,7 +3,7 @@
 # e2e-deploy.sh — local end-to-end proof of the health-gated deploy pipeline
 # ============================================================================
 # What this does
-#   Builds the real app image (DEPLOY_ENV=development), pushes it to a
+#   Builds the real app image (DEPLOY_ENV=staging), pushes it to a
 #   throwaway local registry, and runs the EXACT shell block Jenkins executes
 #   (healthGatedDeploy in ci/deploy.groovy) against a real Docker daemon with
 #   a disposable Mongo 7 container. If the deploy sequence (candidate start
@@ -21,7 +21,7 @@
 #   - Uses only loopback host ports: 16766 (live), 16767 (candidate),
 #     5011 (registry). Never touches live ports 6666/6667/7777/8888.
 #   - Every resource is prefixed iuga-e2e-* and removed on exit via trap.
-#   - Test-only DB_URI/SESSION_SECRET_DEV; never touches real databases.
+#   - Test-only DB_URI/SESSION_SECRET_STAGING; never touches real databases.
 #
 # Requirements
 #   - A running Docker daemon (e.g. Docker Desktop)
@@ -108,10 +108,10 @@ docker run -d --name iuga-e2e-mongo --network "${NETWORK}" mongo:7
 wait_for "mongodb" 30 "docker exec iuga-e2e-mongo mongosh --quiet --eval 'db.runCommand({ping:1}).ok' | grep -q '^1'"
 
 # --- Build and push the real image ------------------------------------------
-# Same build shape as CI: DEPLOY_ENV=development. Pushed to the local
+# Same build shape as the staging pipeline: DEPLOY_ENV=staging. Pushed to the local
 # registry, plus a :last-good tag to mirror tagLastGood().
 cd "${REPO_ROOT}"
-docker build --build-arg DEPLOY_ENV=development --build-arg VITE_API_URL=http://localhost:7777 -t "${IMAGE_NAME}:local" .
+docker build --build-arg DEPLOY_ENV=staging --build-arg VITE_API_URL=http://localhost:7777 -t "${IMAGE_NAME}:local" .
 docker tag "${IMAGE_NAME}:local" "${REGISTRY}/${IMAGE_NAME}:local"
 docker push "${REGISTRY}/${IMAGE_NAME}:local"
 docker tag "${IMAGE_NAME}:local" "${REGISTRY}/${IMAGE_NAME}:last-good"
@@ -130,7 +130,8 @@ extract_deploy_script() {
             -e 's/\${cfg\.container}/'"${CONTAINER}"'/g' \
             -e 's/\${cfg\.tempPort}/'"${CANDIDATE_PORT}"'/g' \
             -e 's/\${cfg\.realPort}/'"${LIVE_PORT}"'/g' \
-            -e 's/\${cfg\.deployEnv}/development/g' \
+            -e 's/\${cfg\.deployEnv}/staging/g' \
+            -e 's/\${secretEnv}/SESSION_SECRET_STAGING/g' \
             -e 's#\${cfg\.uploadsDir}#'"${UPLOADS_DIR}"'#g' \
             -e 's/\${netFlag}/--network '"${NETWORK}"'/g' \
             -e 's#\${newImage}#'"${REGISTRY}/${IMAGE_NAME}:local"'#g' \
@@ -143,7 +144,7 @@ bash -n /tmp/iuga-e2e-deploy.sh  # the extracted script must parse
 echo
 echo "=== running the real deploy sequence ==="
 DB_URI="mongodb://iuga-e2e-mongo:27017/iuga_e2e" \
-SESSION_SECRET_DEV="e2e-secret" \
+SESSION_SECRET_STAGING="e2e-secret" \
     bash /tmp/iuga-e2e-deploy.sh
 
 # --- Verification -----------------------------------------------------------

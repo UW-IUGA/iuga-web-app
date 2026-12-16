@@ -6,6 +6,7 @@ Expected Response Information: What a student sees about attending an event.
 */
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { normalizeEvent } from "../../utils/calendar/calendar";
 import EventDetail from "./EventDetail";
 import { EventRsvpProvider } from "./EventRsvpContext";
@@ -269,11 +270,9 @@ describe("EventRsvp", () => {
         expect(Boolean(screen.queryByRole("button", { name: "RSVP" }))).toBe(
           offset > 0,
         );
-        expect(
-          Boolean(
-            screen.queryByRole("link", { name: /More info/ }),
-          ),
-        ).toBe(offset > 0);
+        expect(Boolean(screen.queryByRole("link", { name: /More info/ }))).toBe(
+          offset > 0,
+        );
       } finally {
         vi.useRealTimers();
       }
@@ -329,6 +328,17 @@ describe("EventRsvp", () => {
     expect(
       await screen.findByRole("link", { name: /RSVP on Luma/ }),
     ).toHaveAttribute("href", "https://lu.ma/iuga-workshop");
+  });
+
+  it("keeps the Discord event link available to guests alongside sign-in", async () => {
+    isAuthenticated = false;
+    const url = "https://example.org/signup?from=discord";
+    mockApi({ rsvpEnabled: true, eAltLink: { title: "Event link", url } });
+    renderDetail();
+
+    const link = await screen.findByRole("link", { name: /More info/ });
+    expect(link).toHaveAttribute("href", url);
+    expect(signIn).not.toHaveBeenCalled();
   });
 
   it("offers the RSVP and the event's own sign-up link together", async () => {

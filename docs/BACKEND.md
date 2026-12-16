@@ -136,7 +136,7 @@ record.
 |---|---|---|---|
 | `POST` | `/login` | No* | Exchange MS access token for a server session. Validates token via Microsoft Graph API. Creates user in MongoDB if new. |
 | `POST` | `/logout` | Yes | Destroy server session. |
-| `GET` | `/` | Yes | Return current session user info (firstName, lastName, displayName, email, memberType). |
+| `GET` | `/` | Yes | Return current session user info (firstName, lastName, displayName, email). |
 | `GET` | `/:userId` | Yes | Validate a user ID before entering the current owner/admin view stub. |
 | `POST` | `/:userId` | Yes | Validate a user ID before entering the current self/admin update stub. |
 
@@ -248,7 +248,7 @@ The backend uses **server-side sessions** with `express-session`.
    - Sets `req.session.isAuthenticated = true`
    - Stores profile data (displayName, email, firstName, lastName) in session
    - Looks up or creates a `Users` document in MongoDB
-   - Stores `userId` and `memberType` in session (`memberType` is a label; it grants no access)
+   - Stores `userId` in session
 4. Responds with the user document
 
 ### Session check and permissions

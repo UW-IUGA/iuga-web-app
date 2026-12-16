@@ -155,7 +155,6 @@ router.post("/login", loginRateLimiter, async function (req, res) {
     req.session.firstName = profile.firstName;
     req.session.lastName = profile.lastName;
     req.session.userId = user._id;
-    req.session.memberType = user.uType;
     return res.status(200).json(user);
   } catch (error) {
     console.error("Login persistence failed:", error?.message);
@@ -178,14 +177,13 @@ router.post("/logout", requireAuth, function (req, res) {
   });
 });
 
-//Get the user's specific information from the user's perspective, from an outsider perspective, and from the admin perspective
+// The signed-in user's name and email, read from their session.
 router.get("/", requireAuth, async function (req, res) {
   res.status(200).json({
     firstName: req.session.firstName,
     lastName: req.session.lastName,
     displayName: req.session.displayName,
     email: req.session.email,
-    memberType: req.session.memberType,
   });
 });
 

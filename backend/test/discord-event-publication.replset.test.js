@@ -147,7 +147,7 @@ describe("Discord event publication against a MongoDB replica set", { skip: !uri
     const { request, approve } = await submitDiscordEvent();
     afterApprovalUpdate = () => { throw new Error("simulated failure after the approval update"); };
 
-    assert.equal((await approve()).type, 4);
+    assert.match((await approve()).data.content, /Couldn't confirm publication/);
     const unchanged = await models.DiscordEventSubmissions.findById(request.id);
     assert.equal(unchanged.status, "pending");
     assert.equal(unchanged.publishedEventId, undefined);

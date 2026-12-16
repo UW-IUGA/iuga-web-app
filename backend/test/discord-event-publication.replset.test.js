@@ -176,4 +176,17 @@ describe("Discord event publication against a MongoDB replica set", { skip: !uri
     assert.equal(await models.Events.countDocuments(), 0);
     assert.equal(announcementCount, 0);
   });
+
+  it("keeps a published event approved when a deny opened before the approval is submitted", async (t) => {
+    const { request, approve, deny } = await submitDiscordEvent();
+    await approve();
+    const { publishedEventId } = await models.DiscordEventSubmissions.findById(request.id);
+    assert.ok(publishedEventId);
+
+    assert.match((await deny()).data.content, /already been reviewed/i);
+    const saved = await models.DiscordEventSubmissions.findById(request.id);
+    assert.equal(saved.status, "approved");
+    assert.equal(saved.denyReason, undefined);
+    assert.equal((await guestEventDetails(t, publishedEventId)).status, 200);
+  });
 });

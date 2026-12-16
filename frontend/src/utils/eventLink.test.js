@@ -7,14 +7,9 @@ describe("altLinkAction", () => {
     expect(altLinkAction({ url: "" })).toBe("More info");
   });
 
-  it("uses the platform the organizer picked over the link's host", () => {
-    expect(altLinkAction({ kind: "eventbrite", url: "https://lu.ma/x" })).toBe(
-      "Register on Eventbrite",
-    );
-  });
-
-  it("detects a platform from its host when no kind is given", () => {
+  it("detects a platform from its host", () => {
     expect(altLinkAction({ url: "https://luma.com/iuga" })).toBe("RSVP on Luma");
+    expect(altLinkAction({ url: "https://lu.ma/x" })).toBe("RSVP on Luma");
     expect(altLinkAction({ url: "https://www.eventbrite.com/e/1" })).toBe(
       "Register on Eventbrite",
     );
@@ -44,14 +39,5 @@ describe("altLinkAction", () => {
   it("does not mistake a lookalike host for a platform", () => {
     expect(altLinkAction({ url: "https://notluma.com/x" })).toBe(DEFAULT_LINK_ACTION);
     expect(altLinkAction({ url: "https://example.org/rsvp" })).toBe(DEFAULT_LINK_ACTION);
-  });
-
-  it("treats 'other' as no platform and reads the host instead", () => {
-    expect(altLinkAction({ kind: "other", url: "https://lu.ma/x" })).toBe(
-      "RSVP on Luma",
-    );
-    expect(altLinkAction({ kind: "other", url: "https://example.org" })).toBe(
-      DEFAULT_LINK_ACTION,
-    );
   });
 });

@@ -6,7 +6,7 @@ import {
 import { useEffect, useId, useRef, useState } from "react";
 import { useAuthContext } from "../../context/AuthContext";
 import { isProduction } from "../../runtime";
-import { altLinkAction, openableLink } from "../../utils/eventLink";
+import { altLinkAction } from "../../utils/eventLink";
 import { useEventRsvp } from "./EventRsvpContext";
 
 // Sample events have no server record to RSVP to, so local development
@@ -146,8 +146,9 @@ function EventRsvp({ event }) {
   const hasNotStarted = event.start > new Date();
   if (!hasNotStarted) return null;
 
-  // The event's own sign-up page, if it has one. It shows whether or not the event also takes an RSVP here.
-  const signUpLink = openableLink(details?.eAltLink);
+  // The event's own link comes with the list, so it shows while RSVP details load or after they fail,
+  // and whether or not the event also takes an RSVP here.
+  const signUpLink = event.link;
 
   let content;
   if (status === "loading") {
@@ -230,7 +231,7 @@ function EventRsvp({ event }) {
       {signUpLink && (
         <a
           className={
-            details.rsvpEnabled ? "eventRsvp__link" : "eventRsvp__button"
+            details?.rsvpEnabled ? "eventRsvp__link" : "eventRsvp__button"
           }
           href={signUpLink.url}
           target="_blank"

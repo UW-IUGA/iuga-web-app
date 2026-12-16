@@ -1,4 +1,5 @@
 import { categoriesFor } from "../eventStreams";
+import { openableLink } from "../eventLink";
 
 const MONTH_NAMES = [
     "January",
@@ -129,6 +130,7 @@ export function normalizeEvent(raw) {
         // Displayed names, once each: Career and Professional both read as Career.
         labels: Array.isArray(raw.eLabels) ? [...new Set(categoriesFor(raw))] : [],
         thumbnail: raw.eThumbnailPath ?? null,
+        link: openableLink(raw.eAltLink),
         participants: typeof raw.participants === "number" ? raw.participants : null,
         showParticipants: raw.showParticipants ?? false,
         rsvpEnabled: raw.rsvpEnabled ?? false,

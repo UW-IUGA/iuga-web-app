@@ -48,14 +48,14 @@ Calendar dates and times use `America/Los_Angeles`. `normalizeEvent` converts th
 
 A visitor opens details by selecting an event. Month, week, and day views use `EventPopover`; year view uses `DayOverlay`. Both render `EventDetail`, so the event information and RSVP behavior stay consistent. On a phone, the popover opens above or below its event and stays below the site navigation (`utils/calendar/popover.js`). In every view the popover stays inside the calendar and below the site navigation: it never reaches past the line above Previous events or over the navigation, and as the page scrolls on it goes up under the navigation with the calendar rather than staying over the event recaps. Once open, the popover is part of the page: it scrolls with its event instead of being repositioned to stay on screen, follows the event when a week or day grid scrolls inside itself, and is placed again only when the window changes width. A tap on a month chip or a week event opens its popover, as on a wide screen, so the phone chips stay at the 24px minimum target; a tap on a day's empty space opens that day.
 
-The event list does not include every detail. When an event's details are first shown, `EventRsvpContext.jsx` requests `GET /api/v1/events/id/:eId` and shares the result between open event details. It also tracks RSVPs made during the current sign-in session. If sign-in state changes, it clears those session-specific details and RSVP markers so they cannot carry over to another visitor.
+The event list does not include every detail, but it does include the outside link. When an event's details are first shown, `EventRsvpContext.jsx` requests `GET /api/v1/events/id/:eId` and shares the result between open event details. It also tracks RSVPs made during the current sign-in session. If sign-in state changes, it clears those session-specific details and RSVP markers so they cannot carry over to another visitor.
 
 The RSVP block depends on the event and visitor:
 
 - Once an event starts, its RSVP block is hidden.
 - Events with built-in RSVP require sign-in. If the event has questions, the visitor answers them before submitting; if it has none, one press submits the RSVP.
 - A successful RSVP is confirmed in the event details. The backend rejects duplicate RSVPs, invalid answers, and RSVPs after the event starts.
-- An upcoming event with an outside sign-up link shows that link whether or not built-in RSVP is enabled. Only `http` and `https` links are shown.
+- An upcoming event with an outside sign-up link shows that link whether or not built-in RSVP is enabled. The link comes with the event list, so it also shows while the RSVP details load and after they fail to load. Only `http` and `https` links are shown.
 - If neither sign-up option is available, the details say RSVP is unavailable.
 
 In development, sample event details come from the mock data and RSVP succeeds locally after a short delay. No RSVP request is sent to the backend.

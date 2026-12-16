@@ -267,7 +267,7 @@ Checkout from the bag calls `POST /api/v1/shop/holds` and navigates to `/shop/ch
 
 `ShopMaintenanceBanner` sits under the navigation on every page, inside `ShopCartProvider`. It shows only to a student with items in their cart: it reads `GET /api/v1/shop/status` on load and once a minute, and makes no request for an empty cart. With a maintenance time announced it shows that time and a countdown; once the time arrives, or while an officer has paused checkout, it says checkout is paused and the cart is saved. The checkout page's own timer already reflects the shorter hold.
 
-`/shop` is a between-drops page: it lists past merchandise from `assets/data/ShopData.js` with no prices or cart controls, and points students to the IUGA Discord for the next drop.
+`/shop` is a between-drops page: it lists past merchandise from `assets/data/ShopData.js` with no prices or cart controls, and points students to the IUGA Discord for the next drop. The navbar cart is disabled while the catalog's sale is not `open` and the cart is empty; the provider loads `GET /api/v1/shop/catalog` on every page so the cart knows the sale state.
 
 ### Cart checkout and payment returns
 

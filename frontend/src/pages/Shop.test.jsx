@@ -68,3 +68,15 @@ test("still explains a canceled checkout to a student returning from payment", (
     renderShop("/shop?checkout=canceled");
     expect(screen.getByText("Checkout canceled. Your items are still in your cart.")).toBeVisible();
 });
+
+test("disables the empty navbar cart while the shop is closed", async () => {
+    renderShop();
+    const cart = await screen.findByRole("button", { name: "Shopping cart, the shop is closed" });
+    expect(cart).toBeDisabled();
+});
+
+test("enables the navbar cart while a sale is open", async () => {
+    fetch.mockResolvedValue(catalogResponse({ saleState: "open", items: [merch] }));
+    renderShop();
+    expect(await screen.findByRole("button", { name: "Shopping cart, empty" })).toBeEnabled();
+});

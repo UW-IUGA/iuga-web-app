@@ -76,17 +76,26 @@ export function QuantityInput({ label, quantityLabel = `${label} quantity`, quan
 
 /**
  * @behavior Navbar cart button. Always rendered; the count badge appears only when items exist.
+ * Disabled while the shop is closed and the cart is empty, since there is nothing to buy or review.
  * @param {number} totalQuantity
  * @param {boolean} isCartOpen
+ * @param {boolean} disabled
  * @param {Function} onToggle
  */
-export function CartTrigger({ totalQuantity, isCartOpen, onToggle }) {
+export function CartTrigger({ totalQuantity, isCartOpen, disabled = false, onToggle }) {
+    const label = disabled
+        ? "Shopping cart, the shop is closed"
+        : totalQuantity === 0
+            ? "Shopping cart, empty"
+            : `Cart, ${totalQuantity} ${totalQuantity === 1 ? "item" : "items"}`;
     return (
         <button
             type="button"
             aria-expanded={isCartOpen}
             aria-controls="shop-cart-dropdown"
-            aria-label={totalQuantity === 0 ? "Shopping cart, empty" : `Cart, ${totalQuantity} ${totalQuantity === 1 ? "item" : "items"}`}
+            aria-label={label}
+            title={disabled ? "The shop is closed" : undefined}
+            disabled={disabled}
             onClick={onToggle}
             className="shopCartTrigger"
         >

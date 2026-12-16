@@ -34,7 +34,7 @@ backend/
 │   └── spaRoutes.js         ← SPA shell routes served from the compiled frontend
 ├── models.js                ← Database connection + model registration
 ├── committeeRecruitment.js  ← Local recruitment campaign schema and Creative seed
-├── publishedEvents.js       ← Events inserted at startup, with poster, categories, and RSVP link
+├── publishedEvents.js       ← Events that need a poster, inserted at startup
 ├── schemas/                 ← Shared Mongoose schemas
 ├── routes/
 │   └── api/v1/

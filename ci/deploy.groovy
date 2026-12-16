@@ -75,7 +75,6 @@ void healthGatedDeploy(Map cfg) {
         -e DB_URI="\$DB_URI" \\
         -e ${secretEnv}="\$${secretEnv}" \\
         -e SHOP_MANUAL_CHECKOUT_EXPOSED="\${5:-false}" \\
-        -e SHOP_FINALS_OPENS_AT -e SHOP_FINALS_CLOSES_AT \\
         ${discordEnv}-v ${cfg.uploadsDir}:/app/backend/public/uploads \\
         ${netFlag}\\
         "\$3"

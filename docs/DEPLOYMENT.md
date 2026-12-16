@@ -59,7 +59,7 @@ Pull requests also get a frontend-only preview on Netlify, built by GitHub Actio
 - **DB credentials:** `DB_URI` (Jenkins Secret text credential, injected as `DB_URI` env var), `SESSION_SECRET_PROD` (injected as runtime `SESSION_SECRET_PROD`)
 - **Discord:** `discordPublicKey: true`, so the Discord credentials listed in [DISCORD.md](DISCORD.md#secrets-in-jenkins) are bound and forwarded to the container
 - **Database:** The `test` database on MongoDB Atlas (`Cluster0`). The production URI names no database, so the driver uses `test`.
-- **Shop checkout:** A default production build opens the [Finals Care Bags fundraiser](./FINALS_FUNDRAISER.md) for the window set in `prod.jenkinsfile`. Unchecking `OPEN_FINALS_CHECKOUT` in **Build with Parameters** keeps checkout closed. Officer order review and pickup stay available.
+- **Shop checkout:** Production builds keep checkout closed. Officer order review and pickup stay available.
 - **Deploy pattern:** health-gated candidate swap; temp port `8890` → live port `8888`; tags images `:${BUILD_NUMBER}` and `:last-good`
 - **Commit status context:** `iuga/jenkins/cicd/prod`
 

@@ -221,12 +221,9 @@ export function ShopCartProvider({ children }) {
     fetchCatalog(catalogRef.current !== null);
   }, [fetchCatalog]);
 
-  // Returning shoppers with items get prices fresh without visiting /shop first.
-  const storedCartRef = useRef(cart);
+  // Every page loads the catalog, so the cart always knows the sale state and current prices.
   useEffect(() => {
-    if (storedCartRef.current.length > 0) {
-      ensureCatalog();
-    }
+    ensureCatalog();
   }, [ensureCatalog]);
 
   useEffect(() => {

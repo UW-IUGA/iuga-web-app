@@ -5,24 +5,28 @@ const isHost = (hostname, host) => hostname === host || hostname.endsWith(`.${ho
 const PLATFORMS = [
   {
     kind: "luma",
+        handlesRsvp: true,
     label: "Luma",
     action: "RSVP on Luma",
     matches: (url) => isHost(url.hostname, "luma.com") || isHost(url.hostname, "lu.ma"),
   },
   {
     kind: "eventbrite",
+        handlesRsvp: true,
     label: "Eventbrite",
     action: "Register on Eventbrite",
     matches: (url) => isHost(url.hostname, "eventbrite.com"),
   },
   {
     kind: "partiful",
+        handlesRsvp: true,
     label: "Partiful",
     action: "RSVP on Partiful",
     matches: (url) => isHost(url.hostname, "partiful.com"),
   },
   {
     kind: "meetup",
+        handlesRsvp: true,
     label: "Meetup",
     action: "RSVP on Meetup",
     matches: (url) => isHost(url.hostname, "meetup.com"),
@@ -59,6 +63,12 @@ const parseUrl = (value) => {
     return null;
   }
 };
+
+// Only the destination host determines whether it replaces on-site RSVP.
+export function isExternalRsvpLink(altLink) {
+    const url = parseUrl(altLink?.url);
+    return Boolean(url && ["https:", "http:"].includes(url.protocol) && PLATFORMS.some((platform) => platform.handlesRsvp && platform.matches(url)));
+}
 
 // The platform the organizer picked wins; otherwise the link's own host decides; otherwise a neutral label.
 export function altLinkAction(altLink) {

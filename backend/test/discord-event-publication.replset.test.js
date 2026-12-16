@@ -64,14 +64,22 @@ describe("Discord event publication against a MongoDB replica set", { skip: !uri
       models,
       roles: createServerRoles({ modRoleId }),
       config: { announcementChannelId: "123" },
-      client: { async postMessage() { announcementCount++; return { id: "456" }; } },
+      client: {
+        async postMessage() { announcementCount++; return { id: "456" }; },
+        async sendDirectMessage() {},
+      },
     });
     const approve = (reviewer = reviewerDiscordId) => flow.handle({
       type: 3,
       member: { user: { id: reviewer, username: "Reviewer" }, roles: [modRoleId] },
       data: { custom_id: `event-approve:${request.id}` },
     });
-    return { request, approve };
+    const deny = () => flow.handle({
+      type: 5,
+      member: { user: { id: reviewerDiscordId, username: "Reviewer" }, roles: [modRoleId] },
+      data: { custom_id: `event-deny-reason:${request.id}`, components: [] },
+    });
+    return { request, approve, deny };
   }
 
   async function guestEventDetails(t, eventId) {
@@ -147,4 +155,25 @@ describe("Discord event publication against a MongoDB replica set", { skip: !uri
     assert.equal(announcementCount, 0);
   });
 
+  it("keeps an approving event private when a moderator denies it first", { timeout: 5_000 }, async () => {
+    const { request, approve, deny } = await submitDiscordEvent();
+    const inserted = Promise.withResolvers();
+    const resume = Promise.withResolvers();
+    afterEventInsert = () => {
+      inserted.resolve();
+      return resume.promise;
+    };
+    const approval = approve();
+    try {
+      await Promise.race([inserted.promise, approval.then(() => assert.fail("approval ended before inserting"))]);
+      assert.equal(await models.Events.countDocuments(), 0);
+      assert.equal((await deny()).type, 7);
+    } finally {
+      resume.resolve();
+    }
+    assert.match((await approval).data.content, /already been reviewed/i);
+    assert.equal((await models.DiscordEventSubmissions.findById(request.id)).status, "denied");
+    assert.equal(await models.Events.countDocuments(), 0);
+    assert.equal(announcementCount, 0);
+  });
 });

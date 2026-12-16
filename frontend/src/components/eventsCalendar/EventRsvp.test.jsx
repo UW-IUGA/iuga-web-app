@@ -209,7 +209,13 @@ describe("EventRsvp", () => {
       participants: 5,
       eAltLink: SIGN_UP_LINK,
     });
-    renderDetail({ listed: { ...LISTED, eStartDate: hoursFromNow(-24) } });
+    renderDetail({
+      listed: {
+        ...LISTED,
+        eStartDate: hoursFromNow(-24),
+        eAltLink: SIGN_UP_LINK,
+      },
+    });
 
     expect(screen.queryByText("Loading RSVP details…")).not.toBeInTheDocument();
     // The attendance count arrives with the details, so seeing it means the details have loaded.
@@ -236,6 +242,7 @@ describe("EventRsvp", () => {
         ...LISTED,
         eStartDate: hoursFromNow(-1),
         eEndDate: hoursFromNow(1),
+        eAltLink: SIGN_UP_LINK,
       },
     });
 
@@ -264,6 +271,7 @@ describe("EventRsvp", () => {
           listed: {
             ...LISTED,
             eStartDate: new Date(now.getTime() + offset).toISOString(),
+            eAltLink: SIGN_UP_LINK,
           },
         });
         await screen.findByText("Attending");
@@ -307,9 +315,9 @@ describe("EventRsvp", () => {
   it("links to the event's own sign-up page when it has no built-in RSVP", async () => {
     mockApi({
       rsvpEnabled: false,
-      eAltLink: { title: "Register on Handshake", url: "https://example.org" },
+      eAltLink: SIGN_UP_LINK,
     });
-    renderDetail();
+    renderDetail({ listed: { ...LISTED, eAltLink: SIGN_UP_LINK } });
 
     const link = await screen.findByRole("link", {
       name: /More info/,
@@ -323,7 +331,9 @@ describe("EventRsvp", () => {
       rsvpEnabled: false,
       eAltLink: { url: "https://lu.ma/iuga-workshop" },
     });
-    renderDetail();
+    renderDetail({
+      listed: { ...LISTED, eAltLink: { url: "https://lu.ma/iuga-workshop" } },
+    });
 
     expect(
       await screen.findByRole("link", { name: /RSVP on Luma/ }),
@@ -333,23 +343,53 @@ describe("EventRsvp", () => {
   it("keeps the Discord event link available to guests alongside sign-in", async () => {
     isAuthenticated = false;
     const url = "https://example.org/signup?from=discord";
-    mockApi({ rsvpEnabled: true, eAltLink: { title: "Event link", url } });
-    renderDetail();
+    const link = { title: "Event link", url };
+    mockApi({ rsvpEnabled: true, eAltLink: link });
+    renderDetail({ listed: { ...LISTED, eAltLink: link } });
 
-    const link = await screen.findByRole("link", { name: /More info/ });
-    expect(link).toHaveAttribute("href", url);
+    expect(
+      await screen.findByRole("link", { name: /More info/ }),
+    ).toHaveAttribute("href", url);
     expect(signIn).not.toHaveBeenCalled();
   });
 
   it("offers the RSVP and the event's own sign-up link together", async () => {
     mockApi({ rsvpQuestions: [], eAltLink: SIGN_UP_LINK });
-    renderDetail();
+    renderDetail({ listed: { ...LISTED, eAltLink: SIGN_UP_LINK } });
 
     expect(
       await screen.findByRole("button", { name: "RSVP" }),
     ).toBeInTheDocument();
     const link = screen.getByRole("link", { name: /More info/ });
     expect(link).toHaveAttribute("href", "https://example.org");
+  });
+
+  it("shows the event's link while its RSVP details are still loading", async () => {
+    global.fetch = vi.fn(() => new Promise(() => {}));
+    renderDetail({ listed: { ...LISTED, eAltLink: SIGN_UP_LINK } });
+
+    expect(screen.getByText("Loading RSVP details…")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /More info/ })).toHaveAttribute(
+      "href",
+      SIGN_UP_LINK.url,
+    );
+  });
+
+  it("keeps the event's link when its RSVP details fail to load", async () => {
+    global.fetch = vi.fn(() => Promise.reject(new Error("offline")));
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    renderDetail({ listed: { ...LISTED, eAltLink: SIGN_UP_LINK } });
+
+    expect(
+      await screen.findByText("We couldn't load RSVP details."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /More info/ })).toHaveAttribute(
+      "href",
+      SIGN_UP_LINK.url,
+    );
+    consoleError.mockRestore();
   });
 
   it("does not link to a stored link that is not a web address", async () => {

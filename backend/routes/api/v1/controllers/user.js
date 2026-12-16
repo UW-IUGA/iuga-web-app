@@ -6,20 +6,12 @@ Schemas addressed in users.js:
 */
 
 import express from "express";
-import mongoose from "mongoose";
 import { sendError } from "../helpers/sendError.js";
 import { sendSuccess } from "../helpers/sendSuccess.js";
 import { permissionsOf, requireAuth } from "../utils/auth.js";
 import { createRateLimiter } from "../utils/rateLimit.js";
 
 var router = express.Router();
-function validUserId(value) {
-  return (
-    typeof value === "string" &&
-    /^[0-9a-f]{24}$/i.test(value) &&
-    mongoose.isValidObjectId(value)
-  );
-}
 const loginRateLimiter = createRateLimiter({
   limit: 10,
   windowMs: 60_000,
@@ -205,51 +197,6 @@ router.get("/permissions", requireAuth, async function (req, res) {
     return sendSuccess(res, { permissions: [...(await permissionsOf(req))].sort() });
   } catch (error) {
     console.error(error);
-    return sendError(res, 500);
-  }
-});
-
-//Get the user's specific information from the user's perspective, from an outsider perspective, and from the admin perspective
-router.get("/:userId", requireAuth, async function (req, res) {
-  try {
-    const userId = req.params.userId;
-    if (!validUserId(userId)) {
-      return sendError(res, 400, "Invalid user ID");
-    }
-    const currId = req.session.userId;
-    const currUser = await req.models.Users.findById(currId);
-
-    if (currId == userId) {
-      //Current user is viewing their own account (account owner view)
-    } else if (currId != userId && currUser.uType === "Admin") {
-      //An admin is viewing a users account (admin view)
-    } else {
-      //An outside user is viewing another user's account (Outside user view)
-    }
-  } catch (error) {
-    console.log(error);
-    return sendError(res, 500);
-  }
-});
-
-//User wants to update their own profile information, or an admin is trying to change a user's information.
-router.post("/:userId", requireAuth, async function (req, res) {
-  try {
-    const userId = req.params.userId;
-    if (!validUserId(userId)) {
-      return sendError(res, 400, "Invalid user ID");
-    }
-    const currId = req.session.userId;
-    const currUser = await req.models.Users.findById(currId);
-    if (currId == userId) {
-      //If current user edits their own account
-    } else if (currId != userId && currUser.uType === "Admin") {
-      //if admin edits user account
-    } else {
-      return sendError(res, 403, "Access denied");
-    }
-  } catch (error) {
-    console.log(error);
     return sendError(res, 500);
   }
 });

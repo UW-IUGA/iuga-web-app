@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import eventsRouter from "../routes/api/v1/controllers/events.js";
 import feedbackRouter from "../routes/api/v1/controllers/feedback.js";
-import userRouter from "../routes/api/v1/controllers/user.js";
 import { makeTestApi, roleAssignmentsGranting } from "./testApi.js";
 const validId = "507f1f77bcf86cd799439011";
 
@@ -20,7 +19,6 @@ function unusedModel() {
 describe("request validation", () => {
   let eventsApi;
   let feedbackApi;
-  let userApi;
   before(async () => {
     eventsApi = await makeTestApi({
       router: eventsRouter,
@@ -40,19 +38,12 @@ describe("request validation", () => {
       },
       session: { isAuthenticated: true, userId: validId },
     });
-    userApi = await makeTestApi({
-      router: userRouter,
-      mountPath: "/api/v1/user",
-      models: { Users: unusedModel() },
-      session: { isAuthenticated: true, userId: validId },
-    });
   });
 
   after(async () => {
     await Promise.all([
       eventsApi.close(),
       feedbackApi.close(),
-      userApi.close(),
     ]);
   });
   it("rejects malformed event and participant identifiers", async () => {
@@ -101,21 +92,5 @@ describe("request validation", () => {
       status: "error",
       message: "Invalid feedback ID",
     });
-  });
-
-  it("rejects malformed user identifiers before database access", async () => {
-    for (const method of ["GET", "POST"]) {
-      const response = await userApi.request(
-        method,
-        "/api/v1/user/not-an-object-id",
-        method === "POST" ? {} : undefined,
-      );
-
-      assert.equal(response.status, 400);
-      assert.deepEqual(response.body, {
-        status: "error",
-        message: "Invalid user ID",
-      });
-    }
   });
 });

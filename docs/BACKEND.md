@@ -137,8 +137,6 @@ record.
 | `POST` | `/login` | No* | Exchange MS access token for a server session. Validates token via Microsoft Graph API. Creates user in MongoDB if new. |
 | `POST` | `/logout` | Yes | Destroy server session. |
 | `GET` | `/` | Yes | Return current session user info (firstName, lastName, displayName, email). |
-| `GET` | `/:userId` | Yes | Validate a user ID before entering the current owner/admin view stub. |
-| `POST` | `/:userId` | Yes | Validate a user ID before entering the current self/admin update stub. |
 
 \* `/login` does not require a session but does require a Bearer token from Microsoft.
 

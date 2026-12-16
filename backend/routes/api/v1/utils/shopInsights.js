@@ -214,6 +214,8 @@ export async function createPost(models, { postedAt, kind, title, url, createdBy
       const post = await models.PromotionalPost.create({
         postedAt,
         kind,
+        publishedAt: postedAt,
+        format: kind,
         title,
         url,
         refCode: newRefCode(title),

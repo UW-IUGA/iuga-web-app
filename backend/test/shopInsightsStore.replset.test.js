@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { after, before, describe, it } from "node:test";
+import { after, before, beforeEach, describe, it } from "node:test";
 import mongoose from "mongoose";
 import { shopPostsSchema, shopPurchasesSchema } from "../schemas/schemas.js";
 import {
@@ -32,9 +32,35 @@ run("shop insights posts on MongoDB", () => {
     await models.PromotionalPost.init();
   });
 
+  beforeEach(async () => {
+    await models.PromotionalPost.deleteMany({});
+    await models.ShopPurchases.deleteMany({});
+  });
+
   after(async () => {
     await connection.dropDatabase();
     await connection.close();
+  });
+
+  it("saves a new post under both the old and the new field names", async () => {
+    const postedAt = new Date("2030-03-07T18:00:00Z");
+    const post = await createPost(models, {
+      postedAt,
+      kind: "post",
+      title: "Both names",
+      url: null,
+      createdBy: officerId,
+    });
+    const stored = await models.PromotionalPost.findById(post._id).lean();
+    assert.deepEqual(
+      {
+        kind: stored.kind,
+        format: stored.format,
+        postedAt: stored.postedAt,
+        publishedAt: stored.publishedAt,
+      },
+      { kind: "post", format: "post", postedAt, publishedAt: postedAt },
+    );
   });
 
   it("logs posts, counts paid orders placed through a link, then removes one post", async () => {

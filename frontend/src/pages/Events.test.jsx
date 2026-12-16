@@ -7,6 +7,7 @@ Expected Response Information: The calendar a visitor sees, and its loading and 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { SAMPLE_EVENTS } from "../assets/mock-data/eventData";
 import { formatMonthYear } from "../utils/calendar/calendar";
 import EventsPage from "./Events";
 
@@ -59,6 +60,9 @@ const SOCIAL_2020 = {
 };
 
 const EVENTS = [STUDY_JAM, RESUME_CLINIC, GAME_NIGHT_2024, SOCIAL_2020];
+
+// The calendar's own day key for an instant: YYYY-MM-DD in Pacific time.
+const pacificDay = (date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(date);
 
 const jsonResponse = (body, { ok = true, status = 200, statusText = "OK" } = {}) => ({
     ok,
@@ -210,17 +214,16 @@ describe("Events page: the event list", () => {
 
     it("shows the sample events without a request outside production", async () => {
         production = false;
-        await visit("/events?view=day");
+        // The samples are built around the real clock, so open the day that holds one of them.
+        const sample = SAMPLE_EVENTS.find((event) => event.eName === "Capstone Sponsor Meet & Greet");
+        await visit(`/events?view=day&date=${pacificDay(new Date(sample.eStartDate))}`);
 
         expect(fetchSpy).not.toHaveBeenCalled();
-        expect(screen.getAllByRole("button", { name: /Course Registration Q&A/ }).length).toBeGreaterThan(0);
+        expect(screen.getAllByRole("button", { name: /Capstone Sponsor Meet & Greet/ }).length).toBeGreaterThan(0);
     });
 });
 
 describe("Events page: event details and previous events", () => {
-    // The calendar's own day key for an instant: YYYY-MM-DD in Pacific time.
-    const pacificDay = (date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(date);
-
     it("offers RSVP in an upcoming event's details, with no query flag", async () => {
         isAuthenticated = true;
         // Two days out, so the event is still upcoming whenever the suite runs.

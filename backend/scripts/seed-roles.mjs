@@ -5,7 +5,7 @@ Usage:   DB_URI=<local uri> node backend/scripts/seed-roles.mjs [--if-empty]
          --if-empty skips the run when seeded roles already exist, preserving edits made to them,
          unless their assigned students were removed (e.g. by a manual shop seed reset).
          Without it, the script always resets the seeded roles and their assignments.
-         npm start runs it with --if-empty when SEED_ROLES=1 is set in backend/env/.env.dev.
+         npm start runs it with --if-empty on every local start.
 Marks:   Seed roles have a roleKey starting with "seed-". Seed users have uNetId "seed-*" and an
          @example.com email, the same students the shop seed writes.
 Safety:  Refuses any DB_URI whose host is not loopback.

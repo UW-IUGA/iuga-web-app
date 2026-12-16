@@ -5,7 +5,7 @@ Usage:   DB_URI=<local uri> node backend/scripts/seed-shop-insights.mjs [--if-em
          --if-empty skips the run when seeded insights orders already exist, preserving edits.
          Without it, the script always resets the seeded insights rows. Dates are relative to the run,
          so run it again (without --if-empty) to move the data up to today.
-         npm start runs it with --if-empty when SEED_INSIGHTS=1 is set in backend/env/.env.dev.
+         npm start runs it with --if-empty on every local start.
 Marks:   Seed users have uNetId "seed-*" and an @example.com email. Seeded orders have catalogId
          "seed-insights" and catalogVersion "seed"; seeded posts have a refCode starting with "seed-".
 Stock:   Writes no stock counters: the "seed-insights" drop is never a checkout drop.

@@ -12,11 +12,8 @@ Expected Response Information:
 */
 
 import { useCallback, useEffect, useState } from "react";
-import { mockCalendarData } from "../assets/mock-data/MockCalendarData";
-import { mockUpcomingEvents } from "../assets/mock-data/MockUpcomingEvents";
+import { SAMPLE_EVENTS } from "../assets/mock-data/eventData";
 import { isProduction } from "../runtime";
-
-const SAMPLE_EVENTS = [...mockCalendarData, ...mockUpcomingEvents];
 
 export default function useEventList({ refreshKey } = {}) {
     const [records, setRecords] = useState([]);

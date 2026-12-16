@@ -1,18 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { mockCalendarData, mockEvent } from "../../assets/mock-data/MockCalendarData";
-import { mockUpcomingEvents } from "../../assets/mock-data/MockUpcomingEvents";
+import { SAMPLE_EVENTS } from "../../assets/mock-data/eventData";
 import { useAuthContext } from "../../context/AuthContext";
 import { isProduction } from "../../runtime";
-
-const SAMPLE_EVENTS = [...mockCalendarData, ...mockUpcomingEvents];
 
 // The fields the list leaves out: RSVP settings, sign-up link and attendance.
 const loadEventDetails = async (eId) => {
     if (!isProduction) {
-        return {
-            ...mockEvent,
-            ...SAMPLE_EVENTS.find((sample) => sample.eId === eId),
-        };
+        return SAMPLE_EVENTS.find((sample) => sample.eId === eId);
     }
 
     const res = await fetch(`/api/v1/events/id/${eId}`, { method: "GET" });

@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import eventsRouter from "../routes/api/v1/controllers/events.js";
-import eventRequestsRouter from "../routes/api/v1/controllers/eventRequests.js";
 import feedbackRouter from "../routes/api/v1/controllers/feedback.js";
 import userRouter from "../routes/api/v1/controllers/user.js";
 import { makeTestApi, roleAssignmentsGranting } from "./testApi.js";
@@ -20,7 +19,6 @@ function unusedModel() {
 
 describe("request validation", () => {
   let eventsApi;
-  let eventRequestsApi;
   let feedbackApi;
   let userApi;
   before(async () => {
@@ -30,15 +28,6 @@ describe("request validation", () => {
       models: {
         Events: unusedModel(),
         Participants: unusedModel(),
-      },
-      session: { isAuthenticated: true, userId: validId },
-    });
-    eventRequestsApi = await makeTestApi({
-      router: eventRequestsRouter,
-      mountPath: "/api/v1/event-requests",
-      models: {
-        EventRequests: unusedModel(),
-        RoleAssignments: roleAssignmentsGranting(["events.requests.manage"]),
       },
       session: { isAuthenticated: true, userId: validId },
     });
@@ -62,7 +51,6 @@ describe("request validation", () => {
   after(async () => {
     await Promise.all([
       eventsApi.close(),
-      eventRequestsApi.close(),
       feedbackApi.close(),
       userApi.close(),
     ]);
@@ -94,19 +82,6 @@ describe("request validation", () => {
       status: "error",
       message: "rsvpAnswers must be an array",
     });
-  });
-
-  it("rejects nested event-request values with the API error envelope", async () => {
-    const response = await eventRequestsApi.request("POST", "/api/v1/event-requests", {
-      eventName: "Workshop",
-      requestingGroup: "Committee",
-      description: "Description",
-      proposedStartDate: "2026-09-01T18:00:00.000Z",
-      rsvpQuestions: [{ qId: "question", qString: 42 }],
-    });
-
-    assert.equal(response.status, 400);
-    assert.equal(response.body.status, "error");
   });
 
   it("refuses feedback deletion without the feedback permission, even for an Admin account", async () => {

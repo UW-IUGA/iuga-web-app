@@ -253,8 +253,7 @@ The backend also serves `index.html` for each of these paths to enable deep link
 
 `/events` is IUGA's public calendar. It has year, month, week, and day views,
 kept in the URL, and loads event records from the backend. Event details load
-when opened and include RSVP when the event supports it. Officers with
-`events.requests.manage` also see the request workspace below the calendar.
+when opened and include RSVP when the event supports it.
 The homepage shows up to three upcoming events, or the most recent past events
 when none are scheduled, and links to the calendar. See [EVENTS.md](./EVENTS.md)
 for the visitor flow, data sources, and code map.

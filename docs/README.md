@@ -13,7 +13,7 @@ This directory contains the full documentation set for the **Informatics Undergr
 | [Development](DEVELOPMENT.md) | Developers | Setup, scripts, environment configuration, code conventions, common tasks, testing |
 | [Scripts](SCRIPTS.md) | Developers | Writing project scripts: where they go, safety rules for data scripts, testing |
 | [Frontend](FRONTEND.md) | Frontend devs | Tech stack, directory layout, routing, data flow, authentication, styling, dependencies |
-| [Events](EVENTS.md) | Frontend devs | Homepage event teaser, calendar and RSVP flow, officer event requests, previous-event recaps, and code map |
+| [Events](EVENTS.md) | Frontend devs | Homepage event teaser, calendar and RSVP flow, previous-event recaps, and code map |
 | [Backend](BACKEND.md) | Backend devs | Entry points, directory layout, SPA routes, API routes, authentication, database, middleware stack, dependencies |
 | [Discord Board Guide](DISCORD-EVENTS.md) | How the board runs `/rso-verify` and `/event`: flows, roles, private channels, and checks |
 | [Discord Bot Setup](DISCORD.md) | `/rso-verify` and `/event` internals, env vars, Jenkins, logs, and the Interactions URL |

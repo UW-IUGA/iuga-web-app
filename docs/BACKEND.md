@@ -44,7 +44,6 @@ backend/
 │       │   ├── events.js         ← Event browsing and RSVP
 │       │   ├── feedback.js       ← Feedback form CRUD
 │       │   ├── roles.js           ← Role catalog and role assignments
-│       │   ├── eventRequests.js   ← Event request workflow and operations
 │       │   ├── recruitment.js     ← Public committee recruitment campaign status
 │       │   └── shop.js            ← Merch catalog browsing and checkout
 │       └── utils/
@@ -96,9 +95,9 @@ Express also serves:
 
 #### Publishing an event
 
-Events normally become public when leadership approves an event request (see
-Event administration). That path cannot set a poster, categories, or an
-outside RSVP link, so events that need them are listed in
+Events normally become public when a moderator approves a Discord submission
+(see [DISCORD.md](DISCORD.md#event-approval)). That path cannot set a poster,
+so events that need one are listed in
 `backend/publishedEvents.js`. At startup the server inserts each listed event
 whose `_id` is not in the database yet, using `$setOnInsert`, the same way the
 Creative recruitment record is seeded. It never updates an existing record, so
@@ -276,15 +275,15 @@ on the user's next request without signing in again.
 | `requirePermission(name)` | No session, or no active role granting `name`; role lookup failure | `401` / `403` not authorized / `500` |
 
 Attach them in the route chain, e.g. `router.post("/", requireAuth, handler)` or
-`router.post("/:id/approve", requirePermission("events.leadership.approve"), handler)`.
+`router.delete("/", requirePermission("feedback.manage"), handler)`.
 
 | Permission | Allows |
 |---|---|
 | `users.roles.manage` | Creating roles and assigning them through `/api/v1/roles` |
-| `events.requests.manage` | The event request workspace: submitting, listing, editing, booking, reviews, completion |
-| `events.leadership.approve` | Approving, denying, or requesting changes to event requests |
-| `events.finance.manage` | Event budgets and the finance checkpoint |
-| `events.purchases.complete` | The event purchases checkpoint |
+| `events.requests.manage` | Retired: no route checks it. Kept so existing roles stay valid. |
+| `events.leadership.approve` | Retired: no route checks it. Kept so existing roles stay valid. |
+| `events.finance.manage` | Retired: no route checks it. Kept so existing roles stay valid. |
+| `events.purchases.complete` | Retired: no route checks it. Kept so existing roles stay valid. |
 | `events.participants.manage` | Viewing or withdrawing another student's RSVP |
 | `feedback.manage` | Deleting feedback |
 | `shop.purchases.review` | The shop Orders dashboard and its order changes |

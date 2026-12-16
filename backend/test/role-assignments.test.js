@@ -16,7 +16,7 @@ function makeModels({
   updatedAssignment = null,
   permissions = ["users.roles.manage"],
 } = {}) {
-  calls = { find: [], sort: null };
+  calls = { find: [], sort: null, select: null };
   return {
     Users: {
       find(filter) {
@@ -24,7 +24,7 @@ function makeModels({
         let skip = 0;
         let limit = Infinity;
         const query = {
-          select: () => query,
+          select: (fields) => ((calls.select = fields), query),
           sort: (order) => ((calls.sort = order), query),
           skip: (value) => ((skip = value), query),
           limit: (value) => ((limit = value), query),
@@ -123,6 +123,17 @@ describe("role assignment API", () => {
     const second = await api.request("GET", "/api/v1/roles/users?page=2");
     assert.deepEqual(second.body.users, [{ _id: "user25" }]);
     assert.equal(second.body.page, 2);
+  });
+
+  it("reads each person's name and email, not their account type", async () => {
+    await api.request("GET", "/api/v1/roles/users");
+    assert.deepEqual(calls.select.split(" ").sort(), [
+      "_id",
+      "uDisplayName",
+      "uEmail",
+      "uFirstName",
+      "uLastName",
+    ]);
   });
 
   it("matches a search against names and email, and treats a bad page as the first", async () => {

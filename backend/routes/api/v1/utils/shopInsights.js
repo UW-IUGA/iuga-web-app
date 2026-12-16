@@ -164,7 +164,7 @@ export async function getInsights(models, { days, nowMs }) {
     .select("confirmedAt status lines.name lines.size lines.quantity referral heardFrom")
     .limit(MAX_PURCHASES)
     .lean();
-  const posts = await models.ShopPosts.find({
+  const posts = await models.PromotionalPost.find({
     postedAt: { $gte: new Date(nowMs - (days + 1) * DAY_MS) },
   })
     .sort({ postedAt: 1, _id: 1 })
@@ -202,7 +202,7 @@ function newRefCode(title) {
 export async function createPost(models, { postedAt, kind, title, url, createdBy }) {
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
-      const post = await models.ShopPosts.create({
+      const post = await models.PromotionalPost.create({
         postedAt,
         kind,
         title,
@@ -220,6 +220,6 @@ export async function createPost(models, { postedAt, kind, title, url, createdBy
 
 // Removes a logged post. Orders that came through its link keep their code.
 export async function deletePost(models, { postId }) {
-  const result = await models.ShopPosts.deleteOne({ _id: postId });
+  const result = await models.PromotionalPost.deleteOne({ _id: postId });
   if (result.deletedCount === 0) throw new ShopInsightsError(404, "Post not found.");
 }

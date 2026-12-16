@@ -114,6 +114,29 @@ describe("event Mongoose boundaries", () => {
     }
   });
 
+  it("lists a link that has a url but no title", async () => {
+    const event = makeEvent({ eAltLink: { url: "https://lu.ma/iuga" } });
+    const result = await api.request("GET", "/api/v1/events", undefined, {
+      session: { isAuthenticated: false },
+      models: { Events: { find: () => [event] } },
+    });
+
+    assert.equal(result.status, 200);
+    assert.deepEqual(result.body[0].eAltLink, { url: "https://lu.ma/iuga" });
+  });
+
+  it("lists only a link's title and url, not other stored keys", async () => {
+    const event = makeEvent({
+      eAltLink: { title: "Event link", url: "https://lu.ma/iuga", reviewerNote: "internal" },
+    });
+    const result = await api.request("GET", "/api/v1/events", undefined, {
+      session: { isAuthenticated: false },
+      models: { Events: { find: () => [event] } },
+    });
+
+    assert.deepEqual(result.body[0].eAltLink, { title: "Event link", url: "https://lu.ma/iuga" });
+  });
+
   it("returns the thumbnail to signed-out visitors without an RSVP state", async () => {
     const event = makeEvent({ eThumbnailPath: "https://example.test/baseline.jpg" });
     const result = await api.request("GET", "/api/v1/events", undefined, {

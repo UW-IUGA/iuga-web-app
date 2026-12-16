@@ -1,6 +1,6 @@
 # Events in IUGA
 
-IUGA shows events in two places. The homepage highlights up to three upcoming events. The `/events` page is the full calendar, where visitors can browse dates, read event details, and RSVP. Officers with the right permissions also see the event request workspace below the calendar.
+IUGA shows events in two places. The homepage highlights up to three upcoming events. The `/events` page is the full calendar, where visitors can browse dates, read event details, and RSVP.
 
 This guide follows the event from its source, through the API and page, to the controls a visitor uses. The current route is `frontend/src/pages/Events.jsx`.
 
@@ -82,7 +82,7 @@ Each photo has a full-size WebP and a smaller thumbnail in `assets/gallery/past-
 | `frontend/src/assets/data/PastEventsData.js` | Local previous-event copy and photo references. |
 | `frontend/src/stylesheets/components/eventsCalendar/` | Styles for the calendar components, scoped to `.eventsCalendar`. |
 | `backend/routes/api/v1/controllers/events.js` | Public event list and details, RSVP handling, and participant endpoints. |
-| `backend/routes/api/v1/controllers/eventRequests.js` | Officer request workflow and publication on approval. |
+| `backend/eventPublication.js` | Saves an approved Discord submission's event and its approval in one transaction. |
 | `backend/publishedEvents.js` | Directly maintained event records seeded at server startup. |
 
 ## Tests
@@ -91,4 +91,4 @@ Each photo has a full-size WebP and a smaller thumbnail in `assets/gallery/past-
 - `frontend/src/components/eventsCalendar/` has focused tests for the views, date picker, event details, and RSVP behavior.
 - `frontend/src/pages/Events.a11y.test.jsx` checks the calendar and its overlays with axe.
 - `frontend/src/components/eventsCalendar/calendarStyles.test.js` and `contrast.test.js` check the compiled calendar styles and colour contrast.
-- `backend/test/events.test.js` covers public event data and RSVP routes; `backend/test/event-requests.test.js` covers the request workflow and publishing
+- `backend/test/events.test.js` covers public event data and RSVP routes; `backend/test/discord-event-publication.replset.test.js` covers publishing an approved Discord submission against a MongoDB replica set

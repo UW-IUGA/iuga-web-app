@@ -232,7 +232,7 @@ Defined in `src/App.jsx`:
 | Path | Page Component | Data Source |
 |---|---|---|
 | `/` | `HomePage` | Mock data or `GET /api/v1/events/`, loaded by the `HomeEvents` section |
-| `/events` | `EventsPage` | Mock data or `GET /api/v1/events`; an event's details use `GET /api/v1/events/id/{eId}`, its RSVP posts to `POST /api/v1/events/rsvp`, and officers also call `/api/v1/event-requests`. See [EVENTS.md](./EVENTS.md) |
+| `/events` | `EventsPage` | Mock data or `GET /api/v1/events`; an event's details use `GET /api/v1/events/id/{eId}`, and its RSVP posts to `POST /api/v1/events/rsvp`. See [EVENTS.md](./EVENTS.md) |
 | `/resources` | `ResourcesPage` | Static data from `assets/data/ResourcesData.js` |
 | `/student-voice` | `StudentVoicePage` | Archived from navigation and homepage; direct URL still requires UW sign-in. Existing forms come from `assets/data/StudentVoiceData.js`. See [STUDENT_VOICE.md](./STUDENT_VOICE.md). |
 | `/shop` | `ShopPage` | Static past-drop products from `assets/data/ShopData.js`; checkout return notices from `ShopCartContext`. No purchase controls between sales. |

@@ -1,37 +1,30 @@
 // Names the outside link an event sends people to, so its button says where it goes.
-// The kinds mirror ALT_LINK_KINDS in backend/routes/api/v1/controllers/eventRequests.js.
 const isHost = (hostname, host) => hostname === host || hostname.endsWith(`.${host}`);
 
 const PLATFORMS = [
   {
-    kind: "luma",
     action: "RSVP on Luma",
     matches: (url) => isHost(url.hostname, "luma.com") || isHost(url.hostname, "lu.ma"),
   },
   {
-    kind: "eventbrite",
     action: "Register on Eventbrite",
     matches: (url) => isHost(url.hostname, "eventbrite.com"),
   },
   {
-    kind: "partiful",
     action: "RSVP on Partiful",
     matches: (url) => isHost(url.hostname, "partiful.com"),
   },
   {
-    kind: "meetup",
     action: "RSVP on Meetup",
     matches: (url) => isHost(url.hostname, "meetup.com"),
   },
   {
-    kind: "google_form",
     action: "Fill out the form",
     matches: (url) =>
       isHost(url.hostname, "forms.gle") ||
       (isHost(url.hostname, "docs.google.com") && url.pathname.startsWith("/forms")),
   },
   {
-    kind: "microsoft_form",
     action: "Fill out the form",
     matches: (url) =>
       isHost(url.hostname, "forms.office.com") || isHost(url.hostname, "forms.cloud.microsoft"),
@@ -48,11 +41,9 @@ const parseUrl = (value) => {
   }
 };
 
-// The platform the organizer picked wins; otherwise the link's own host decides; otherwise a neutral label.
+// The link's own host decides the label; an unknown host gets a neutral one.
 export function altLinkAction(altLink) {
   if (!altLink?.url) return DEFAULT_LINK_ACTION;
-  const picked = PLATFORMS.find((platform) => platform.kind === altLink.kind);
-  if (picked) return picked.action;
   const url = parseUrl(altLink.url);
   const detected = url && PLATFORMS.find((platform) => platform.matches(url));
   return detected ? detected.action : DEFAULT_LINK_ACTION;

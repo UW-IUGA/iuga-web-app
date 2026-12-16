@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { dayKeys, minuteOfDay, summarizeInsights } from "../routes/api/v1/utils/shopInsights.js";
+import { dayKeys, minuteOfDay, readStoredPost, summarizeInsights } from "../routes/api/v1/utils/shopInsights.js";
 
 // Noon Pacific on March 10, 2030.
 const NOW_MS = Date.parse("2030-03-10T19:00:00Z");
@@ -108,5 +108,42 @@ describe("shop insights summary", () => {
     assert.equal(minuteOfDay(Date.parse("2030-03-08T19:00:00Z")), 11 * 60);
     assert.equal(minuteOfDay(Date.parse("2030-07-08T19:00:00Z")), 12 * 60);
     assert.equal(minuteOfDay(Date.parse("2030-07-08T06:59:00Z")), 23 * 60 + 59);
+  });
+
+  describe("reading a post stored with old names, new names or both", () => {
+    const at = new Date("2030-03-08T19:00:00Z");
+    const later = new Date("2030-03-09T19:00:00Z");
+    const fields = { _id: "p1", title: "Hoodie drop", url: null, refCode: "reel-a1b2" };
+
+    it("reads a post that has only the old names", () => {
+      assert.deepEqual(readStoredPost({ ...fields, kind: "reel", postedAt: at }), { ...fields, format: "reel", publishedAt: at });
+    });
+
+    it("reads a post that has only the new names", () => {
+      assert.deepEqual(readStoredPost({ ...fields, format: "story", publishedAt: at }), { ...fields, format: "story", publishedAt: at });
+    });
+
+    it("reads a post that has both, when they agree", () => {
+      const post = { ...fields, kind: "reel", postedAt: at, format: "reel", publishedAt: at };
+      assert.deepEqual(readStoredPost(post), { ...fields, format: "reel", publishedAt: at });
+    });
+
+    it("keeps the old values when the two disagree, since older code still writes only those", () => {
+      const post = { ...fields, kind: "reel", postedAt: at, format: "post", publishedAt: later };
+      assert.deepEqual(readStoredPost(post), { ...fields, format: "reel", publishedAt: at });
+    });
+
+    it("lists a post saved with only the new names under the keys the page reads", () => {
+      const summary = summarizeInsights({
+        nowMs: NOW_MS,
+        days: 14,
+        posts: [{ ...fields, format: "story", publishedAt: at }],
+        purchases: [],
+      });
+      assert.deepEqual(
+        summary.posts.map(({ id, postedAt, kind }) => ({ id, postedAt, kind })),
+        [{ id: "p1", postedAt: at.toISOString(), kind: "story" }],
+      );
+    });
   });
 });

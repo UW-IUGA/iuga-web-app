@@ -65,6 +65,14 @@ export function dayKeys(nowMs, days) {
   return keys;
 }
 
+/*
+ * @behavior Reads a post saved with the old field names (kind, postedAt), the new ones (format, publishedAt) or
+ *           both. When both are set the old values win, because older code still writes only those.
+ */
+export function readStoredPost({ kind, postedAt, format, publishedAt, ...post }) {
+  return { ...post, format: kind ?? format, publishedAt: postedAt ?? publishedAt };
+}
+
 function units(purchase) {
   return (purchase.lines ?? []).reduce((sum, line) => sum + (line.quantity ?? 0), 0);
 }
@@ -119,15 +127,16 @@ export function summarizeInsights({ purchases, posts, linkOrders = {}, nowMs, da
     }).length;
 
   const postSummaries = posts
-    .filter((post) => inRange.has(dayKey(new Date(post.postedAt).getTime())))
+    .map(readStoredPost)
+    .filter((post) => inRange.has(dayKey(new Date(post.publishedAt).getTime())))
     .map((post) => {
-      const postedMs = new Date(post.postedAt).getTime();
+      const postedMs = new Date(post.publishedAt).getTime();
       return {
         id: String(post._id),
         postedAt: new Date(postedMs).toISOString(),
         day: dayKey(postedMs),
         minute: minuteOfDay(postedMs),
-        kind: post.kind,
+        kind: post.format,
         title: post.title,
         url: post.url ?? null,
         refCode: post.refCode,

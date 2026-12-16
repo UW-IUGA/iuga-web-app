@@ -171,29 +171,9 @@ These endpoints require the `users.roles.manage` permission. They manage role de
 
 Assignment creation validates the target user, role, optional committee, optional reporting user, expiration date, duplicate active assignments, inactive roles, and self-reporting. Assignment creation records `assignedBy` from the authenticated session. Deactivation records `deactivatedBy` and `deactivatedAt` while preserving the assignment record.
 
-### Event administration (`/api/v1/event-requests`)
+### Event requests (retired)
 
-Officer-only event operations use separate EventRequests records before publishing an Events record. The requesting group is the committee, student organization, or IUGA group asking to run the event; it is not the authenticated requester. All actor fields come from the authenticated session. Leadership actions require `events.leadership.approve`; budget changes require `events.finance.manage`; purchase checkpoint changes require `events.purchases.complete`.
-
-| Method | Path | Description |
-|---|---|---|
-| `POST` | `/` | Submit an event request. Requester and organizer come from the session. |
-| `PATCH` | `/:id` | Resubmit a request after leadership requests changes; only its requester may edit it. |
-| `GET` | `/templates/slides` | Return configured OneDrive slide templates from `EVENT_SLIDE_TEMPLATES`. |
-| `GET` | `/mine` | List requests submitted by the current officer. |
-| `GET` | `/` | List officer requests, optionally filtered by `status` or `requesterId`. |
-| `GET` | `/:id` | Read one request and its checkpoints. |
-| `POST` | `/:id/request-changes` | Leadership returns a request with a required reason. |
-| `POST` | `/:id/deny` | Leadership denies a request with a required reason. |
-| `POST` | `/:id/approve` | Leadership approves and publishes an Events record; this completes the `proposal` checkpoint. |
-| `PATCH` | `/:id/checklist/:step` | Update an independent checkpoint. The sequence is `proposal`, `meeting`, `finance`, `room`, `marketing`, `purchases`, `completion`, `review`. |
-| `PATCH` | `/:id/budget` | Finance records allocated and actual cents. |
-| `PATCH` | `/:id/booking` | Record room booking details and actor audit fields. |
-| `PATCH` | `/:id/review-tracking` | Store the external OneDrive/Microsoft Forms review link and manually record receipt. |
-| `POST` | `/:id/reviews` | Submit an organizer or distinct-member post-event review. |
-| `GET` | `/:id/reviews` | List post-event reviews. |
-| `POST` | `/:id/complete` | Close an approved request after all checkpoints and both reviews are complete. |
-Money is displayed as dollars and cents in the UI, then converted to an integer number of cents before the API call. For example, `$125.50` becomes `{ "allocatedCents": 12550 }`; the backend never stores floating-point currency.
+The website no longer serves `/api/v1/event-requests`; every path under it answers 404. Events are approved in Discord instead (see [DISCORD.md](DISCORD.md#event-approval)). The `EventRequests` and `EventReviews` records stay in the database for history, and nothing writes them.
 
 ### Recruitment (`/api/v1/recruitment`)
 
@@ -395,9 +375,9 @@ Based on controller usage, the schemas include these fields:
 
 **CommitteeRecruitment** (defined in `backend/committeeRecruitment.js`): `committee` (unique), `formUrl`, `closesAt`
 
-**EventRequests**: session-derived requester/organizer, requesting group, event details, lifecycle status, ordered checkpoints, finance and booking data, selected slide template, external review link/receipt, published event link, and actor/timestamp audit fields.
+**EventRequests** (history only, no route writes them): session-derived requester/organizer, requesting group, event details, lifecycle status, ordered checkpoints, finance and booking data, selected slide template, external review link/receipt, published event link, and actor/timestamp audit fields.
 
-**EventReviews**: request id, session-derived reviewer, enforced `organizer` or `member` role, review responses, attendee count, and integer-cent total spend.
+**EventReviews** (history only, no route writes them): request id, session-derived reviewer, enforced `organizer` or `member` role, review responses, attendee count, and integer-cent total spend.
 
 **ShopPurchases**: `holdId`, `userId`, `catalogId`, `catalogVersion`, `venmoUsername`, `lines`, `totalCents`, `status` (`pending`, `paid`, `not_paid`, or `refunded`), `confirmedAt`, and the review fields: `reviewRevision` (starts at 0 and rises with every officer change; writes send it back as `expectedRevision`), `amountReceivedCents` (`null` until an amount is recorded), `followUpStatus` (`contacted`, `will_pay`, `says_paid`, or `null`), `awaitingStudentReply` (true while a follow-up is open), `followUpUpdatedBy`, `followUpUpdatedAt`, and `reviewHistory` (officer entries of kind `payment`, `follow_up`, `amount_received`, or `note`, each with actor, time, `from` and `to`, and an optional `title` and `note`). Purchases saved before review existed have none of these fields and read as revision 0 with no history. `referral` and `heardFrom` (see `POST /holds/:holdId/confirm`) are `null` when the buyer gave none.
 

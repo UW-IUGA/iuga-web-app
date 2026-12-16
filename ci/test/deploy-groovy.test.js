@@ -33,10 +33,10 @@ function extractShell() {
         '${cfg.container}': 'iuga-test',
         '${cfg.tempPort}': '16667',
         '${cfg.realPort}': '16666',
-        '${cfg.deployEnv}': 'development',
+        '${cfg.deployEnv}': 'staging',
         '${cfg.uploadsDir}': '/tmp/iuga-test-uploads',
         '${netFlag}': '',
-        '${secretEnv}': 'SESSION_SECRET_DEV',
+        '${secretEnv}': 'SESSION_SECRET_STAGING',
         "${cfg.shopManualCheckout ? 'true' : 'false'}": 'true',
         '${newImage}': 'iuga/test-app:123',
         '${lastGoodImage}': 'iuga/test-app:last-good',
@@ -71,7 +71,7 @@ function runDeploy(stubScript) {
         STUB_LOG: logFile,
         COUNTER_FILE: path.join(dir, 'count'),
         DB_URI: 'mongodb://test-db',
-        SESSION_SECRET_DEV: 'test-secret',
+        SESSION_SECRET_STAGING: 'test-secret',
     }
     let status = 0
     try {
@@ -98,8 +98,8 @@ test('healthy candidate is promoted to the live port; last-good untouched', () =
     assert.ok(candidateRun[0].includes('--name iuga-test-candidate') && candidateRun[0].includes('127.0.0.1:16667:7777'))
     assert.ok(candidateRun[1].includes('--name iuga-test') && candidateRun[1].includes('127.0.0.1:16666:7777'))
     // The app receives the deployment-specific secret under its suffixed name
-    // (bash expands the "$SESSION_SECRET_DEV" reference before docker runs).
-    assert.ok(candidateRun.every((c) => c.includes('-e SESSION_SECRET_DEV=test-secret')))
+    // (bash expands the "$SESSION_SECRET_STAGING" reference before docker runs).
+    assert.ok(candidateRun.every((c) => c.includes('-e SESSION_SECRET_STAGING=test-secret')))
     // The per-environment shop checkout setting reaches the app.
     assert.ok(candidateRun.every((c) => c.includes('-e SHOP_MANUAL_CHECKOUT_EXPOSED=true')))
     assert.ok(candidateRun.every((c) => c.includes('-e SHOP_FINALS_OPENS_AT -e SHOP_FINALS_CLOSES_AT')))

@@ -59,6 +59,9 @@ const toEventSummary = (event, hasRSVPd) => ({
   eDescription: event.eDescription,
   eLabels: event.eLabels,
   eThumbnailPath: event.eThumbnailPath,
+  ...(event.eAltLink?.url && {
+    eAltLink: { title: event.eAltLink.title, url: event.eAltLink.url },
+  }),
   hasRSVPd,
 });
 
@@ -76,6 +79,7 @@ Expected Response Information:
             eDescription: String event description,
             eLabels: Array of String event category label(s),
             eThumbnailPath: String event thumbnail URL, when the event has one,
+            eAltLink: { title, url } the event's outside link, when it has one,
             hasRSVPd: Boolean whether the signed-in user has RSVPd (false when signed out)
         }]
 */

@@ -5,7 +5,6 @@ import fairFriends from "../assets/gallery/past-events/fair-friends-small.webp";
 import accenturePanel from "../assets/gallery/past-events/accenture-panel-small.webp";
 import HomeEvents from "../components/HomeEvents";
 import HomeExplore from "../components/HomeExplore";
-import HomeShopPromo from "../components/HomeShopPromo";
 import { DISCORD_INVITE_URL } from "../utils/discordInvite";
 
 // One academic, one social, and one career event, so the first screen shows the
@@ -80,7 +79,6 @@ function HomePage() {
         </ul>
       </header>
 
-      <HomeShopPromo />
       <HomeEvents />
       <HomeExplore />
     </main>

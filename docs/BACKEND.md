@@ -350,6 +350,8 @@ Mongoose models are registered at startup:
 | `ShopPurchases` | `shopPurchasesSchema` | `shoppurchases` |
 | `ShopPosts` | `shopPostsSchema` | `shopposts` |
 
+`models.PromotionalPost` is the app's name for the `ShopPosts` model. Both names give the same model, so posts stay in `shopposts`.
+
 The shared schemas live in `backend/schemas/`. The `CommitteeRecruitment` schema lives in `backend/committeeRecruitment.js`.
 
 ### Schema details

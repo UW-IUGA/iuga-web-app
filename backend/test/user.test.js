@@ -404,8 +404,10 @@ describe("/user/:userId", () => {
     try {
       for (const method of ["GET", "POST"]) {
         const body = method === "POST" ? {} : undefined;
-        const result = await api.request(method, "/user/507f1f77bcf86cd799439012", body);
-        assert.equal(result.status, 404, method);
+        for (const userId of ["507f1f77bcf86cd799439011", "507f1f77bcf86cd799439012"]) {
+          const result = await api.request(method, `/user/${userId}`, body);
+          assert.equal(result.status, 404, `${method} ${userId}`);
+        }
       }
     } finally {
       await api.close();

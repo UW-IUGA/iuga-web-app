@@ -331,7 +331,11 @@ describe("Events page: officers", () => {
         ]);
         await visit("/events?view=month&date=2026-10-20");
 
-        expect(await screen.findByRole("heading", { level: 1, name: "Events" })).toBeInTheDocument();
+        expect(await screen.findByRole("button", { name: /Study Jam/ })).toBeInTheDocument();
+        // Give anything the loaded page schedules next, such as a lazily loaded panel, time to run.
+        await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+        expect(screen.getByRole("heading", { level: 1, name: "Events" })).toBeInTheDocument();
         expect(screen.queryByRole("heading", { name: "Event operations" })).not.toBeInTheDocument();
         expect(fetchSpy.mock.calls.map(([url]) => url)).toEqual(["/api/v1/events/"]);
     });

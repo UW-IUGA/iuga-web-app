@@ -37,7 +37,14 @@ run("shop insights posts on MongoDB", () => {
     await connection.close();
   });
 
-  it("logs a post, counts an order placed through its link, then removes it", async () => {
+  it("logs posts, counts paid orders placed through a link, then removes one post", async () => {
+    const earlier = await createPost(models, {
+      postedAt: new Date("2030-03-05T18:00:00Z"),
+      kind: "story",
+      title: "Sizes are up",
+      url: null,
+      createdBy: officerId,
+    });
     const post = await createPost(models, {
       postedAt: new Date("2030-03-09T18:00:00Z"),
       kind: "reel",
@@ -47,7 +54,7 @@ run("shop insights posts on MongoDB", () => {
     });
     assert.match(post.refCode, /^hoodie-drop-[0-9a-f]{4}$/);
 
-    await models.ShopPurchases.create({
+    const order = (status) => ({
       holdId: new mongoose.Types.ObjectId(),
       userId: new mongoose.Types.ObjectId(),
       catalogId: "fall-merch",
@@ -63,10 +70,12 @@ run("shop insights posts on MongoDB", () => {
         },
       ],
       totalCents: 4000,
-      status: "paid",
+      status,
       confirmedAt: new Date("2030-03-09T20:00:00Z"),
       referral: post.refCode,
     });
+    // A dropped order through the same link is not counted.
+    await models.ShopPurchases.create([order("paid"), order("not_paid")]);
 
     const insights = await getInsights(models, { days: 14, nowMs: NOW_MS });
     assert.deepEqual(
@@ -75,13 +84,17 @@ run("shop insights posts on MongoDB", () => {
         refCode,
         viaLink,
       })),
-      [{ title: "Hoodie drop!", refCode: post.refCode, viaLink: 1 }],
+      [
+        { title: "Sizes are up", refCode: earlier.refCode, viaLink: 0 },
+        { title: "Hoodie drop!", refCode: post.refCode, viaLink: 1 },
+      ],
     );
 
     await deletePost(models, { postId: post._id });
+    const remaining = await getInsights(models, { days: 14, nowMs: NOW_MS });
     assert.deepEqual(
-      (await getInsights(models, { days: 14, nowMs: NOW_MS })).posts,
-      [],
+      remaining.posts.map(({ title }) => title),
+      ["Sizes are up"],
     );
     await assert.rejects(deletePost(models, { postId: post._id }), {
       status: 404,

@@ -21,7 +21,7 @@ function failAfterInsert() {
 
 describe("Discord event publication against a MongoDB replica set", { skip: !uri }, () => {
   let connection, models;
-  let afterEventInsert, announcementCount;
+  let afterEventInsert, afterApprovalUpdate, announcementCount;
 
   before(async () => {
     connection = await mongoose.createConnection(uri, { dbName: `discord_event_publication_${randomUUID()}` }).asPromise();
@@ -29,17 +29,22 @@ describe("Discord event publication against a MongoDB replica set", { skip: !uri
     eventSchema.post("save", async function () {
       await afterEventInsert?.();
     });
+    const submissionSchema = discordSubmissionsSchema.clone();
+    submissionSchema.post("findOneAndUpdate", async function (submission) {
+      if (submission?.status === "approved") await afterApprovalUpdate?.();
+    });
     models = {
       Events: connection.model("Events", eventSchema),
       // The public details route looks up RSVP participants, even for a guest.
       Participants: connection.model("Participants", participantsSchema),
-      DiscordEventSubmissions: connection.model("DiscordEventSubmissions", discordSubmissionsSchema),
+      DiscordEventSubmissions: connection.model("DiscordEventSubmissions", submissionSchema),
     };
     await Promise.all([models.Events.init(), models.DiscordEventSubmissions.init()]);
   });
 
   beforeEach(async () => {
     afterEventInsert = null;
+    afterApprovalUpdate = null;
     announcementCount = 0;
     await Promise.all([models.Events.deleteMany(), models.DiscordEventSubmissions.deleteMany()]);
   });
@@ -128,4 +133,18 @@ describe("Discord event publication against a MongoDB replica set", { skip: !uri
     assert.equal(await models.Events.countDocuments(), 1);
     assert.equal(announcementCount, 1);
   });
+
+  it("rolls back both writes when the Discord approval fails after saving", async (t) => {
+    t.mock.method(console, "error", () => {});
+    const { request, approve } = await submitDiscordEvent();
+    afterApprovalUpdate = () => { throw new Error("simulated failure after the approval update"); };
+
+    assert.equal((await approve()).type, 4);
+    const unchanged = await models.DiscordEventSubmissions.findById(request.id);
+    assert.equal(unchanged.status, "pending");
+    assert.equal(unchanged.publishedEventId, undefined);
+    assert.equal(await models.Events.countDocuments(), 0);
+    assert.equal(announcementCount, 0);
+  });
+
 });

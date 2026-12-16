@@ -23,7 +23,7 @@ if [[ -z "$DB_URI" ]]; then
     exit 1
 fi
 
-export DB_URI IUGA_LOCAL_DEV=1 DEPLOY_ENV=development SHOP_MANUAL_CHECKOUT_EXPOSED=true
+export DB_URI IUGA_LOCAL_DEV=1 SHOP_MANUAL_CHECKOUT_EXPOSED=true
 
 # Seed the Orders, Member Roles, and Insights pages. --if-empty keeps restarts from resetting
 # changes made to seeded records. A failed seed stops startup, so the error is not hidden.

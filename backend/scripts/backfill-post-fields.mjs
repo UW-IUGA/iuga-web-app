@@ -7,7 +7,8 @@ Counts:  eligible (missing a new field), complete (both new fields already match
          field is null, the wrong type, or disagrees; left alone), skipped (kind not an allowed value, or
          postedAt not a Date), copied.
          It prints counts only, no post contents.
-Safety:  Refuses any DB_URI whose host is not loopback. Sets only fields that are missing, and only while
+Safety:  Refuses any DB_URI whose host is not loopback, connects only to that host, and refuses a
+         replica set with a member on another machine. Sets only fields that are missing, and only while
          kind and postedAt still hold the values it read, so a second run copies nothing.
 */
 
@@ -99,15 +100,25 @@ function requireLoopbackUri() {
     .split("@")
     .pop()
     .split(",");
-  const isLoopback = hosts.every((host) =>
-    /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(host),
-  );
-  if (!isLoopback || uri.startsWith("mongodb+srv://")) {
-    throw new Error(
-      "Refusing to change a database that is not on this machine.",
-    );
+  if (!hosts.every(isLoopbackHost) || uri.startsWith("mongodb+srv://")) {
+    throw new Error(NOT_LOCAL);
   }
   return uri;
+}
+
+const NOT_LOCAL = "Refusing to change a database that is not on this machine.";
+const isLoopbackHost = (host) =>
+  /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(host);
+
+/*
+ * @behavior Throws unless the connected server and every replica set member it names is on this machine.
+ *           A loopback port can forward to another machine, and a replica set names its own members, so
+ *           this catches a forwarded replica set. A forwarded server that is not a replica set looks local.
+ */
+export async function requireLoopbackServer(connection) {
+  const hello = await connection.db.admin().command({ hello: 1 });
+  const members = [hello.me, ...(hello.hosts ?? [])].filter(Boolean);
+  if (!members.every(isLoopbackHost)) throw new Error(NOT_LOCAL);
 }
 
 function readArgs(argv) {
@@ -138,9 +149,15 @@ function readArgs(argv) {
 async function main() {
   const uri = requireLoopbackUri();
   const options = readArgs(process.argv.slice(2));
-  // No index or collection builds, so a dry run writes nothing.
-  await mongoose.connect(uri, { autoIndex: false, autoCreate: false });
+  // Only the server named in DB_URI, never the members it reports, and no index or collection builds,
+  // so a dry run writes nothing.
+  await mongoose.connect(uri, {
+    directConnection: true,
+    autoIndex: false,
+    autoCreate: false,
+  });
   try {
+    await requireLoopbackServer(mongoose.connection);
     const counts = await backfillPostFields(
       mongoose.model("ShopPosts", shopPostsSchema),
       options,

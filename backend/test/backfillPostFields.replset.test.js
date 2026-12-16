@@ -7,6 +7,7 @@ import { shopPostsSchema } from "../schemas/schemas.js";
 import {
   backfillPostFields,
   copyMissingFields,
+  requireLoopbackServer,
 } from "../scripts/backfill-post-fields.mjs";
 
 // Runs only against a real MongoDB. Start one with
@@ -25,13 +26,47 @@ const runScript = (dbUri, args = []) =>
   spawnSync(process.execPath, [script, ...args], {
     encoding: "utf8",
     env: { ...process.env, DB_URI: dbUri },
+    timeout: 15000,
   });
 
 describe("the backfill command", () => {
   it("refuses a database that is not on this machine", () => {
-    const result = runScript("mongodb://db.example.com:27017/iuga");
-    assert.equal(result.status, 1);
-    assert.match(result.stderr, /not on this machine/);
+    for (const dbUri of [
+      "mongodb://db.example.com:27017/iuga",
+      "mongodb://localhost.example.com:27017/iuga",
+      "mongodb://notlocalhost:27017/iuga",
+      "mongodb://127.0.0.1:27017,db.example.com:27017/iuga",
+      "mongodb+srv://localhost/iuga",
+    ]) {
+      const result = runScript(dbUri);
+      assert.equal(result.status, 1, dbUri);
+      assert.match(result.stderr, /not on this machine/, dbUri);
+    }
+  });
+
+  it("refuses a local port that leads to a replica set on another machine", async () => {
+    const server = (hello) => ({
+      db: { admin: () => ({ command: async () => hello }) },
+    });
+    await assert.rejects(
+      requireLoopbackServer(
+        server({ me: "10.0.0.5:27017", hosts: ["10.0.0.5:27017"] }),
+      ),
+      /not on this machine/,
+    );
+    await assert.rejects(
+      requireLoopbackServer(
+        server({
+          me: "127.0.0.1:27017",
+          hosts: ["127.0.0.1:27017", "db.example.com:27017"],
+        }),
+      ),
+      /not on this machine/,
+    );
+    await requireLoopbackServer(
+      server({ me: "127.0.0.1:27017", hosts: ["127.0.0.1:27017"] }),
+    );
+    await requireLoopbackServer(server({ isWritablePrimary: true }));
   });
 
   it("refuses an option it does not know, so a typo cannot widen the run", () => {

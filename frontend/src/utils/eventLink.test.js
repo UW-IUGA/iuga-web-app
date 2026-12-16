@@ -58,4 +58,30 @@ describe("openableLink", () => {
     expect(openableLink({ url: "javascript:alert(1)" })).toBeNull();
     expect(openableLink({ url: "data:text/html,hi" })).toBeNull();
   });
+
+  it("keeps a web link whatever the scheme's case or surrounding spaces", () => {
+    expect(openableLink({ url: "HTTPS://lu.ma/x" })).toEqual({ title: undefined, url: "HTTPS://lu.ma/x" });
+    expect(openableLink({ url: "  https://lu.ma/x  " })).not.toBeNull();
+  });
+
+  it("drops a script link however it is written, and links that are not absolute web addresses", () => {
+    for (const url of [
+      "JavaScript:alert(1)",
+      "  javascript:alert(1)",
+      "java\tscript:alert(1)",
+      "vbscript:msgbox(1)",
+      "//evil.example/x",
+      "/events/1",
+      "",
+      42,
+    ]) {
+      expect(openableLink({ title: "Event link", url })).toBeNull();
+    }
+  });
+
+  it("keeps only the link's title and url", () => {
+    expect(
+      openableLink({ title: "Event link", url: "https://lu.ma/x", _id: "abc", note: "internal" }),
+    ).toStrictEqual({ title: "Event link", url: "https://lu.ma/x" });
+  });
 });

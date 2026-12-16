@@ -137,6 +137,19 @@ describe("event Mongoose boundaries", () => {
     assert.deepEqual(result.body[0].eAltLink, { title: "Event link", url: "https://lu.ma/iuga" });
   });
 
+  it("returns only a link's title and url in an event's details", async () => {
+    const event = makeEvent({
+      eAltLink: { title: "Event link", url: "https://lu.ma/iuga", reviewerNote: "internal" },
+    });
+    const result = await api.request("GET", `/api/v1/events/id/${eventId}`, undefined, {
+      session: { isAuthenticated: false },
+      models: { Events: { findById: () => query(event) } },
+    });
+
+    assert.equal(result.status, 200);
+    assert.deepEqual(result.body.eAltLink, { title: "Event link", url: "https://lu.ma/iuga" });
+  });
+
   it("returns the thumbnail to signed-out visitors without an RSVP state", async () => {
     const event = makeEvent({ eThumbnailPath: "https://example.test/baseline.jpg" });
     const result = await api.request("GET", "/api/v1/events", undefined, {

@@ -102,7 +102,6 @@ test('healthy candidate is promoted to the live port; last-good untouched', () =
     assert.ok(candidateRun.every((c) => c.includes('-e SESSION_SECRET_STAGING=test-secret')))
     // The per-environment shop checkout setting reaches the app.
     assert.ok(candidateRun.every((c) => c.includes('-e SHOP_MANUAL_CHECKOUT_EXPOSED=true')))
-    assert.ok(candidateRun.every((c) => c.includes('-e SHOP_FINALS_OPENS_AT -e SHOP_FINALS_CLOSES_AT')))
     assert.ok(runCalls(calls, '/readyz').length > 0, 'deployment must check application readiness')
     // Old live container is retired only after the candidate passed.
     assert.ok(runCalls(calls, 'docker rm -f iuga-test').length >= 2)

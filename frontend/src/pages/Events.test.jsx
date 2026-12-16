@@ -210,10 +210,10 @@ describe("Events page: the event list", () => {
 
     it("shows the sample events without a request outside production", async () => {
         production = false;
-        await visit("/events?view=month&date=2024-04-20");
+        await visit("/events?view=day");
 
         expect(fetchSpy).not.toHaveBeenCalled();
-        expect(screen.getByRole("button", { name: /IUGA Game Night/ })).toBeInTheDocument();
+        expect(screen.getAllByRole("button", { name: /Course Registration Q&A/ }).length).toBeGreaterThan(0);
     });
 });
 

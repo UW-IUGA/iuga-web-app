@@ -562,7 +562,6 @@ run("shop manual Venmo checkout against the real backend", () => {
       lastName: "Smoke",
       displayName: `Smoke ${student.slug}`,
       email: student.email,
-      memberType: "Member",
     });
 
     expectResponse(await send(primary, "GET", USER_PATH, { student, cookie: null }), 401, "Not authenticated");

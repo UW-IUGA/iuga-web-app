@@ -7,8 +7,10 @@
 import { StrictMode } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
-import { ShopCartProvider } from "./ShopCartContext";
+import { ShopCartProvider, useShopCart } from "./ShopCartContext";
 import ShopPage from "../pages/Shop";
+import { QuantityInput } from "../components/ShopCart";
+import { isSkuAtLimit, limitForSku } from "../utils/shopCart";
 
 const auth = vi.hoisted(() => ({ isAuthenticated: true, signIn: vi.fn() }));
 vi.mock("./AuthContext", () => ({ useAuthContext: () => auth }));
@@ -54,13 +56,45 @@ function storeCart(cart, purchased) {
     if (purchased) sessionStorage.setItem(handoffKey, JSON.stringify(purchased));
 }
 
+const ONE_SIZE = "One Size";
+
+// Stands in for a sale page's product cards, which the between-drops shop no longer renders.
+function SaleCards() {
+    const { catalog: live, cart, addItem, setItemQuantity } = useShopCart();
+    if (live?.saleState !== "open") return null;
+    return live.items.map((item) => {
+        const quantity = cart.find((line) => line.sku === item.sku && line.size === ONE_SIZE)?.quantity ?? 0;
+        const atLimit = isSkuAtLimit(cart, item.sku, limitForSku({ items: [item] }, item.sku));
+        return (
+            <article key={item.sku}>
+                <h3>{item.name}</h3>
+                {quantity ? (
+                    <QuantityInput
+                        label={item.name}
+                        quantity={quantity}
+                        removeAtOne
+                        canIncrease={!atLimit}
+                        onDecrease={() => setItemQuantity(item.sku, ONE_SIZE, quantity - 1)}
+                        onIncrease={() => setItemQuantity(item.sku, ONE_SIZE, quantity + 1)}
+                        onQuantityChange={(value) => setItemQuantity(item.sku, ONE_SIZE, value)}
+                    />
+                ) : (
+                    <button type="button" disabled={atLimit} onClick={() => addItem(item, ONE_SIZE)}>
+                        Add to cart
+                    </button>
+                )}
+            </article>
+        );
+    });
+}
+
 function renderShop(url = "/shop") {
     return render(
         <StrictMode>
             <MemoryRouter initialEntries={[url]}>
                 <div id="shop-cart-slot" />
                 <LocationProbe />
-                <ShopCartProvider><ShopPage /></ShopCartProvider>
+                <ShopCartProvider><ShopPage /><SaleCards /></ShopCartProvider>
             </MemoryRouter>
         </StrictMode>
     );

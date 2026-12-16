@@ -1,16 +1,14 @@
 /*
 Purpose: The events page: a calendar of IUGA events with year, month, week and day views.
-Authentication/Authorization Requirements: None for the calendar. Officers with events.requests.manage
-  also get event operations below it, with the controls their other events permissions allow.
+Authentication/Authorization Requirements: None.
 Expected Request Information: Optional query parameters view (year, week or day; month when absent)
   and date (YYYY-MM-DD, today when absent), so any view can be shared or bookmarked.
 Expected Response Information: The controls and the chosen view, with the mini month and colour key
   beside month, week and day. While the list loads, or if it fails, the calendar says so.
-  Below it, the previous events. Event operations call /api/v1/event-requests (see EventOperations).
+  Below it, the previous events.
 */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import EventOperations from "../components/EventOperations";
 import CalendarControls from "../components/eventsCalendar/CalendarControls";
 import DayView from "../components/eventsCalendar/DayView";
 import { EventRsvpProvider } from "../components/eventsCalendar/EventRsvpContext";
@@ -62,7 +60,7 @@ function ListStatus({ status, onRetry }) {
 function EventsPage() {
   const { mode, selectedDate, goToDay, goToDate, goToToday, step, setMode } =
     useCalendarView();
-  const { can, isAuthenticated } = useAuthContext();
+  const { isAuthenticated } = useAuthContext();
   const { records, status, retry } = useEventList({
     refreshKey: isAuthenticated,
   });
@@ -144,60 +142,50 @@ function EventsPage() {
   }
 
   const calendar = (
-    <>
-      <div className="eventsCalendar eventsCalendar--page">
-        <section className="page page--events">
-          <h1 className="page__title">Events</h1>
+    <div className="eventsCalendar eventsCalendar--page">
+      <section className="page page--events">
+        <h1 className="page__title">Events</h1>
 
-          <CalendarControls
-            mode={mode}
-            selectedDate={selectedDate}
-            events={events}
-            onModeChange={setMode}
-            onToday={onToday}
-            onStep={onStep}
-            onPickDate={goToDate}
-            tagFilter={tagFilter}
-          />
+        <CalendarControls
+          mode={mode}
+          selectedDate={selectedDate}
+          events={events}
+          onModeChange={setMode}
+          onToday={onToday}
+          onStep={onStep}
+          onPickDate={goToDate}
+          tagFilter={tagFilter}
+        />
 
-          <div className={`events${hasSidebar ? " events--with-sidebar" : ""}`}>
-            {hasSidebar && (
-              <div className="events__sidebar">
-                <MiniMonth
-                  anchor={selectedDate}
-                  events={events}
-                  onPickDay={goToDate}
-                  syncKey={navCount}
-                />
-                {/* The colour key and tag filter, under the mini month and stacked
-                    to fit its width. */}
-                <div className="events__legend">
-                  <Legend layout="column" {...tagFilter} />
-                </div>
+        <div className={`events${hasSidebar ? " events--with-sidebar" : ""}`}>
+          {hasSidebar && (
+            <div className="events__sidebar">
+              <MiniMonth
+                anchor={selectedDate}
+                events={events}
+                onPickDay={goToDate}
+                syncKey={navCount}
+              />
+              {/* The colour key and tag filter, under the mini month and stacked
+                  to fit its width. */}
+              <div className="events__legend">
+                <Legend layout="column" {...tagFilter} />
               </div>
-            )}
-
-            <div
-              ref={mainRef}
-              className={`events__main${hasSidebar ? " events__main--swipe" : ""}`}
-            >
-              <ListStatus status={status} onRetry={retry} />
-              {view}
             </div>
+          )}
+
+          <div
+            ref={mainRef}
+            className={`events__main${hasSidebar ? " events__main--swipe" : ""}`}
+          >
+            <ListStatus status={status} onRetry={retry} />
+            {view}
           </div>
+        </div>
 
-          <PastEvents />
-        </section>
-      </div>
-
-      {/* Outside the calendar's root, so the site's own form and button styles apply. */}
-      <EventOperations
-        canManageRequests={can("events.requests.manage")}
-        canApproveLeadership={can("events.leadership.approve")}
-        canManageFinance={can("events.finance.manage")}
-        canCompletePurchases={can("events.purchases.complete")}
-      />
-    </>
+        <PastEvents />
+      </section>
+    </div>
   );
 
   return <EventRsvpProvider>{calendar}</EventRsvpProvider>;

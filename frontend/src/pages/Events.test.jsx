@@ -320,48 +320,20 @@ describe("Events page: filtering by tag", () => {
     });
 });
 
-describe("Events page: officer event operations", () => {
-    const EVENT_REQUEST = {
-        _id: "request-1",
-        eventName: "Autumn Workshop",
-        requestingGroup: "Tech Committee",
-        description: "A workshop for students.",
-        proposedStartDate: "2026-10-15T18:00:00.000Z",
-        status: "submitted",
-        checkpoints: ["proposal", "meeting", "finance", "room", "marketing", "purchases", "completion", "review"].map(
-            (key) => ({ key, status: "pending" }),
-        ),
-    };
-
-    it("keeps an officer's event operations under the calendar, with only the controls their permissions allow", async () => {
+describe("Events page: officers", () => {
+    it("shows an officer with event permissions the same calendar as a visitor, without planning tools", async () => {
         isAuthenticated = true;
-        permissions = new Set(["events.requests.manage", "events.finance.manage"]);
-        fetchSpy.mockImplementation((url) => {
-            if (url === "/api/v1/events/") return Promise.resolve(jsonResponse(EVENTS));
-            if (url === "/api/v1/event-requests") {
-                return Promise.resolve(jsonResponse({ status: "success", eventRequests: [EVENT_REQUEST] }));
-            }
-            if (url === "/api/v1/event-requests/request-1") {
-                return Promise.resolve(jsonResponse({ status: "success", eventRequest: EVENT_REQUEST }));
-            }
-            throw new Error(`Unexpected API request: ${url}`);
-        });
+        permissions = new Set([
+            "events.requests.manage",
+            "events.leadership.approve",
+            "events.finance.manage",
+            "events.purchases.complete",
+        ]);
         await visit("/events?view=month&date=2026-10-20");
 
-        expect(await screen.findByRole("heading", { name: "Event operations" })).toBeInTheDocument();
-        fireEvent.click(screen.getByRole("button", { name: /autumn workshop/i }));
-        await screen.findByRole("heading", { name: "Autumn Workshop" });
-
-        expect(screen.getByRole("button", { name: "Save finance" })).toBeInTheDocument();
-        expect(screen.queryByRole("button", { name: "Approve & publish" })).not.toBeInTheDocument();
-        expect(screen.queryByRole("combobox", { name: "Purchases" })).not.toBeInTheDocument();
-    });
-
-    it("shows a visitor only the calendar", async () => {
-        await visit("/events?view=month&date=2026-10-20");
-
+        expect(await screen.findByRole("heading", { level: 1, name: "Events" })).toBeInTheDocument();
         expect(screen.queryByRole("heading", { name: "Event operations" })).not.toBeInTheDocument();
-        expect(fetchSpy).toHaveBeenCalledTimes(1);
+        expect(fetchSpy.mock.calls.map(([url]) => url)).toEqual(["/api/v1/events/"]);
     });
 });
 

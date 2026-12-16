@@ -17,7 +17,8 @@ run("model registry", () => {
   });
 
   after(async () => {
-    await mongoose.connection.dropDatabase();
+    if (mongoose.connection.readyState === 1)
+      await mongoose.connection.dropDatabase();
     await mongoose.disconnect();
   });
 

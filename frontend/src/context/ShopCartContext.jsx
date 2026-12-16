@@ -569,6 +569,7 @@ export function ShopCartProvider({ children }) {
           <CartTrigger
             totalQuantity={totalQuantity}
             isCartOpen={isCartOpen}
+            disabled={catalog?.saleState !== "open" && cart.length === 0}
             onToggle={toggleCart}
           />,
           cartHost,

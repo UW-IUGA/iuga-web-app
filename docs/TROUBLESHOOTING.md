@@ -96,12 +96,8 @@ unauthorized: authentication required
 2. Docker Hub rate limits reached (anonymous pull limits).
 
 **Diagnosis steps:**
-1. **(Requires Jenkins admin)** Check Jenkins → Credentials → `dockerhub` expiry date.
-2. Verify credentials work manually:
-   ```bash
-   echo <password> | docker login --username <username> --password-stdin
-   docker push iuga/iuga-web-app-<env>:latest  # verify push permission
-   ```
+1. Ask a Jenkins admin to check the `dockerhub` credential and confirm its account can push to the target repository.
+2. After correcting the credential, rerun the Jenkins job. Don't push a `latest` tag to test access; the pipeline publishes builds under their Jenkins build numbers.
 
 ---
 

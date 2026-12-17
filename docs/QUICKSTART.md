@@ -33,7 +33,7 @@ if [ ! -e backend/env/.env.dev ]; then
 fi
 ```
 
-Replace `SESSION_SECRET_DEV` in `backend/env/.env.dev` with a strong random value. You do not need to set `DB_URI` for local startup.
+If you just created the file, replace `SESSION_SECRET_DEV` with a strong random value. You do not need to set `DB_URI` for local startup.
 
 ```bash
 npm start

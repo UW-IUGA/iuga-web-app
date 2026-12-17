@@ -75,7 +75,7 @@ Copy [the tracked template](../backend/.env.example) to the ignored file for you
 |---|---|
 | Root `npm start` or `npm run backend-dev` | `backend/env/.env.dev` |
 | Root `npm run backend-debug` | `backend/env/.env.debug` |
-| `npm run deploy` from `backend/` | `backend/env/.env.prod` |
+| `npm run deploy` from `backend/` | `backend/env/.env.prod` if it exists. Deployed containers get their settings from Jenkins instead. |
 
 For local startup, keep `DEPLOY_ENV=development` and set `SESSION_SECRET_DEV`. To use the debug command, create `backend/env/.env.debug` from the same template and set a local session secret.
 

@@ -101,7 +101,7 @@ The [Dockerfile](../Dockerfile) is a multi-stage build:
    - Copies `backend/` into `/app/backend`
    - Copies built frontend from build stage into `/app/frontend/build`
    - Exposes `$PORT` (default 7777)
-   - Runs `npm run deploy` from `backend/` with local development mode disabled. Jenkins supplies runtime settings when it starts the container.
+   - Runs `npm run deploy` from `backend/` with local development mode disabled. Jenkins supplies runtime settings when it starts the container. The script also loads `backend/env/.env.prod` if the file exists, but deployed images don't need one.
 
 ---
 

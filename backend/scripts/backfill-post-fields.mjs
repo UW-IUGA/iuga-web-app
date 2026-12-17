@@ -16,14 +16,14 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import mongoose from "mongoose";
 import { shopPostsSchema } from "../schemas/schemas.js";
-import { POST_KINDS } from "../routes/api/v1/utils/shopInsights.js";
+import { POST_FORMATS } from "../routes/api/v1/utils/shopInsights.js";
 
 const has = (post, field) => Object.hasOwn(post, field);
 
 // A new field that is present but null, undefined or of the wrong type counts as a disagreement, so it is
 // never overwritten. A post whose kind or postedAt is not a value the schema allows has nothing to copy.
 function classify(post) {
-  if (!POST_KINDS.includes(post.kind) || !(post.postedAt instanceof Date))
+  if (!POST_FORMATS.includes(post.kind) || !(post.postedAt instanceof Date))
     return "skipped";
   const formatDisagrees = has(post, "format") && post.format !== post.kind;
   const dateDisagrees =

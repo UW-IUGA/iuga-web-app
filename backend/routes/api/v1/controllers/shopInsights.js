@@ -7,17 +7,17 @@ Authentication/Authorization Requirements:
 
 Expected Request Information:
 - GET /insights: query { days? } (14, 30, or 90; default 30)
-- POST /insights/posts: body { postedAt, kind, title, url? }
-  (postedAt is an ISO date no more than a day ahead; kind is reel, post, story, or other; title is up to 80
+- POST /insights/posts: body { publishedAt, format, title, url? }
+  (publishedAt is an ISO date no more than a day ahead; format is reel, post, story, or other; title is up to 80
   characters; url is an optional http(s) link to the post, up to 300 characters)
 - DELETE /insights/posts/:postId
 
 Expected Response Information:
 - GET /insights: 200 { status: "success", insights: { days, windowDays, daily: [{ date, orders, units }],
   totals: { orders, units }, times: [{ day, minute, units, items: [{ name, size, quantity }], referral, heardFrom }], heardFrom: { instagram, discord, friend, class, email, other, unanswered },
-  referrals: [{ code, orders }], posts: [{ id, postedAt, day, minute, kind, title, url, refCode, before, after,
+  referrals: [{ code, orders }], posts: [{ id, publishedAt, day, minute, format, title, url, refCode, before, after,
   windowOpen, viaLink }] } } (dropped orders are not counted; minute is minutes since Pacific midnight)
-- POST /insights/posts: 201 { status: "success", post: { id, postedAt, kind, title, url, refCode } }
+- POST /insights/posts: 201 { status: "success", post: { id, publishedAt, format, title, url, refCode } }
 - DELETE /insights/posts/:postId: 200 { status: "success" }
   - 400 Invalid input
   - 401 Not authenticated
@@ -38,7 +38,7 @@ import {
   DEFAULT_RANGE_DAYS,
   MAX_POST_TITLE,
   MAX_POST_URL,
-  POST_KINDS,
+  POST_FORMATS,
   RANGE_DAYS,
   ShopInsightsError,
 } from "../utils/shopInsights.js";
@@ -48,8 +48,8 @@ const OBJECT_ID_PATTERN = /^[a-f0-9]{24}$/i;
 function publicPost(post) {
   return {
     id: String(post._id),
-    postedAt: new Date(post.postedAt).toISOString(),
-    kind: post.kind,
+    publishedAt: new Date(post.publishedAt).toISOString(),
+    format: post.format,
     title: post.title,
     url: post.url ?? null,
     refCode: post.refCode,
@@ -57,10 +57,10 @@ function publicPost(post) {
 }
 
 function readPost(body, nowMs) {
-  const postedMs = typeof body?.postedAt === "string" ? Date.parse(body.postedAt) : NaN;
+  const postedMs = typeof body?.publishedAt === "string" ? Date.parse(body.publishedAt) : NaN;
   if (Number.isNaN(postedMs)) return { error: "Enter when the post went up." };
   if (postedMs > nowMs + DAY_MS) return { error: "A post can't be more than a day in the future." };
-  if (!POST_KINDS.includes(body.kind)) return { error: "Choose reel, post, story, or other." };
+  if (!POST_FORMATS.includes(body.format)) return { error: "Choose reel, post, story, or other." };
   const title = typeof body.title === "string" ? body.title.trim() : "";
   if (!title || title.length > MAX_POST_TITLE) {
     return { error: `Give the post a name of 1 to ${MAX_POST_TITLE} characters.` };
@@ -78,7 +78,7 @@ function readPost(body, nowMs) {
     }
     url = parsed.toString();
   }
-  return { fields: { postedAt: new Date(postedMs), kind: body.kind, title, url } };
+  return { fields: { publishedAt: new Date(postedMs), format: body.format, title, url } };
 }
 
 function sendInsightsFailure(res, error) {

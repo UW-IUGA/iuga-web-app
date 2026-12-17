@@ -363,21 +363,17 @@ shopPurchasesSchema.index({ referral: 1 })
     A social media post an officer logged on the shop insights page, so orders can be compared with it.
     refCode: the unique code in the post's tracked link (/shop?from=<refCode>); orders opened through
     that link save it as their referral.
-    format and publishedAt are the new names for kind and postedAt. New code writes both pairs; while
-    older code still writes only kind and postedAt, those stay required and win when the two disagree.
 */
 const shopPostsSchema = new mongoose.Schema({
-    postedAt: { type: Date, required: true },
-    kind: { type: String, enum: ['reel', 'post', 'story', 'other'], required: true },
-    publishedAt: { type: Date },
-    format: { type: String, enum: ['reel', 'post', 'story', 'other'] },
+    publishedAt: { type: Date, required: true },
+    format: { type: String, enum: ['reel', 'post', 'story', 'other'], required: true },
     title: { type: String, required: true, trim: true, maxlength: 80 },
     url: { type: String, default: null, maxlength: 300 },
     refCode: { type: String, required: true, unique: true, maxlength: 40 },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', required: true }
 }, { timestamps: true })
 
-shopPostsSchema.index({ postedAt: 1, _id: 1 })
+shopPostsSchema.index({ publishedAt: 1, _id: 1 })
 
 /* Shop Capacity Schema:
     Units of one product reserved or purchased for one drop. Keyed by the drop (catalogId), not

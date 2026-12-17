@@ -16,8 +16,8 @@ function fakeInsightsStore(results = {}) {
     getInsights: { days: 30, windowDays: 3, daily: [], totals: { orders: 0, units: 0 }, heardFrom: {}, referrals: [], posts: [] },
     createPost: {
       _id: POST_ID,
-      postedAt: new Date("2030-03-08T19:00:00Z"),
-      kind: "reel",
+      publishedAt: new Date("2030-03-08T19:00:00Z"),
+      format: "reel",
       title: "Hoodie drop",
       url: "https://www.instagram.com/reel/abc/",
       refCode: "hoodie-drop-a1b2",
@@ -71,23 +71,23 @@ describe("shop insights routes", () => {
 
   it("logs a post with its officer and returns its tracked-link code", async () => {
     const response = await api.request("POST", "/api/v1/shop/insights/posts", {
-      postedAt: "2030-03-08T19:00:00.000Z",
-      kind: "reel",
+      publishedAt: "2030-03-08T19:00:00.000Z",
+      format: "reel",
       title: "  Hoodie drop ",
       url: "https://www.instagram.com/reel/abc/",
     });
     assert.equal(response.status, 201);
     assert.deepEqual(response.body.post, {
       id: POST_ID,
-      postedAt: "2030-03-08T19:00:00.000Z",
-      kind: "reel",
+      publishedAt: "2030-03-08T19:00:00.000Z",
+      format: "reel",
       title: "Hoodie drop",
       url: "https://www.instagram.com/reel/abc/",
       refCode: "hoodie-drop-a1b2",
     });
     assert.deepEqual(store.calls.at(-1).args, {
-      postedAt: new Date("2030-03-08T19:00:00.000Z"),
-      kind: "reel",
+      publishedAt: new Date("2030-03-08T19:00:00.000Z"),
+      format: "reel",
       title: "Hoodie drop",
       url: "https://www.instagram.com/reel/abc/",
       createdBy: OFFICER_ID,
@@ -95,11 +95,11 @@ describe("shop insights routes", () => {
   });
 
   it("refuses an incomplete or unsafe post without saving it", async () => {
-    const good = { postedAt: "2030-03-08T19:00:00.000Z", kind: "reel", title: "Drop" };
+    const good = { publishedAt: "2030-03-08T19:00:00.000Z", format: "reel", title: "Drop" };
     const cases = [
-      [{ ...good, postedAt: "soon" }, "Enter when the post went up."],
-      [{ ...good, postedAt: "2030-03-20T19:00:00.000Z" }, "A post can't be more than a day in the future."],
-      [{ ...good, kind: "tiktok" }, "Choose reel, post, story, or other."],
+      [{ ...good, publishedAt: "soon" }, "Enter when the post went up."],
+      [{ ...good, publishedAt: "2030-03-20T19:00:00.000Z" }, "A post can't be more than a day in the future."],
+      [{ ...good, format: "tiktok" }, "Choose reel, post, story, or other."],
       [{ ...good, title: "   " }, "Give the post a name of 1 to 80 characters."],
       [{ ...good, url: "javascript:alert(1)" }, "Enter the post's link starting with https://, or leave it blank."],
     ];

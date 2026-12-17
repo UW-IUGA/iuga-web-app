@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { validateSubmission, pacificToUtc } from "../discord/events/submissionRules.js";
 
+// Production runs with TZ=America/Los_Angeles (see the Dockerfile). chrono places a bare day
+// name like "Wednesday" in the process's time zone, so these tests run in it too.
+process.env.TZ = "America/Los_Angeles";
+
 const NOW = new Date("2027-01-01T00:00:00Z");
 const UNREADABLE = /Couldn't read When\. Try "Dec 1, 6-8pm" or "Fri 6:30-8pm"\./;
 

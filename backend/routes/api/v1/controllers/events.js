@@ -48,6 +48,12 @@ function readRsvpAnswers(value) {
 
 //-------------------------------Event Endpoints----------------------------------------------
 
+// An event's outside link with only the fields visitors need, or nothing when it has no url.
+const publicLink = (event) =>
+  event.eAltLink?.url
+    ? { eAltLink: { title: event.eAltLink.title, url: event.eAltLink.url } }
+    : {};
+
 // One event as the list endpoint returns it, for signed-in and signed-out visitors alike.
 const toEventSummary = (event, hasRSVPd) => ({
   eId: event._id,
@@ -59,6 +65,7 @@ const toEventSummary = (event, hasRSVPd) => ({
   eDescription: event.eDescription,
   eLabels: event.eLabels,
   eThumbnailPath: event.eThumbnailPath,
+  ...publicLink(event),
   hasRSVPd,
 });
 
@@ -76,6 +83,7 @@ Expected Response Information:
             eDescription: String event description,
             eLabels: Array of String event category label(s),
             eThumbnailPath: String event thumbnail URL, when the event has one,
+            eAltLink: { title, url } the event's outside link, when it has one,
             hasRSVPd: Boolean whether the signed-in user has RSVPd (false when signed out)
         }]
 */
@@ -113,7 +121,7 @@ Expected Response Information:
 - 400 when eId is not a valid id, 404 when no event has it
 - return {
             eId, eName, eOrganizers, eStartDate, eEndDate, eLocation, eDescription,
-            eLabels, eThumbnailPath, eAltLink,
+            eLabels, eThumbnailPath, eAltLink (title and url, when it has one),
             rsvpQuestions: Array of { qId, qString },
             rsvpAnswers: Array of { qId, aString }, the signed-in user's answers or [],
             participants: Number of RSVPs, or null when showParticipants is false,
@@ -169,7 +177,7 @@ router.get("/id/:eId", async function (req, res) {
       showParticipants: event.eShowParticipants,
       eThumbnailPath: event.eThumbnailPath,
       rsvpEnabled: event.eRsvpEnabled,
-      eAltLink: event.eAltLink,
+      ...publicLink(event),
       hasRSVPd,
     };
 

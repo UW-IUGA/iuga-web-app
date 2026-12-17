@@ -97,6 +97,59 @@ describe("event Mongoose boundaries", () => {
     assert.equal(result.body.rsvpEnabled, false);
   });
 
+  it("lists an event's link with the event, for guests and signed-in visitors", async () => {
+    const link = { title: "Event link", url: "https://example.org/signup?from=discord" };
+    const withLink = makeEvent({ _id: "507f1f77bcf86cd799439031", eAltLink: link });
+    const withoutLink = makeEvent({ _id: "507f1f77bcf86cd799439032", eAltLink: {} });
+    for (const session of [{ isAuthenticated: false }, { isAuthenticated: true, userId }]) {
+      const events = [withLink, withoutLink];
+      const result = await api.request("GET", "/api/v1/events", undefined, {
+        session,
+        models: { Events: { find: () => (session.isAuthenticated ? query(events) : events) } },
+      });
+
+      assert.equal(result.status, 200);
+      assert.deepEqual(result.body[0].eAltLink, link);
+      assert.equal("eAltLink" in result.body[1], false);
+    }
+  });
+
+  it("lists a link that has a url but no title", async () => {
+    const event = makeEvent({ eAltLink: { url: "https://lu.ma/iuga" } });
+    const result = await api.request("GET", "/api/v1/events", undefined, {
+      session: { isAuthenticated: false },
+      models: { Events: { find: () => [event] } },
+    });
+
+    assert.equal(result.status, 200);
+    assert.deepEqual(result.body[0].eAltLink, { url: "https://lu.ma/iuga" });
+  });
+
+  it("lists only a link's title and url, not other stored keys", async () => {
+    const event = makeEvent({
+      eAltLink: { title: "Event link", url: "https://lu.ma/iuga", reviewerNote: "internal" },
+    });
+    const result = await api.request("GET", "/api/v1/events", undefined, {
+      session: { isAuthenticated: false },
+      models: { Events: { find: () => [event] } },
+    });
+
+    assert.deepEqual(result.body[0].eAltLink, { title: "Event link", url: "https://lu.ma/iuga" });
+  });
+
+  it("returns only a link's title and url in an event's details", async () => {
+    const event = makeEvent({
+      eAltLink: { title: "Event link", url: "https://lu.ma/iuga", reviewerNote: "internal" },
+    });
+    const result = await api.request("GET", `/api/v1/events/id/${eventId}`, undefined, {
+      session: { isAuthenticated: false },
+      models: { Events: { findById: () => query(event) } },
+    });
+
+    assert.equal(result.status, 200);
+    assert.deepEqual(result.body.eAltLink, { title: "Event link", url: "https://lu.ma/iuga" });
+  });
+
   it("returns the thumbnail to signed-out visitors without an RSVP state", async () => {
     const event = makeEvent({ eThumbnailPath: "https://example.test/baseline.jpg" });
     const result = await api.request("GET", "/api/v1/events", undefined, {

@@ -171,10 +171,6 @@ These endpoints require the `users.roles.manage` permission. They manage role de
 
 Assignment creation validates the target user, role, optional committee, optional reporting user, expiration date, duplicate active assignments, inactive roles, and self-reporting. Assignment creation records `assignedBy` from the authenticated session. Deactivation records `deactivatedBy` and `deactivatedAt` while preserving the assignment record.
 
-### Event requests (retired)
-
-The website no longer serves `/api/v1/event-requests`; every path under it answers 404. Events are approved in Discord instead (see [DISCORD.md](DISCORD.md#event-approval)). The `EventRequests` and `EventReviews` records stay in the database for history, and nothing writes them.
-
 ### Recruitment (`/api/v1/recruitment`)
 
 | Method | Path | Auth | Description |

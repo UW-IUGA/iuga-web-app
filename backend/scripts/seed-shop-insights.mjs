@@ -240,11 +240,9 @@ async function main() {
     const nowMs = Date.now();
     await ShopPosts.insertMany(
       POSTS.map((post) => {
-        const postedAt = new Date(pacificMs(keyDaysAgo(nowMs, post.daysAgo), parseTime(post.at)));
+        const publishedAt = new Date(pacificMs(keyDaysAgo(nowMs, post.daysAgo), parseTime(post.at)));
         return {
-          postedAt,
-          kind: post.kind,
-          publishedAt: postedAt,
+          publishedAt,
           format: post.kind,
           title: post.title,
           url: post.url,

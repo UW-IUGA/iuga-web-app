@@ -20,13 +20,13 @@ import { HEARD_FROM_CHOICES } from "../utils/shopReferral";
 
 const API = "/api/v1/shop/insights";
 const RANGES = [14, 30, 90];
-const POST_KINDS = [
+const POST_FORMATS = [
   { value: "reel", label: "Reel" },
   { value: "post", label: "Post" },
   { value: "story", label: "Story" },
   { value: "other", label: "Other" },
 ];
-const KIND_LABEL = Object.fromEntries(POST_KINDS.map(({ value, label }) => [value, label]));
+const FORMAT_LABEL = Object.fromEntries(POST_FORMATS.map(({ value, label }) => [value, label]));
 const TIME_ZONE = "America/Los_Angeles";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -579,8 +579,8 @@ function HourChart({ times, days }) {
 
 function PostForm({ onSaved, onCancel }) {
   const [title, setTitle] = useState("");
-  const [kind, setKind] = useState("reel");
-  const [postedAt, setPostedAt] = useState(nowForInput);
+  const [format, setFormat] = useState("reel");
+  const [publishedAt, setPublishedAt] = useState(nowForInput);
   const [url, setUrl] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -592,7 +592,7 @@ function PostForm({ onSaved, onCancel }) {
 
   const submit = async (event) => {
     event.preventDefault();
-    const when = new Date(postedAt);
+    const when = new Date(publishedAt);
     if (!title.trim()) return setError("Give the post a name.");
     if (Number.isNaN(when.getTime())) return setError("Enter when the post went up.");
     setSaving(true);
@@ -603,8 +603,8 @@ function PostForm({ onSaved, onCancel }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: title.trim(),
-          kind,
-          postedAt: when.toISOString(),
+          format,
+          publishedAt: when.toISOString(),
           ...(url.trim() ? { url: url.trim() } : {}),
         }),
       });
@@ -636,8 +636,8 @@ function PostForm({ onSaved, onCancel }) {
         </label>
         <label className="shopInsights__field">
           <span>Type</span>
-          <select value={kind} onChange={(event) => setKind(event.target.value)}>
-            {POST_KINDS.map(({ value, label }) => (
+          <select value={format} onChange={(event) => setFormat(event.target.value)}>
+            {POST_FORMATS.map(({ value, label }) => (
               <option key={value} value={value}>
                 {label}
               </option>
@@ -646,7 +646,7 @@ function PostForm({ onSaved, onCancel }) {
         </label>
         <label className="shopInsights__field">
           <span>Posted on</span>
-          <input type="datetime-local" value={postedAt} onChange={(event) => setPostedAt(event.target.value)} />
+          <input type="datetime-local" value={publishedAt} onChange={(event) => setPublishedAt(event.target.value)} />
         </label>
         <label className="shopInsights__field shopInsights__field--wide">
           <span>
@@ -740,7 +740,7 @@ function PostCompare({ posts, windowDays }) {
 // Posts whose before-and-after windows reach another post, so the same orders are counted for both.
 function overlappingPosts(posts, windowDays) {
   const windowMs = windowDays * DAY_MS;
-  const times = posts.map((post) => Date.parse(post.postedAt));
+  const times = posts.map((post) => Date.parse(post.publishedAt));
   return new Set(
     posts
       .filter((post, index) => times.some((time, other) => other !== index && Math.abs(time - times[index]) < windowMs))
@@ -758,7 +758,7 @@ function PostCard({ post, number, windowDays, overlaps, onDelete }) {
         <div className="shopInsights__postTitle">
           <h3>{post.title}</h3>
           <p className="shopAdmin__muted">
-            {KIND_LABEL[post.kind] ?? post.kind} · {postedLabel.format(new Date(post.postedAt))}
+            {FORMAT_LABEL[post.format] ?? post.format} · {postedLabel.format(new Date(post.publishedAt))}
             {post.url && (
               <>
                 {" · "}

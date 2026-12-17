@@ -49,6 +49,8 @@ async function connectToDatabase(){
   models.ShopHolds = mongoose.model("ShopHolds", shopHoldsSchema);
   models.ShopPurchases = mongoose.model("ShopPurchases", shopPurchasesSchema);
   models.ShopPosts = mongoose.model("ShopPosts", shopPostsSchema);
+  // The app's name for a model points at the one already registered, so records stay in the same collection.
+  models.PromotionalPost = models.ShopPosts;
   models.ShopCapacity = mongoose.model("ShopCapacity", shopCapacitySchema);
   models.ShopStudentUnits = mongoose.model("ShopStudentUnits", shopStudentUnitsSchema);
   models.ShopStudentCheckouts = mongoose.model("ShopStudentCheckouts", shopStudentCheckoutsSchema);

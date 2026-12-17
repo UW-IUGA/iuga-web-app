@@ -1,9 +1,9 @@
 import mongoose from 'mongoose';
 
-/* Shop Hold Line Schema:
+/* Line item:
     One product in one size with a quantity, copied from the catalog when the hold is created.
 */
-const shopHoldLineSchema = new mongoose.Schema({
+export const LineItem = new mongoose.Schema({
     sku: { type: String, required: true },
     name: { type: String, required: true },
     size: { type: String, required: true },
@@ -11,25 +11,25 @@ const shopHoldLineSchema = new mongoose.Schema({
     unitPriceCents: { type: Number, required: true, min: 0 }
 }, { _id: false })
 
-/* Shop Holds Schema:
+/* Inventory hold:
     A timed, all-or-none reservation of a student's cart lines. Lines count toward
     capacity and the per-student limit while the hold is active.
     status: active | confirmed | cancelled | expired.
 */
-const shopHoldsSchema = new mongoose.Schema({
+export const InventoryHold = new mongoose.Schema({
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', required: true },
     catalogId: { type: String, required: true },
     catalogVersion: { type: String, required: true },
-    lines: { type: [shopHoldLineSchema], default: [] },
+    lines: { type: [LineItem], default: [] },
     status: { type: String, enum: ['active', 'confirmed', 'cancelled', 'expired'], default: 'active', required: true },
     expiresAt: { type: Date, required: true },
     purchaseId: { type: mongoose.Schema.Types.ObjectId, ref: 'ShopPurchases', default: null }
 }, { timestamps: true })
 
-shopHoldsSchema.index({ userId: 1, status: 1 })
-shopHoldsSchema.index({ status: 1, expiresAt: 1 })
+InventoryHold.index({ userId: 1, status: 1 })
+InventoryHold.index({ status: 1, expiresAt: 1 })
 
-/* Shop Purchase Review Entry Schema:
+/* Order history entry:
     One officer change to a purchase: a payment status change (from/to are statuses), a
     follow-up entry (from/to are a follow-up status or "none"; entries saved before follow-up
     statuses existed use "awaiting" for contacted), or an amount received change (from/to are
@@ -39,7 +39,7 @@ shopHoldsSchema.index({ status: 1, expiresAt: 1 })
     payment entry, or optional description on a follow-up or note entry, seen only by order reviewers.
     afterPickup is true on a payment entry that moved a picked-up order away from Paid.
 */
-const shopPurchaseReviewEntrySchema = new mongoose.Schema({
+export const OrderHistoryEntry = new mongoose.Schema({
     changedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', required: true },
     at: { type: Date, required: true },
     kind: { type: String, enum: ['payment', 'follow_up', 'amount_received', 'pickup', 'note'], required: true },
@@ -50,7 +50,7 @@ const shopPurchaseReviewEntrySchema = new mongoose.Schema({
     afterPickup: { type: Boolean }
 }, { _id: false })
 
-/* Shop Purchases Schema:
+/* Order:
     An accepted manual Venmo purchase, created when a hold is confirmed. lines and totalCents
     are an immutable snapshot taken at confirmation.
     status: pending | paid | not_paid | refunded.
@@ -68,13 +68,13 @@ const shopPurchaseReviewEntrySchema = new mongoose.Schema({
     heardFrom: the buyer's answer to "How did you hear about this sale?" (HEARD_FROM in utils/shopInsights.js),
     or null when they skipped it. Purchases saved before either existed read as null.
 */
-const shopPurchasesSchema = new mongoose.Schema({
+export const Order = new mongoose.Schema({
     holdId: { type: mongoose.Schema.Types.ObjectId, ref: 'ShopHolds', required: true, unique: true },
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', required: true },
     catalogId: { type: String, required: true },
     catalogVersion: { type: String, required: true },
     venmoUsername: { type: String, required: true, trim: true },
-    lines: { type: [shopHoldLineSchema], required: true },
+    lines: { type: [LineItem], required: true },
     totalCents: { type: Number, required: true, min: 0 },
     status: { type: String, enum: ['pending', 'paid', 'not_paid', 'refunded'], default: 'pending', required: true },
     confirmedAt: { type: Date, required: true },
@@ -86,22 +86,15 @@ const shopPurchasesSchema = new mongoose.Schema({
     followUpUpdatedAt: { type: Date, default: null },
     pickedUpAt: { type: Date, default: null },
     pickedUpBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', default: null },
-    reviewHistory: { type: [shopPurchaseReviewEntrySchema], default: [] },
+    reviewHistory: { type: [OrderHistoryEntry], default: [] },
     referral: { type: String, default: null, maxlength: 40 },
     heardFrom: { type: String, enum: ['instagram', 'discord', 'friend', 'class', 'email', 'other', null], default: null }
 }, { timestamps: true })
 
-shopPurchasesSchema.index({ userId: 1 })
-shopPurchasesSchema.index({ status: 1, confirmedAt: 1 })
+Order.index({ userId: 1 })
+Order.index({ status: 1, confirmedAt: 1 })
 // Officer review lists oldest first, with _id breaking ties, within one status or across all.
-shopPurchasesSchema.index({ status: 1, confirmedAt: 1, _id: 1 })
-shopPurchasesSchema.index({ confirmedAt: 1, _id: 1 })
+Order.index({ status: 1, confirmedAt: 1, _id: 1 })
+Order.index({ confirmedAt: 1, _id: 1 })
 // Shop insights count the orders that came through each post's tracked link.
-shopPurchasesSchema.index({ referral: 1 })
-
-export {
-    shopHoldLineSchema as LineItem,
-    shopHoldsSchema as InventoryHold,
-    shopPurchaseReviewEntrySchema as OrderHistoryEntry,
-    shopPurchasesSchema as Order
-};
+Order.index({ referral: 1 })

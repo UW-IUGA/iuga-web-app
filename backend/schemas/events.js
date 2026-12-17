@@ -4,7 +4,7 @@ import mongoose from 'mongoose';
     Snapshot of the person hosting an event, copied from the event request through
     approval. name fits any host; userId links an IUGA member when one exists.
 */
-const eventHostSchema = new mongoose.Schema({
+export const EventHost = new mongoose.Schema({
     name: { type: String, trim: true, maxlength: 120, required: true },
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', default: null }
 }, { _id: false })
@@ -12,7 +12,7 @@ const eventHostSchema = new mongoose.Schema({
 /* Events Schema:
     image fields such as ePics are handled by Multer.
 */
-const eventsSchema = new mongoose.Schema({
+export const Event = new mongoose.Schema({
     eName: { type: String, required: true },
     eOrganizers: { type: String, required: true },
     eStartDate: { type: Date, required: true },
@@ -32,13 +32,13 @@ const eventsSchema = new mongoose.Schema({
         qId: { type: String, required: true },
         qString: { type: String, required: true }
     }],
-    eHost: { type: eventHostSchema, default: null }
+    eHost: { type: EventHost, default: null }
 })
 
 /* Feedback Schema:
     Participant information for a given event.
 */
-const participantsSchema = new mongoose.Schema({
+export const Participant = new mongoose.Schema({
     pUID: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', required: true },
     eID: { type: mongoose.Schema.Types.ObjectId, ref: 'Events', required: true },  //
     rsvpAnswers: [{
@@ -52,7 +52,7 @@ const participantsSchema = new mongoose.Schema({
 /* Event Requests Schema:
     Tracks an event from officer submission through publication and operations.
 */
-const eventRequestsSchema = new mongoose.Schema({
+export const EventRequest = new mongoose.Schema({
     requesterId: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', required: true },
     organizerId: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', required: true },
     eventName: { type: String, required: true, trim: true, maxlength: 120 },
@@ -118,17 +118,17 @@ const eventRequestsSchema = new mongoose.Schema({
     reviewLink: { type: String, trim: true, maxlength: 1000 },
     reviewReceivedAt: Date,
     reviewReceivedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', default: null },
-    eHost: { type: eventHostSchema, default: null },
+    eHost: { type: EventHost, default: null },
     eShowParticipants: { type: Boolean, default: false }
 }, { timestamps: true })
 
-eventRequestsSchema.index({ status: 1, proposedStartDate: 1 })
-eventRequestsSchema.index({ requesterId: 1, createdAt: -1 })
+EventRequest.index({ status: 1, proposedStartDate: 1 })
+EventRequest.index({ requesterId: 1, createdAt: -1 })
 
 /* Event Reviews Schema:
     Stores the required organizer and distinct-member post-event reviews.
 */
-const eventReviewsSchema = new mongoose.Schema({
+export const EventReview = new mongoose.Schema({
     eventRequestId: { type: mongoose.Schema.Types.ObjectId, ref: 'EventRequests', required: true },
     reviewerId: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', required: true },
     reviewerRole: { type: String, enum: ['organizer', 'member'], required: true },
@@ -141,13 +141,5 @@ const eventReviewsSchema = new mongoose.Schema({
     extenuatingCircumstances: { type: String, trim: true, maxlength: 2000 }
 }, { timestamps: true })
 
-eventReviewsSchema.index({ eventRequestId: 1, reviewerRole: 1 }, { unique: true })
-eventReviewsSchema.index({ eventRequestId: 1, reviewerId: 1 }, { unique: true })
-
-export {
-    eventHostSchema as EventHost,
-    eventsSchema as Event,
-    participantsSchema as Participant,
-    eventRequestsSchema,
-    eventReviewsSchema
-};
+EventReview.index({ eventRequestId: 1, reviewerRole: 1 }, { unique: true })
+EventReview.index({ eventRequestId: 1, reviewerId: 1 }, { unique: true })

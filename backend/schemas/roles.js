@@ -4,7 +4,7 @@ import mongoose from 'mongoose';
     Defines a reusable officer role and the backend permissions it grants.
     roleKey is the stable internal identifier; roleName is shown to users.
 */
-const rolesSchema = new mongoose.Schema({
+export const Role = new mongoose.Schema({
     roleName: { type: String, required: true, trim: true },
     roleKey: { type: String, required: true, unique: true, lowercase: true, trim: true },
     roleDescription: { type: String, default: "" },
@@ -18,7 +18,7 @@ const rolesSchema = new mongoose.Schema({
     Connects users to roles, committees, and reporting relationships.
     assignedBy identifies the authenticated user who made the assignment.
 */
-const roleAssignmentsSchema = new mongoose.Schema({
+export const RoleAssignment = new mongoose.Schema({
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', required: true },
     roleId: { type: mongoose.Schema.Types.ObjectId, ref: 'Roles', required: true },
     committeeId: { type: mongoose.Schema.Types.ObjectId, ref: 'Committees', default: null },
@@ -31,10 +31,5 @@ const roleAssignmentsSchema = new mongoose.Schema({
     isActive: { type: Boolean, default: true }
 }, { timestamps: true })
 
-roleAssignmentsSchema.index({ userId: 1, isActive: 1 })
-roleAssignmentsSchema.index({ roleId: 1, isActive: 1 })
-
-export {
-    rolesSchema as Role,
-    roleAssignmentsSchema as RoleAssignment
-};
+RoleAssignment.index({ userId: 1, isActive: 1 })
+RoleAssignment.index({ roleId: 1, isActive: 1 })

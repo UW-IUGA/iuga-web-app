@@ -9,7 +9,7 @@ import { discordRsoRequestsSchema } from "./discord/rsos/requests.js";
 // Preserve the Mongoose 6 unknown-filter behavior during the staged upgrade.
 mongoose.set("strictQuery", true);
 
-let models = {};
+const models = {};
 
 async function connectToDatabase(){
     const db_uri = process.env.DB_URI;
@@ -39,8 +39,8 @@ async function connectToDatabase(){
   models.DefaultProductLimit = mongoose.model("ShopLimitDefault", schemas.DefaultProductLimit);
   models.StoreSettings = mongoose.model("ShopSettings", schemas.StoreSettings);
 
-  models.EventRequests = mongoose.model("EventRequests", schemas.eventRequestsSchema);
-  models.EventReviews = mongoose.model("EventReviews", schemas.eventReviewsSchema);
+  models.EventRequests = mongoose.model("EventRequests", schemas.EventRequest);
+  models.EventReviews = mongoose.model("EventReviews", schemas.EventReview);
   models.Committee = mongoose.model("Committees", schemas.Committee);
 
   models.CommitteeRecruitment = mongoose.model("CommitteeRecruitment", committeeRecruitmentSchema);

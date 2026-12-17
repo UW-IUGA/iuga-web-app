@@ -17,6 +17,7 @@ import { sendSuccess } from "../helpers/sendSuccess.js";
 import { isKnownPermission, requirePermission } from "../utils/auth.js";
 
 const USER_PAGE_SIZE = 25;
+const USER_MAX_PAGE = 1000;
 const USER_SEARCH_MAX_LENGTH = 120;
 
 const router = express.Router();
@@ -173,19 +174,28 @@ router.patch(
 Purpose: List users for the role-management interface, A to Z by name, a page at a time, without returning
          secrets. An empty search lists everyone; otherwise name or email must contain it.
 Authentication/Authorization Requirements: users.roles.manage
-Expected Request Information: Query search (optional, at most 120 characters) and page (1 or more, default 1).
-Expected Response Information: 200 { users, page, pageSize, total }; 400 for a search that is too long.
+Expected Request Information: Optional scalar search (up to 120 characters) and decimal page (1–1,000, default 1).
+Expected Response Information: 200 { users, page, pageSize, total }; 400 for an invalid query.
 */
 router.get(
   "/users",
   requirePermission("users.roles.manage"),
   async (req, res) => {
-    const search =
-      typeof req.query.search === "string" ? req.query.search.trim() : "";
-    if (search.length > USER_SEARCH_MAX_LENGTH)
+    const { search: rawSearch = "", page: rawPage = "1" } = req.query;
+    if (typeof rawSearch !== "string") {
+      return sendError(res, 400, "search must be a single text value");
+    }
+    const search = rawSearch.trim();
+    if (search.length > USER_SEARCH_MAX_LENGTH) {
       return sendError(res, 400, `search must be at most ${USER_SEARCH_MAX_LENGTH} characters`);
-    const requestedPage = Number.parseInt(req.query.page, 10);
-    const page = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+    }
+    const page = typeof rawPage === "string" && /^[1-9][0-9]*$/.test(rawPage)
+      ? Number(rawPage)
+      : NaN;
+    // Bound skip() work and reject malformed pagination instead of returning page one.
+    if (!(page <= USER_MAX_PAGE)) {
+      return sendError(res, 400, `page must be an integer from 1 to ${USER_MAX_PAGE}`);
+    }
 
     try {
       const pattern = new RegExp(escapeRegex(search), "i");

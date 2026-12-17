@@ -107,7 +107,7 @@ unauthorized: authentication required
 
 ### 1.5 Deploy: Container fails to start
 
-**Symptom:** Jenkins Deploy stage succeeds but the container exits immediately.
+**Symptom:** The Deploy stage fails, or the new container exits soon after it starts. Start with the Jenkins log: if the candidate failed its readiness check, Jenkins prints its logs before removing it.
 
 **Probable causes:**
 1. Port conflict on the host (e.g., another process already bound to the port).
@@ -189,8 +189,8 @@ Check that the Jenkins worker's public IP is whitelisted in MongoDB Atlas (Proje
 **Symptom:** Container exits within seconds of starting. `docker ps -a` shows `STATUS Exited`.
 
 **Probable causes:**
-1. Missing `.env.prod` file (the runtime stage copies `backend/` but `.env.prod` is gitignored and must exist on the build host).
-2. Node.js `app.js` throws an uncaught exception during `import`.
+1. Required runtime configuration is missing or invalid. Jenkins passes it to the container at startup; don't add a `.env.prod` file to the build host to fix a Jenkins deployment.
+2. An import or another startup step throws an uncaught exception.
 
 **Diagnosis steps:**
 1. Check full logs:

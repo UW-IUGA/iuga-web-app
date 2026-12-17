@@ -15,7 +15,7 @@ Every deployed environment (staging, production) follows the same five-stage pip
 | Checkout | Jenkins clones `github.com/UW-IUGA/iuga-web-app` (production checks out `*/main`; staging uses `checkout scm` with the job set to `*/dev`) using the `github_classic` credential. | Jenkins |
 | Build | `docker build` receives `--build-arg DEPLOY_ENV` and the public `--build-arg VITE_API_URL` for the target environment. | Jenkins |
 | Push to Registry | `docker push` to Docker Hub after authenticating with the `dockerhub` credential. | Docker Hub |
-| Deploy | `docker pull`, start the new build as a candidate on a temp port, health-check it (`/readyz`), then swap onto the live port only if healthy. **A broken build never takes the site down** — the previous working container keeps serving and the pipeline fails. | Production host |
+| Deploy | Start the candidate on a temporary port and check `/readyz`. If it fails, keep the live container. If it passes, replace the live container and check it again. | Deployment host |
 | Status report | Jenkins posts a commit status to GitHub (`iuga/jenkins/cicd/<env>`). | Jenkins |
 
 ### Trigger
@@ -101,7 +101,7 @@ The [Dockerfile](../Dockerfile) is a multi-stage build:
    - Copies `backend/` into `/app/backend`
    - Copies built frontend from build stage into `/app/frontend/build`
    - Exposes `$PORT` (default 7777)
-   - Runs **`npm run deploy`** → `dotenv -e ./env/.env.prod node ./bin/www.cjs`
+   - Runs `npm run deploy` from `backend/` with local development mode disabled. Jenkins supplies runtime settings when it starts the container.
 
 ---
 
@@ -129,7 +129,7 @@ The [Dockerfile](../Dockerfile) is a multi-stage build:
 
 ### Deploy-time health-gated swap (try and fall back)
 
-Every deploy follows this flow per environment. The previous working container is never touched until the new build proves healthy:
+Every deploy follows this flow per environment. The old container keeps serving while the candidate is checked. The swap and any rollback can briefly interrupt service:
 
 ```
                        ┌────────────────────────────────────────────────────────┐
@@ -160,7 +160,7 @@ Every deploy follows this flow per environment. The previous working container i
         ┌─────────────────────────────────────┐
         │ 7. Rollback: re-run the :last-good  │
         │    image on live port, pipeline     │
-        │    FAILS (site stays up)            │
+        │    FAILS                            │
         └─────────────────────────────────────┘
 ```
 
@@ -252,19 +252,15 @@ Before deploying this release:
 
 ## Rollback
 
-The pipeline now deploys with an **automated health gate**, so a broken build does not take the site down:
+The pipeline checks the candidate before replacing the live container. If the new live container fails its check, the pipeline attempts a rollback. The swap and rollback can interrupt service:
 
-1. **Before switchover:** the new build starts as a candidate on a temp port and is health-checked against `GET /readyz` (up to 180s). If it fails, the candidate is removed, the old container keeps serving, and the pipeline fails — **no action needed**.
-2. **After switchover:** the promoted container is re-checked on the live port (up to 30s). If it fails, the pipeline automatically rolls back to the `:last-good` image (the last build that passed the health check) and reports failure.
-3. **Immutable images:** every build is tagged with its Jenkins `BUILD_NUMBER`, so the previous working image is always available on Docker Hub.
+1. **Before the swap:** the new build starts as a candidate on a temp port and is health-checked against `GET /readyz` (up to 180s). If it fails, the candidate is removed, the old container keeps serving, and the pipeline fails — **no action needed**.
+2. **After the swap:** the new live container is re-checked on the live port (up to 30s). If it fails, the pipeline automatically rolls back to the `:last-good` image (the last build that passed the health check) and reports failure.
+3. **Build tags:** Jenkins publishes each image under its build number. Check Docker Hub for the exact tag before relying on it for recovery.
 
-### Manual rollback (if ever needed)
+### If automatic rollback fails
 
-```bash
-docker pull iuga/iuga-web-app-<env>:last-good
-docker rm -f iuga-web-<env>
-docker run ... iuga/iuga-web-app-<env>:last-good
-```
+Check the Jenkins log and verify the live port using [the deployment checks above](#how-to-verify-a-deployment). If the site is still down, involve the deployment maintainer before removing or replacing containers. A manual recovery needs the correct image tag, runtime credentials, network, and uploads mount. Use the matching Jenkinsfile and [`ci/deploy.groovy`](../ci/deploy.groovy) as the reference. Automatic rollback turns off shop checkout; don't re-enable it until the maintainer verifies the recovered build.
 
 ---
 

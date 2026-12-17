@@ -215,7 +215,7 @@ db.roleassignments.insertOne({ userId: ObjectId("<user id>"), roleId: ObjectId("
 
 For production, use the outgoing officer's term-end date for the bootstrap assignment instead of `expiresAt: null`. If the catalog is empty, use the role API to create the board's job-specific roles before assigning them in Members → Roles. The page assigns existing roles; it does not edit the catalog.
 
-**Upgrading from a release that used `uType: "Admin"`:** such accounts lose officer tools after the update until they receive a role with the permissions they need. Event request tools need `events.requests.manage`.
+**Upgrading from a release that used `uType: "Admin"`:** such accounts lose officer tools after the update until they receive a role with the permissions they need.
 
 ---
 

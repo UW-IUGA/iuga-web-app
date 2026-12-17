@@ -239,14 +239,17 @@ async function main() {
 
     const nowMs = Date.now();
     await ShopPosts.insertMany(
-      POSTS.map((post) => ({
-        postedAt: new Date(pacificMs(keyDaysAgo(nowMs, post.daysAgo), parseTime(post.at))),
-        kind: post.kind,
-        title: post.title,
-        url: post.url,
-        refCode: post.code,
-        createdBy: buyers[0]._id,
-      })),
+      POSTS.map((post) => {
+        const publishedAt = new Date(pacificMs(keyDaysAgo(nowMs, post.daysAgo), parseTime(post.at)));
+        return {
+          publishedAt,
+          format: post.kind,
+          title: post.title,
+          url: post.url,
+          refCode: post.code,
+          createdBy: buyers[0]._id,
+        };
+      }),
     );
 
     const plan = buildPlan(nowMs);

@@ -18,7 +18,7 @@ export const DAY_MS = 24 * 60 * 60 * 1000;
 export const POST_WINDOW_DAYS = 3;
 export const RANGE_DAYS = [14, 30, 90];
 export const DEFAULT_RANGE_DAYS = 30;
-export const POST_KINDS = ["reel", "post", "story", "other"];
+export const POST_FORMATS = ["reel", "post", "story", "other"];
 export const MAX_POST_TITLE = 80;
 export const MAX_POST_URL = 300;
 const MAX_PURCHASES = 50000;
@@ -119,15 +119,15 @@ export function summarizeInsights({ purchases, posts, linkOrders = {}, nowMs, da
     }).length;
 
   const postSummaries = posts
-    .filter((post) => inRange.has(dayKey(new Date(post.postedAt).getTime())))
+    .filter((post) => inRange.has(dayKey(new Date(post.publishedAt).getTime())))
     .map((post) => {
-      const postedMs = new Date(post.postedAt).getTime();
+      const postedMs = new Date(post.publishedAt).getTime();
       return {
         id: String(post._id),
-        postedAt: new Date(postedMs).toISOString(),
+        publishedAt: new Date(postedMs).toISOString(),
         day: dayKey(postedMs),
         minute: minuteOfDay(postedMs),
-        kind: post.kind,
+        format: post.format,
         title: post.title,
         url: post.url ?? null,
         refCode: post.refCode,
@@ -165,9 +165,9 @@ export async function getInsights(models, { days, nowMs }) {
     .limit(MAX_PURCHASES)
     .lean();
   const posts = await models.PromotionalPost.find({
-    postedAt: { $gte: new Date(nowMs - (days + 1) * DAY_MS) },
+    publishedAt: { $gte: new Date(nowMs - (days + 1) * DAY_MS) },
   })
-    .sort({ postedAt: 1, _id: 1 })
+    .sort({ publishedAt: 1, _id: 1 })
     .lean();
   const codes = posts.map((post) => post.refCode);
   const grouped = codes.length
@@ -199,12 +199,12 @@ function newRefCode(title) {
  * @behavior Logs a post and gives it a unique tracked-link code made from its title, retrying on the rare
  *           duplicate code.
  */
-export async function createPost(models, { postedAt, kind, title, url, createdBy }) {
+export async function createPost(models, { publishedAt, format, title, url, createdBy }) {
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
       const post = await models.PromotionalPost.create({
-        postedAt,
-        kind,
+        publishedAt,
+        format,
         title,
         url,
         refCode: newRefCode(title),

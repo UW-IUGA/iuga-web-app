@@ -365,15 +365,15 @@ shopPurchasesSchema.index({ referral: 1 })
     that link save it as their referral.
 */
 const shopPostsSchema = new mongoose.Schema({
-    postedAt: { type: Date, required: true },
-    kind: { type: String, enum: ['reel', 'post', 'story', 'other'], required: true },
+    publishedAt: { type: Date, required: true },
+    format: { type: String, enum: ['reel', 'post', 'story', 'other'], required: true },
     title: { type: String, required: true, trim: true, maxlength: 80 },
     url: { type: String, default: null, maxlength: 300 },
     refCode: { type: String, required: true, unique: true, maxlength: 40 },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', required: true }
 }, { timestamps: true })
 
-shopPostsSchema.index({ postedAt: 1, _id: 1 })
+shopPostsSchema.index({ publishedAt: 1, _id: 1 })
 
 /* Shop Capacity Schema:
     Units of one product reserved or purchased for one drop. Keyed by the drop (catalogId), not

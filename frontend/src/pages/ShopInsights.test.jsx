@@ -52,10 +52,10 @@ function insights(overrides = {}) {
     posts: [
       {
         id: POST_ID,
-        postedAt: "2030-03-02T01:00:00.000Z",
+        publishedAt: "2030-03-02T01:00:00.000Z",
         day: "2030-03-01",
         minute: 17 * 60,
-        kind: "reel",
+        format: "reel",
         title: "Hoodie reel",
         url: "https://www.instagram.com/reel/abc/",
         refCode: "hoodie-reel-ab12",
@@ -241,7 +241,7 @@ describe("ShopInsightsPage", () => {
     const second = {
       ...first,
       id: "64b0000000000000000000cc",
-      postedAt: "2030-03-03T01:00:00.000Z",
+      publishedAt: "2030-03-03T01:00:00.000Z",
       title: "Restock story",
       refCode: "restock-story-ef56",
       before: 3,
@@ -275,8 +275,8 @@ describe("ShopInsightsPage", () => {
         status: "success",
         post: {
           id: "64b0000000000000000000bb",
-          postedAt: "2030-03-03T18:00:00.000Z",
-          kind: "story",
+          publishedAt: "2030-03-03T18:00:00.000Z",
+          format: "story",
           title: "Last call story",
           url: null,
           refCode: "last-call-story-cd34",
@@ -295,8 +295,8 @@ describe("ShopInsightsPage", () => {
     expect(post.url).toBe("/api/v1/shop/insights/posts");
     expect(post.body).toEqual({
       title: "Last call story",
-      kind: "story",
-      postedAt: new Date("2030-03-03T10:00").toISOString(),
+      format: "story",
+      publishedAt: new Date("2030-03-03T10:00").toISOString(),
     });
     await waitFor(() => expect(calls.filter((call) => call.method === "GET")).toHaveLength(2));
 

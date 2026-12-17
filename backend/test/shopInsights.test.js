@@ -71,8 +71,8 @@ describe("shop insights summary", () => {
       days: 14,
       linkOrders: { "reel-a1b2": 7 },
       posts: [
-        { _id: "p1", postedAt: new Date(posted), kind: "reel", title: "Hoodie drop", url: null, refCode: "reel-a1b2" },
-        { _id: "p0", postedAt: new Date("2030-01-01T19:00:00Z"), kind: "post", title: "Old", url: null, refCode: "old-0000" },
+        { _id: "p1", publishedAt: new Date(posted), format: "reel", title: "Hoodie drop", url: null, refCode: "reel-a1b2" },
+        { _id: "p0", publishedAt: new Date("2030-01-01T19:00:00Z"), format: "post", title: "Old", url: null, refCode: "old-0000" },
       ],
       purchases: [
         purchase(new Date(posted - 80 * HOUR).toISOString()), // outside the window before
@@ -84,10 +84,10 @@ describe("shop insights summary", () => {
     });
     assert.deepEqual(summary.posts, [{
       id: "p1",
-      postedAt: new Date(posted).toISOString(),
+      publishedAt: new Date(posted).toISOString(),
       day: "2030-03-08",
       minute: 11 * 60,
-      kind: "reel",
+      format: "reel",
       title: "Hoodie drop",
       url: null,
       refCode: "reel-a1b2",
@@ -109,4 +109,6 @@ describe("shop insights summary", () => {
     assert.equal(minuteOfDay(Date.parse("2030-07-08T19:00:00Z")), 12 * 60);
     assert.equal(minuteOfDay(Date.parse("2030-07-08T06:59:00Z")), 23 * 60 + 59);
   });
+
+
 });

@@ -33,8 +33,8 @@ run("model registry", () => {
 
   it("finds a post saved under the old name by its new name", async () => {
     const saved = await models.ShopPosts.create({
-      postedAt: new Date("2026-12-01T20:00:00Z"),
-      kind: "post",
+      publishedAt: new Date("2026-12-01T20:00:00Z"),
+      format: "post",
       title: "Hoodie drop",
       refCode: "hoodie-drop-ab12",
       createdBy: new mongoose.Types.ObjectId(),

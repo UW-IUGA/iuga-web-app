@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { after, before, describe, it } from "node:test";
+import { after, before, beforeEach, describe, it } from "node:test";
 import mongoose from "mongoose";
 import { shopPostsSchema, shopPurchasesSchema } from "../schemas/schemas.js";
 import {
@@ -32,22 +32,48 @@ run("shop insights posts on MongoDB", () => {
     await models.PromotionalPost.init();
   });
 
+  beforeEach(async () => {
+    await models.PromotionalPost.deleteMany({});
+    await models.ShopPurchases.deleteMany({});
+  });
+
   after(async () => {
     await connection.dropDatabase();
     await connection.close();
   });
 
+  it("stores the publication time and format without duplicate fields", async () => {
+    const publishedAt = new Date("2030-03-07T18:00:00Z");
+    const post = await createPost(models, {
+      publishedAt,
+      format: "post",
+      title: "Hoodie drop",
+      url: null,
+      createdBy: officerId,
+    });
+    const stored = await models.PromotionalPost.findById(post._id).lean();
+    assert.deepEqual(
+      {
+        kind: stored.kind,
+        format: stored.format,
+        postedAt: stored.postedAt,
+        publishedAt: stored.publishedAt,
+      },
+      { kind: undefined, format: "post", postedAt: undefined, publishedAt },
+    );
+  });
+
   it("logs posts, counts paid orders placed through a link, then removes one post", async () => {
     const earlier = await createPost(models, {
-      postedAt: new Date("2030-03-05T18:00:00Z"),
-      kind: "story",
+      publishedAt: new Date("2030-03-05T18:00:00Z"),
+      format: "story",
       title: "Sizes are up",
       url: null,
       createdBy: officerId,
     });
     const post = await createPost(models, {
-      postedAt: new Date("2030-03-09T18:00:00Z"),
-      kind: "reel",
+      publishedAt: new Date("2030-03-09T18:00:00Z"),
+      format: "reel",
       title: "Hoodie drop!",
       url: null,
       createdBy: officerId,

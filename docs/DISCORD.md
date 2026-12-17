@@ -69,7 +69,7 @@ To keep the cards to moderators, limit the channel's View Channel permission to 
 - **Who can review.** Anyone with `DISCORD_MOD_ROLE_ID` or `DISCORD_IUGA_OFFICER_ROLE_ID`, or anyone with the Discord Administrator permission, can use the buttons. The submitter can't approve or deny their own event.
 - **Approve.** The approval checks that the request is still pending before it does anything. Then it marks the request approved, creates the `Events` row, and updates the card to show who approved it. The buttons come off the card.
 - **A second approve.** Clicking again gets "already reviewed." No second event is created. Two clicks at the same moment can't publish twice, because only one update can move the row out of `pending`.
-- **Publish fails.** If the `Events` insert fails, the request goes back to `pending`, and the moderator is asked to try again.
+- **Publish fails.** The approval and the `Events` insert happen together. If the bot can't confirm the result, the moderator sees "Couldn't confirm publication. Try approving again to check the current status." Approving again publishes the event if the request is still `pending`, or answers "already reviewed" if the first try went through.
 - **Deny.** The button opens a short form with an optional reason. Submitting it marks the request denied, updates the card, and sends the officer a DM. If the DM fails, the denial still stands.
 
 ## What gets published

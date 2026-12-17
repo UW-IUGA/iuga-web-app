@@ -84,7 +84,7 @@ Jenkins requires these credential IDs (values are **not** in this repository):
 
 The [Dockerfile](../Dockerfile) is a multi-stage build:
 
-1. **Build stage** (`FROM node:22-alpine AS build`)
+1. **Build stage** (`FROM node:22.23.5-alpine AS build`)
    - Copies `frontend/` into `/app/frontend`
    - Installs npm dependencies
    - Embeds the public `VITE_API_URL` supplied by the deployment pipeline:
@@ -96,7 +96,7 @@ The [Dockerfile](../Dockerfile) is a multi-stage build:
 
    - Runs `npm run build`
 
-2. **Runtime stage** (`FROM node:22-alpine`)
+2. **Runtime stage** (`FROM node:22.23.5-alpine`)
    - Installs `tzdata` (sets `TZ=America/Los_Angeles`) and `git`
    - Copies `backend/` into `/app/backend`
    - Copies built frontend from build stage into `/app/frontend/build`

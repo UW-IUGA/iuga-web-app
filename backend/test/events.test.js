@@ -84,6 +84,19 @@ describe("event Mongoose boundaries", () => {
     ]);
   });
 
+  it("returns a Discord event link to guests without a native RSVP", async () => {
+    const link = { title: "Event link", url: "https://example.org/signup?from=discord" };
+    const event = makeEvent({ eAltLink: link, eRsvpEnabled: false });
+    const result = await api.request("GET", `/api/v1/events/id/${eventId}`, undefined, {
+      session: { isAuthenticated: false },
+      models: { Events: { findById: () => query(event) } },
+    });
+
+    assert.equal(result.status, 200);
+    assert.deepEqual(result.body.eAltLink, link);
+    assert.equal(result.body.rsvpEnabled, false);
+  });
+
   it("returns the thumbnail to signed-out visitors without an RSVP state", async () => {
     const event = makeEvent({ eThumbnailPath: "https://example.test/baseline.jpg" });
     const result = await api.request("GET", "/api/v1/events", undefined, {

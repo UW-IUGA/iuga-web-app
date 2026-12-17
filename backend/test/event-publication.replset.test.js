@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, beforeEach, describe, it } from "node:test";
 import mongoose from "mongoose";
-import { eventRequestsSchema, eventsSchema, usersSchema } from "../schemas/schemas.js";
+import eventsRouter from "../routes/api/v1/controllers/events.js";
+import { eventRequestsSchema, eventsSchema, participantsSchema, usersSchema } from "../schemas/schemas.js";
 import eventRequestsRouter from "../routes/api/v1/controllers/eventRequests.js";
 import { createEventFlow } from "../discord/events/flow.js";
 import { createServerRoles } from "../discord/roles.js";
@@ -37,6 +38,7 @@ describe("event approval against a MongoDB replica set", { skip: !uri }, () => {
     });
     models = {
       Events: connection.model("Events", eventSchema),
+      Participants: connection.model("Participants", participantsSchema),
       EventRequests: connection.model("EventRequests", requestSchema),
       DiscordEventSubmissions: connection.model("DiscordEventSubmissions", discordSubmissionsSchema),
       Users: connection.model("Users", usersSchema),
@@ -73,8 +75,9 @@ describe("event approval against a MongoDB replica set", { skip: !uri }, () => {
     return { request, approve: () => api.request("POST", `${mountPath}/${request.id}/approve`, {}) };
   }
 
-  async function submitDiscordEvent() {
+  async function submitDiscordEvent(rsvpUrl) {
     const request = await models.DiscordEventSubmissions.create({
+      rsvpUrl,
       submitterDiscordId, rsoKey: "iuga", rsoName: "IUGA", eName: "Workshop",
       eStartDate: start, eDescription: "Practice together", eLocation: "Mary Gates Hall", eLabels: ["Academic"],
     });
@@ -153,6 +156,44 @@ describe("event approval against a MongoDB replica set", { skip: !uri }, () => {
     assert.equal((await approval).status, 409);
     assert.equal((await models.EventRequests.findById(request.id)).status, "denied");
     assert.equal(await models.Events.countDocuments(), 0);
+  });
+
+  async function guestEventDetails(t, eventId) {
+    const events = await makeTestApi({
+      router: eventsRouter,
+      mountPath: "/api/v1/events",
+      models,
+      session: { isAuthenticated: false },
+    });
+    t.after(() => events.close());
+    return events.request("GET", `/api/v1/events/id/${eventId}`);
+  }
+
+  it("still serves a previously published event missing optional RSVP fields", async (t) => {
+    // Insert the historical shape without applying today's schema defaults on write.
+    const { insertedId } = await models.Events.collection.insertOne({
+      eName: "Past workshop",
+      eOrganizers: "IUGA",
+      eStartDate: new Date("2022-01-01T18:00:00Z"),
+      eLocation: "Campus",
+      eDescription: "Practice together",
+    });
+    const result = await guestEventDetails(t, insertedId);
+    assert.equal(result.status, 200);
+    assert.equal(result.body.eName, "Past workshop");
+    assert.equal(result.body.eAltLink?.url, undefined);
+  });
+
+  it("publishes the submitted Discord link through the signed-out event details API", async (t) => {
+    const url = "https://example.org/signup?from=discord&event=workshop";
+    const { request, approve } = await submitDiscordEvent(url);
+    await approve();
+    const { publishedEventId } = await models.DiscordEventSubmissions.findById(request.id);
+    assert.ok(publishedEventId);
+
+    const result = await guestEventDetails(t, publishedEventId);
+    assert.equal(result.status, 200);
+    assert.deepEqual(result.body.eAltLink, { title: "Event link", url });
   });
 
   it("doesn't announce a rolled-back Discord event or announce twice on concurrent retries", async (t) => {

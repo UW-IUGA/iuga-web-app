@@ -146,8 +146,6 @@ function EventRsvp({ event }) {
   const hasNotStarted = event.start > new Date();
   if (!hasNotStarted) return null;
 
-  // The event's own link comes with the list, so it shows while RSVP details load or after they fail,
-  // and whether or not the event also takes an RSVP here.
   const signUpLink = event.link;
 
   let content;

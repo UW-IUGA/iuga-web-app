@@ -3,6 +3,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 let analytics;
 
+const disableKey = "ga-disable-G-ZJHJMRR21Y";
+
 beforeEach(async () => {
   vi.resetModules();
   vi.stubEnv("PROD", true);
@@ -14,7 +16,7 @@ afterEach(() => {
   document.getElementById("iuga-analytics-tag")?.remove();
   delete window.dataLayer;
   delete window.gtag;
-  delete window["ga-disable-G-R1KY8FTRQE"];
+  delete window[disableKey];
   window.history.replaceState(null, "", "/");
   vi.unstubAllEnvs();
 });
@@ -22,7 +24,7 @@ afterEach(() => {
 it("loads Google for visitors who have not made a choice", () => {
   analytics.updateAnalytics("/", null);
   expect(document.getElementById("iuga-analytics-tag")).not.toBeNull();
-  expect(window["ga-disable-G-R1KY8FTRQE"]).toBe(false);
+  expect(window[disableKey]).toBe(false);
 });
 
 it("does not load Google after opt-out or when the deployment flag is disabled", () => {
@@ -40,7 +42,7 @@ it("sends only allowlisted page views and shop events without query strings or c
   analytics.trackProductView("bag");
   analytics.trackCheckoutStart();
   analytics.updateAnalytics("/shop/checkout/private-hold", "yes");
-  expect(window["ga-disable-G-R1KY8FTRQE"]).toBe(true);
+  expect(window[disableKey]).toBe(true);
   analytics.updateAnalytics("/student-voice", "yes");
   analytics.updateAnalytics("/admin", "yes");
   analytics.updateAnalytics("/shop", "no");

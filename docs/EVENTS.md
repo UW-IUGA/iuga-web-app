@@ -8,10 +8,12 @@ This guide follows the event from its source, through the API and page, to the c
 
 The calendar reads event records from the backend. IUGA creates those records in two ways:
 
-1. **An officer request is approved.** An officer submits a request in Event operations. Leadership approval creates an `Events` record and links it to the request. The new record then appears in the public event list.
+1. **A Discord submission is approved.** A verified RSO officer submits an event with `/event`, and a moderator approves it in Discord. Approval creates an `Events` record and links it to the submission. See [DISCORD.md](./DISCORD.md#event-approval).
 2. **An event is added directly.** Events that need a poster, public categories, or an outside sign-up link are listed in `backend/publishedEvents.js`. The server inserts these records at startup if their IDs are not already in the database. It does not overwrite records that already exist.
 
-The event request and the published event are separate records. A request is planning and review work. The published event is what the homepage and calendar display. See [BACKEND.md](./BACKEND.md) for the API contract and instructions for adding a directly published event.
+The Discord submission and the published event are separate records. The submission is the moderation record. The published event is what the homepage and calendar display. See [BACKEND.md](./BACKEND.md) for the API contract and instructions for adding a directly published event.
+
+Officers plan events in Google Sheets, not on the website.
 
 ## What visitors see
 
@@ -58,14 +60,6 @@ The RSVP block depends on the event and visitor:
 
 In development, sample event details come from the mock data and RSVP succeeds locally after a short delay. No RSVP request is sent to the backend.
 
-## Officer event requests
-
-Visitors with `events.requests.manage` see Event operations below the public calendar. `EventOperations.jsx` lists requests, lets officers filter and search them, and opens a request's details. Officers can submit an event request with its name, group, dates, audience, and description. Leadership reviews the request; after approval, the backend creates the event record used by the public calendar.
-
-Each request tracks these checkpoints: proposal, meeting, finance, room, marketing, purchases, completion, and review. The UI receives separate permissions for leadership approval, finance, and purchase completion. The backend enforces those permissions too; hiding a control in the UI is not the access check.
-
-The request workspace calls `/api/v1/event-requests`. See [BACKEND.md](./BACKEND.md), under “Event administration,” for the routes, permission rules, and request lifecycle.
-
 ## Previous event recaps
 
 The `Previous events` section below the calendar is a separate, local collection. `PastEvents.jsx` reads entries from `assets/data/PastEventsData.js`; it does not fetch them from the event API. Each entry has event copy and a list of photos. `PastEventCard.jsx` shows the recap, and `PhotoLightbox.jsx` opens the photos in a viewer rendered outside the calendar's layout.
@@ -80,11 +74,10 @@ Each photo has a full-size WebP and a smaller thumbnail in `assets/gallery/past-
 |---|---|
 | `frontend/src/App.jsx` | Routes `/` and `/events`. |
 | `frontend/src/components/HomeEvents.jsx` | Loads and displays the homepage event teaser through `useEventList`. |
-| `frontend/src/pages/Events.jsx` | Composes the calendar, views, previous event recaps, and officer workspace. |
+| `frontend/src/pages/Events.jsx` | Composes the calendar, views, and previous event recaps. |
 | `frontend/src/hooks/useEventList.js` | Loads the public event list and owns its loading, failure, and retry states. |
 | `frontend/src/hooks/useCalendarView.js` | Reads and updates the selected view and date in the URL. |
 | `frontend/src/components/eventsCalendar/` | Calendar controls, views, event details, RSVP context, and previous-event section. |
-| `frontend/src/components/EventOperations.jsx` | Officer request list, filters, form, and request details. |
 | `frontend/src/utils/calendar/calendar.js` | Event normalization, grids, and Pacific dates and times for both the homepage and calendar. |
 | `frontend/src/assets/data/PastEventsData.js` | Local previous-event copy and photo references. |
 | `frontend/src/stylesheets/components/eventsCalendar/` | Styles for the calendar components, scoped to `.eventsCalendar`. |

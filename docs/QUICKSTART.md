@@ -22,13 +22,15 @@ The setup script installs the root, frontend, and backend dependencies from thei
 
 Run these commands from the repository root.
 
-### Full stack (one command)
+### Full stack
 
-Start Docker. Create a local environment file before the first run:
+Start Docker. If `backend/env/.env.dev` doesn't exist, create it from the template:
 
 ```bash
 mkdir -p backend/env
-cp backend/.env.example backend/env/.env.dev
+if [ ! -e backend/env/.env.dev ]; then
+  cp backend/.env.example backend/env/.env.dev
+fi
 ```
 
 Replace `SESSION_SECRET_DEV` in `backend/env/.env.dev` with a strong random value. You do not need to set `DB_URI` for local startup.

@@ -39,7 +39,16 @@ Officers can't create an RSO on their own. A new RSO exists only after a reviewe
 1. A verified RSO officer or an IUGA officer runs `/event`. IUGA officers post as IUGA without verifying first. Anyone who can post for more than one RSO, including IUGA, picks which one in the `rso` option; it only lists their own.
 2. A form pops up with five required fields: event name, When (typed naturally, such as `Dec 1 6-8pm` or `Fri 6:30-8pm`), location, categories (one or more), and description. The RSO comes from the officer's role, so they never type it.
 3. If something's wrong, a **Fix it** button reopens the form with their answers filled in and the problem marked. If it's fine, they see a private preview with the date the bot understood, and click **Send for review** (or **Edit**). Nothing reaches reviewers before Send.
-4. A card appears in `#events-approvals`. A reviewer approves it, which publishes it to the website's Events page, or denies it with an optional reason.
+4. A card appears in `#events-approvals`. Click **Approve** to publish the event to the website, or **Deny** to decline it with an optional reason. You can't approve your own submission. If the bot can't confirm publication, click **Approve** again to check the status. Don't submit the event again.
+
+### Taking a published event off the website
+
+On the approval card in `#events-approvals`, click **Manage published event**, then choose:
+
+- **Remove event listing** if the event should no longer be listed. This also removes its Discord announcement and Scheduled Event.
+- **Cancel event** if the event won't happen. This removes the listing and Scheduled Event but marks the existing Discord announcement as canceled. It doesn't send a separate notification.
+
+If the bot's reply offers **Retry Discord cleanup**, use it to retry the Discord changes. The website listing is already off the site.
 
 ## What reviewers might see
 

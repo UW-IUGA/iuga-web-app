@@ -66,10 +66,13 @@ export async function makeTestApi({ router, mountPath, models, session = {} }) {
           body: body === undefined ? undefined : JSON.stringify(body),
         });
         const text = await response.text();
+        // Express answers an unmounted path with an HTML page, so only JSON responses are parsed.
+        const contentType = response.headers.get("content-type") ?? "";
+        const isJson = contentType.includes("application/json");
         return {
           status: response.status,
           headers: Object.fromEntries(response.headers),
-          body: text ? JSON.parse(text) : null,
+          body: text && isJson ? JSON.parse(text) : text || null,
           session: requestSession,
         };
       } finally {

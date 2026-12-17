@@ -3,7 +3,6 @@ import { SAMPLE_EVENTS } from "../../assets/mock-data/eventData";
 import { useAuthContext } from "../../context/AuthContext";
 import { isProduction } from "../../runtime";
 
-// The fields the list leaves out: RSVP settings, sign-up link and attendance.
 const loadEventDetails = async (eId) => {
     if (!isProduction) {
         return SAMPLE_EVENTS.find((sample) => sample.eId === eId);

@@ -22,6 +22,35 @@ run("model registry", () => {
     await mongoose.disconnect();
   });
 
+  it("shares registered models without changing collection or index ownership", () => {
+    for (const [name, registered] of Object.entries({
+      User: "Users", Role: "Roles", RoleAssignment: "RoleAssignments", Committee: "Committees",
+      Event: "Events", Participant: "Participants",
+      InventoryHold: "ShopHolds",
+      Order: "ShopPurchases", DropInventory: "ShopCapacity",
+      UserProductCount: "ShopStudentUnits",
+      CheckoutRevision: "ShopStudentCheckouts",
+      ProductLimit: "ShopProductLimits",
+      DefaultProductLimit: "ShopLimitDefault",
+      StoreSettings: "ShopSettings",
+    })) {
+      assert.ok(models[name] === mongoose.model(registered) && models[name] === models[registered], name);
+      assert.equal(mongoose.modelNames().includes(name), false);
+    }
+    assert.ok(models.Event.schema.path("eUnpublishedAt"));
+  });
+
+  it("populates existing user references without exposing private fields", async () => {
+    const { insertedId: userId } = await models.Users.collection.insertOne({
+      uPhoneNumber: "private", uVenmoUsername: "private",
+    });
+    const { insertedId } = await models.RoleAssignments.collection.insertOne({ userId });
+    const assignment = await models.RoleAssignment.findById(insertedId).populate("userId").lean();
+    assert.ok(assignment.userId._id.equals(userId));
+    assert.equal(assignment.userId.uPhoneNumber, undefined);
+    assert.equal(assignment.userId.uVenmoUsername, undefined);
+  });
+
   it("reads promotional posts through the model that already stores them", async () => {
     // Compared by identity: printing a model in a failure message runs out of memory.
     assert.ok(

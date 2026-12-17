@@ -8,6 +8,24 @@ import {
   shopPurchasesSchema,
 } from "../schemas.js";
 
+test("domain exports reuse the schemas imported by existing scripts", async () => {
+  const schemas = await import("../index.js");
+  const legacy = await import("../schemas.js");
+  for (const [name, key] of Object.entries({
+    PromotionalPost: "shopPostsSchema", Event: "eventsSchema", User: "usersSchema",
+    Role: "rolesSchema", RoleAssignment: "roleAssignmentsSchema", Committee: "committeesSchema",
+    InventoryHold: "shopHoldsSchema", Order: "shopPurchasesSchema", DropInventory: "shopCapacitySchema",
+    UserProductCount: "shopStudentUnitsSchema",
+    CheckoutRevision: "shopStudentCheckoutsSchema",
+    DefaultProductLimit: "shopLimitDefaultSchema",
+    StoreSettings: "shopSettingsSchema",
+    ProductLimit: "shopProductLimitsSchema",
+  })) {
+    assert.ok(schemas[name] && schemas[name] === legacy[key], name);
+  }
+  assert.equal(schemas.Event.path("eUnpublishedAt"), undefined);
+});
+
 const Roles = mongoose.model("Roles", rolesSchema);
 const RoleAssignments = mongoose.model("RoleAssignments", roleAssignmentsSchema);
 const ShopHolds = mongoose.model("ShopHolds", shopHoldsSchema);

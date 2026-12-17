@@ -5,9 +5,7 @@ import groups from "../gallery/groups.jpg";
 import officers from "../gallery/officers-22.png";
 import panelists from "../gallery/panelists.jpg";
 
-// Events for local development only. The first two mirror the real events in
-// backend/publishedEvents.js, which is what the live site shows; change them
-// there first. The rest are made-up samples, dated relative to today so the
+// Events for local development only. Some are dated relative to today so the
 // calendar always has something upcoming.
 const startingIn = (days, hours, minutes) =>
     set(addDays(new Date(), days), { hours, minutes, seconds: 0, milliseconds: 0 }).toISOString();

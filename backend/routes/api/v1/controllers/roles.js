@@ -201,7 +201,7 @@ router.get(
         : {};
       const [users, total] = await Promise.all([
         req.models.Users.find(filter)
-          .select("_id uFirstName uLastName uDisplayName uEmail uType")
+          .select("_id uFirstName uLastName uDisplayName uEmail")
           .sort({ uDisplayName: 1, uEmail: 1, _id: 1 })
           .skip((page - 1) * USER_PAGE_SIZE)
           .limit(USER_PAGE_SIZE)

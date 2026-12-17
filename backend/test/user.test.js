@@ -236,6 +236,26 @@ describe("POST /user/login", () => {
     }
   });
 
+  test("keeps an Admin account type out of the session", async (t) => {
+    mockGraph(t, { data: graphProfile() });
+    const api = await makeTestApi({
+      router: usersRouter,
+      mountPath: "/user",
+      models: makeModels([makeUserDoc({ uType: "Admin" })]),
+      session: {},
+    });
+
+    try {
+      const result = await login(api);
+
+      assert.equal(result.status, 200);
+      assert.equal(result.session.isAuthenticated, true);
+      assert.equal("memberType" in result.session, false);
+    } finally {
+      await api.close();
+    }
+  });
+
   test("rotates the session before establishing authenticated state", async (t) => {
     mockGraph(t, { data: graphProfile() });
     const session = {
@@ -336,6 +356,35 @@ describe("POST /user/logout", () => {
       assert.equal(result.status, 200);
       assert.deepEqual(result.body, { status: "success" });
       assert.equal(destroyed, true);
+    } finally {
+      await api.close();
+    }
+  });
+});
+
+describe("GET /user", () => {
+  test("leaves out the account type, even from a session signed in before it was dropped", async () => {
+    const session = {
+      isAuthenticated: true,
+      userId: "user-1",
+      firstName: "Jane",
+      lastName: "Doe",
+      displayName: "Jane Doe",
+      email: "jane@uw.edu",
+      memberType: "Admin",
+    };
+    const api = await makeTestApi({ router: usersRouter, mountPath: "/user", models: {}, session });
+
+    try {
+      const result = await api.request("GET", "/user");
+
+      assert.equal(result.status, 200);
+      assert.deepEqual(result.body, {
+        firstName: "Jane",
+        lastName: "Doe",
+        displayName: "Jane Doe",
+        email: "jane@uw.edu",
+      });
     } finally {
       await api.close();
     }

@@ -1,6 +1,6 @@
 # Events in IUGA
 
-IUGA shows events in two places. The homepage highlights up to three upcoming events. The `/events` page is the full calendar, where visitors can browse dates, read event details, and RSVP.
+IUGA shows events in two places. The homepage highlights up to three upcoming events. The `/events` page is the full calendar, where visitors can browse dates, read event details, and follow each event's sign-up link.
 
 This guide follows the event from its source, through the API and page, to the controls a visitor uses. The current route is `frontend/src/pages/Events.jsx`.
 
@@ -24,7 +24,7 @@ In development, the app supplies sample events instead of making that request.
 
 `App.jsx` routes `/events` to `pages/Events.jsx`. The calendar is public, so visitors do not need to sign in to browse it. Its event list comes from `GET /api/v1/events/` in production and from sample data in development.
 
-`useEventList.js` owns loading, failure, retry, and refresh behavior. If a refresh starts while events are already visible, the page keeps showing that list. Signing in or out triggers a refresh so the event summaries reflect the current visitor's RSVP status. `Events.jsx` turns API records into the calendar's display format once with `normalizeEvent` from `utils/calendar/calendar.js`.
+`useEventList.js` owns loading, failure, retry, and refresh behavior. If a refresh starts while events are already visible, the page keeps showing that list. `Events.jsx` turns API records into the calendar's display format once with `normalizeEvent` from `utils/calendar/calendar.js`.
 
 The page shows a loading message before the first list arrives. If loading fails, it shows an error and a Try again button. The calendar and event list are shared across all four views:
 
@@ -41,21 +41,17 @@ The page shows a loading message before the first list arrives. If loading fails
 
 Calendar dates and times use `America/Los_Angeles`. `normalizeEvent` converts the API's `e*` fields into the values used by the views and maps the stored `Professional` label to the displayed `Career` label. `utils/calendar/calendar.js` contains the date formatting, event grouping, month grids, and time-grid calculations.
 
-## Event details and RSVP
+## Event details and sign-up links
 
-A visitor opens details by selecting an event. Month, week, and day views use `EventPopover`; year view uses `DayOverlay`. Both render `EventDetail`, so the event information and RSVP behavior stay consistent. On a phone, the popover opens above or below its event and stays below the site navigation (`utils/calendar/popover.js`). In every view the popover stays inside the calendar and below the site navigation: it never reaches past the line above Previous events or over the navigation, and as the page scrolls on it goes up under the navigation with the calendar rather than staying over the event recaps. Once open, the popover is part of the page: it scrolls with its event instead of being repositioned to stay on screen, follows the event when a week or day grid scrolls inside itself, and is placed again only when the window changes width. A tap on a month chip or a week event opens its popover, as on a wide screen, so the phone chips stay at the 24px minimum target; a tap on a day's empty space opens that day.
+A visitor opens details by selecting an event. Month, week, and day views use `EventPopover`; year view uses `DayOverlay`. Both render `EventDetail`, so the event information and sign-up link stay consistent. On a phone, the popover opens above or below its event and stays below the site navigation (`utils/calendar/popover.js`). In every view the popover stays inside the calendar and below the site navigation: it never reaches past the line above Previous events or over the navigation, and as the page scrolls on it goes up under the navigation with the calendar rather than staying over the event recaps. Once open, the popover is part of the page: it scrolls with its event instead of being repositioned to stay on screen, follows the event when a week or day grid scrolls inside itself, and is placed again only when the window changes width. A tap on a month chip or a week event opens its popover, as on a wide screen, so the phone chips stay at the 24px minimum target; a tap on a day's empty space opens that day.
 
-The event list does not include every detail, but it does include the outside link. When an event's details are first shown, `EventRsvpContext.jsx` requests `GET /api/v1/events/id/:eId` and shares the result between open event details. It also tracks RSVPs made during the current sign-in session. If sign-in state changes, it clears those session-specific details and RSVP markers so they cannot carry over to another visitor.
+The event list includes everything the details show, so opening an event sends no request.
 
-The RSVP block depends on the event and visitor:
+The site has no built-in RSVP; IUGA uses Discord and outside tools such as Luma. The attendance block in `EventRsvp.jsx` works like this:
 
-- Once an event starts, its RSVP block is hidden.
-- Events with built-in RSVP require sign-in. If the event has questions, the visitor answers them before submitting; if it has none, one press submits the RSVP.
-- A successful RSVP is confirmed in the event details. The backend rejects duplicate RSVPs, invalid answers, and RSVPs after the event starts.
-- An upcoming event with an outside sign-up link shows that link whether or not built-in RSVP is enabled. The link comes with the event list, so it also shows while the RSVP details load and after they fail to load. Only `http` and `https` links are shown.
-- If neither sign-up option is available, the details say RSVP is unavailable.
-
-In development, sample event details come from the mock data and RSVP succeeds locally after a short delay. No RSVP request is sent to the backend.
+- An upcoming event with an outside sign-up link shows that link, named for its platform when the host is known (`utils/eventLink.js`). Only `http` and `https` links are shown.
+- An upcoming event without one shows no attendance block.
+- Once an event starts, the block is hidden.
 
 ## Previous event recaps
 
@@ -74,17 +70,17 @@ Each photo has a full-size WebP and a smaller thumbnail in `assets/gallery/past-
 | `frontend/src/pages/Events.jsx` | Composes the calendar, views, and previous event recaps. |
 | `frontend/src/hooks/useEventList.js` | Loads the public event list and owns its loading, failure, and retry states. |
 | `frontend/src/hooks/useCalendarView.js` | Reads and updates the selected view and date in the URL. |
-| `frontend/src/components/eventsCalendar/` | Calendar controls, views, event details, RSVP context, and previous-event section. |
+| `frontend/src/components/eventsCalendar/` | Calendar controls, views, event details, and previous-event section. |
 | `frontend/src/utils/calendar/calendar.js` | Event normalization, grids, and Pacific dates and times for both the homepage and calendar. |
 | `frontend/src/assets/data/PastEventsData.js` | Local previous-event copy and photo references. |
 | `frontend/src/stylesheets/components/eventsCalendar/` | Styles for the calendar components, scoped to `.eventsCalendar`. |
-| `backend/routes/api/v1/controllers/events.js` | Public event list and details, RSVP handling, and participant endpoints. |
+| `backend/routes/api/v1/controllers/events.js` | Public event list and details. |
 | `backend/eventPublication.js` | Saves an approved Discord submission's event and its approval in one transaction. |
 
 ## Tests
 
 - `frontend/src/pages/Events.test.jsx` covers calendar navigation and the event list on `/events`.
-- `frontend/src/components/eventsCalendar/` has focused tests for the views, date picker, event details, and RSVP behavior.
+- `frontend/src/components/eventsCalendar/` has focused tests for the views, date picker, event details, and the sign-up link.
 - `frontend/src/pages/Events.a11y.test.jsx` checks the calendar and its overlays with axe.
 - `frontend/src/components/eventsCalendar/calendarStyles.test.js` and `contrast.test.js` check the compiled calendar styles and colour contrast.
-- `backend/test/events.test.js` covers public event data and RSVP routes; `backend/test/discord-event-publication.replset.test.js` covers publishing an approved Discord submission against a MongoDB replica set
+- `backend/test/events.test.js` covers public event data and that the retired RSVP routes are gone; `backend/test/discord-event-publication.replset.test.js` covers publishing an approved Discord submission against a MongoDB replica set

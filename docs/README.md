@@ -18,7 +18,7 @@ Pick the row that matches your task. Start with the first link in that row. For 
 | Understand how the browser, server, and database fit together | [Architecture](ARCHITECTURE.md) |
 | Change a page, navigation, or styling | [Frontend](FRONTEND.md) |
 | Change an API, sign-in, or stored data | [Backend](BACKEND.md) |
-| Change the event calendar, RSVP flow, or event recaps | [Website events](EVENTS.md) |
+| Change the event calendar, event sign-up links, or event recaps | [Website events](EVENTS.md) |
 | Find the archived Student Voice feature | [Student Voice](STUDENT_VOICE.md) |
 | Change or debug how the Discord bot works | [Discord bot setup and internals](DISCORD.md) |
 | Write a project or data script | [Scripts](SCRIPTS.md) |

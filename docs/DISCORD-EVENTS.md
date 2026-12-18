@@ -39,7 +39,16 @@ Officers can't create an RSO on their own. A new RSO exists only after a reviewe
 1. A verified RSO officer or an IUGA officer runs `/event`. IUGA officers post as IUGA without verifying first. Anyone who can post for more than one RSO, including IUGA, picks which one in the `rso` option; it only lists their own.
 2. A form pops up with five required fields: event name, When (typed naturally, such as `Dec 1 6-8pm` or `Fri 6:30-8pm`), location, categories (one or more), and description. The RSO comes from the officer's role, so they never type it.
 3. If something's wrong, a **Fix it** button reopens the form with their answers filled in and the problem marked. If it's fine, they see a private preview with the date the bot understood, and click **Send for review** (or **Edit**). Nothing reaches reviewers before Send.
-4. A card appears in `#events-approvals`. A reviewer approves it, which publishes it to the website's Events page, or denies it with an optional reason.
+4. A card appears in `#events-approvals`. Click **Approve** to publish the event to the website, or **Deny** to decline it with an optional reason. You can't approve your own submission. If the bot can't confirm publication, click **Approve** again to check the status. Don't submit the event again.
+
+### Taking a published event off the website
+
+On the approval card in `#events-approvals`, click **Manage published event**, then choose:
+
+- **Remove event listing** if the event should no longer be listed. This also removes its Discord announcement and Scheduled Event.
+- **Cancel event** if the event won't happen. This removes the listing and Scheduled Event but marks the existing Discord announcement as canceled. It doesn't send a separate notification.
+
+If the bot's reply offers **Retry Discord cleanup**, use it to retry the Discord changes. The website listing is already off the site.
 
 ## What reviewers might see
 
@@ -114,25 +123,11 @@ Use one plain member account and one moderator account.
 
 ## One-time technical steps
 
-These need someone with Jenkins or developer access. Details are in [DISCORD.md](DISCORD.md).
-
-1. Copy the `#rso-approvals` channel ID (User Settings → Advanced → Developer Mode, then right-click the channel → Copy Channel ID) and save it in Jenkins as the `DISCORD_RSO_APPROVAL_CHANNEL_ID` Secret text credential.
-2. Save the application ID and server ID in Jenkins as the `DISCORD_APP_ID` and `DISCORD_GUILD_ID` Secret text credentials. After that, every deploy updates `/rso-verify` and `/event` in Discord by itself.
-3. Copy the `#rso-events` channel ID the same way and save it in Jenkins as the `DISCORD_ANNOUNCEMENT_CHANNEL_ID` Secret text credential. The bot needs View Channel, Send Messages, and Embed Links in `#rso-events`, and the Create Events permission on the server.
+If you change the server or channels, give the maintainer the new Discord IDs. They can update the [Jenkins credentials](DISCORD.md#secrets-in-jenkins) and check [slash command registration](DISCORD.md#slash-command-registration). Routine board work doesn't need Jenkins access.
 
 ## Announcements
 
 When a moderator approves an event, the bot also posts it in `#rso-events` and creates a Discord Scheduled Event. The two parts are independent. If one fails, the event stays on the website, and the approval card says which part failed and why. An event with no end time, or one that has already started, gets only the announcement.
 
-## Where this is heading
+In `#rso-events`, the bot's role needs View Channel, Send Messages, and Embed Links. On the server, it needs Create Events.
 
-These Discord issues build on the flows above, in order. Update this guide when one lands.
-
-| Issue | What changes for the board |
-|---|---|
-| #366 | Approved events publish to the website exactly once, with clear failure handling. |
-| #367 | Recorded demos of the approve, deny, unauthorized, and failed-publish cases. |
-| #368 | Moderators can take a published event off the website. |
-| #372 | Events show their RSO's name and logo. |
-| #370 | A checked table of what each role can see and do in each channel. |
-| #371 | Editing an approved event (after launch). |

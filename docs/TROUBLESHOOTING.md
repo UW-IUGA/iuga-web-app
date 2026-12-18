@@ -96,18 +96,14 @@ unauthorized: authentication required
 2. Docker Hub rate limits reached (anonymous pull limits).
 
 **Diagnosis steps:**
-1. **(Requires Jenkins admin)** Check Jenkins → Credentials → `dockerhub` expiry date.
-2. Verify credentials work manually:
-   ```bash
-   echo <password> | docker login --username <username> --password-stdin
-   docker push iuga/iuga-web-app-<env>:latest  # verify push permission
-   ```
+1. Ask a Jenkins admin to check the `dockerhub` credential and confirm its account can push to the target repository.
+2. After correcting the credential, rerun the Jenkins job. Don't push a `latest` tag to test access; the pipeline publishes builds under their Jenkins build numbers.
 
 ---
 
 ### 1.5 Deploy: Container fails to start
 
-**Symptom:** Jenkins Deploy stage succeeds but the container exits immediately.
+**Symptom:** The Deploy stage fails, or the new container exits soon after it starts. Start with the Jenkins log: if the candidate failed its readiness check, Jenkins prints its logs before removing it.
 
 **Probable causes:**
 1. Port conflict on the host (e.g., another process already bound to the port).
@@ -189,8 +185,8 @@ Check that the Jenkins worker's public IP is whitelisted in MongoDB Atlas (Proje
 **Symptom:** Container exits within seconds of starting. `docker ps -a` shows `STATUS Exited`.
 
 **Probable causes:**
-1. Missing `.env.prod` file (the runtime stage copies `backend/` but `.env.prod` is gitignored and must exist on the build host).
-2. Node.js `app.js` throws an uncaught exception during `import`.
+1. Required runtime configuration is missing or invalid. Jenkins passes it to the container at startup; don't add a `.env.prod` file to the build host to fix a Jenkins deployment.
+2. An import or another startup step throws an uncaught exception.
 
 **Diagnosis steps:**
 1. Check full logs:

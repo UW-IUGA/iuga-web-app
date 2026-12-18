@@ -115,7 +115,7 @@ Format: `<type>/<short-description>` — lowercase, words separated by hyphens, 
 | `docs/` | Only documentation. | `docs/stylesheets-architecture` |
 | `refactor/` | The code changes shape; the behavior does not. | `refactor/role-permission` |
 | `test/` | Only tests. | `test/event-routes` |
-| `ci/` | Pipeline and automation files (`.jenkinsfile`, workflow files). | `ci/buildkit-builds` |
+| `ci/` | Jenkins pipeline files (`*.jenkinsfile` at the repo root) and the shared helpers in `ci/`. GitHub Actions workflows live in `.github/workflows/`. | `ci/deploy-health-check` |
 | `build/` | Build system and runtime (Dockerfile, npm scripts, Node version). | `build/root-dev-runner` |
 
 ### Choosing the prefix

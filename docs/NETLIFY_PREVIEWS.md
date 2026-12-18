@@ -3,7 +3,7 @@
 > **Audience:** Maintainers who review pull requests or manage deployment credentials.
 > **Pipeline:** GitHub Actions → Netlify. This is separate from the Jenkins → Docker pipeline in [Deployment](DEPLOYMENT.md).
 
-Every pull request from a branch in this repository gets a frontend-only preview on Netlify. The workflow builds the app with mock data, publishes it, comments the preview URL on the PR, and checks that a deep link resolves.
+Pull requests from branches in this repository get a frontend-only Netlify preview, except for Dependabot runs. The workflow builds with mock data, posts the preview URL on the PR, and checks that a deep link works.
 
 | | |
 |---|---|

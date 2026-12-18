@@ -22,16 +22,18 @@ The setup script installs the root, frontend, and backend dependencies from thei
 
 Run these commands from the repository root.
 
-### Full stack (one command)
+### Full stack
 
-Start Docker. Create a local environment file before the first run:
+Start Docker. If `backend/env/.env.dev` doesn't exist, create it from the template:
 
 ```bash
 mkdir -p backend/env
-cp backend/.env.example backend/env/.env.dev
+if [ ! -e backend/env/.env.dev ]; then
+  cp backend/.env.example backend/env/.env.dev
+fi
 ```
 
-Replace `SESSION_SECRET_DEV` in `backend/env/.env.dev` with a strong random value. You do not need to set `DB_URI` for local startup.
+If you just created the file, replace `SESSION_SECRET_DEV` with a strong random value. You do not need to set `DB_URI` for local startup.
 
 ```bash
 npm start
@@ -73,7 +75,7 @@ Copy [the tracked template](../backend/.env.example) to the ignored file for you
 |---|---|
 | Root `npm start` or `npm run backend-dev` | `backend/env/.env.dev` |
 | Root `npm run backend-debug` | `backend/env/.env.debug` |
-| `npm run deploy` from `backend/` | `backend/env/.env.prod` |
+| `npm run deploy` from `backend/` | `backend/env/.env.prod` if it exists. Deployed containers get their settings from Jenkins instead. |
 
 For local startup, keep `DEPLOY_ENV=development` and set `SESSION_SECRET_DEV`. To use the debug command, create `backend/env/.env.debug` from the same template and set a local session secret.
 

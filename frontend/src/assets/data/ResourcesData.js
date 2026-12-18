@@ -155,6 +155,7 @@ export const resources = {
       "rDescription": "A community for students of all levels who want to grow their UX skills.",
       "rLink": "https://uxuw.framer.website/?utm_source=ig&utm_medium=social&utm_content=link_in_bio",
       "rImage": ux_uw_logo,
+      rAliases: ["UX @ UW"],
     },
     {
       "rName": "AWS Student Builder Group @ UW",

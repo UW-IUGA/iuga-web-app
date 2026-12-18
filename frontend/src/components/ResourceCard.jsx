@@ -1,15 +1,24 @@
 import { resourceTagTones } from "../assets/data/Enum";
 
+// Use for a Resources entry or organizer; set --resource-icon-size on the parent for dense layouts.
+export function ResourceIcon({ resource, noFill = false }) {
+    return (
+        <div
+            className={`resourceCardIcon${resource.rImageInset ? " resourceCardIcon--inset" : ""}${noFill ? " resourceCardIcon--noFill" : ""}`}
+        >
+            {resource.rImage ? (
+                <img src={resource.rImage} alt={`${resource.rName} icon`} />
+            ) : (
+                <span aria-label={`${resource.rName} icon unavailable`}>{resource.rName.charAt(0)}</span>
+            )}
+        </div>
+    );
+}
+
 const ResourceCard = ({ resource, category }) => {
     return (
         <article className="resourceCard editorial-card">
-            <div className={`resourceCardIcon${resource.rImageInset ? " resourceCardIcon--inset" : ""}`}>
-                {resource.rImage ? (
-                    <img src={resource.rImage} alt={`${resource.rName} icon`} />
-                ) : (
-                    <span aria-label={`${resource.rName} icon unavailable`}>{resource.rName.charAt(0)}</span>
-                )}
-            </div>
+            <ResourceIcon resource={resource} />
             <div className="resourceCardContent">
                 <h3>{resource.rName}</h3>
                 <p>{resource.rDescription}</p>

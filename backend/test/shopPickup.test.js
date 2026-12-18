@@ -106,7 +106,7 @@ describe("pickup schedule routes", () => {
     api = await makeTestApi({
       router: createShopRouter({ catalog: shopCatalog, now: () => NOW_MS, pickupStore }),
       mountPath: "/api/v1/shop",
-      models: { RoleAssignments: roleAssignmentsGranting(permissions) },
+      models: { RoleAssignment: roleAssignmentsGranting(permissions) },
       session,
     });
   });
@@ -149,7 +149,7 @@ describe("pickup schedule routes without permission", () => {
         pickupStore: { findPickupSchedule: async () => null, savePickupSchedule: async () => { saves += 1; } },
       }),
       mountPath: "/api/v1/shop",
-      models: { RoleAssignments: roleAssignmentsGranting([]) },
+      models: { RoleAssignment: roleAssignmentsGranting([]) },
       session: officer,
     });
     try {

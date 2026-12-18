@@ -38,7 +38,7 @@ async function setup({ store = fakeInsightsStore(), permissions = ["shop.purchas
   const api = await makeTestApi({
     router: createShopRouter({ catalog: shopCatalog, now: () => NOW_MS, insightsStore: store }),
     mountPath: "/api/v1/shop",
-    models: { RoleAssignments: roleAssignmentsGranting(permissions) },
+    models: { RoleAssignment: roleAssignmentsGranting(permissions) },
     session: officer,
   });
   return { api, store };

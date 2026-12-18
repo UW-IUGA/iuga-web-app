@@ -2,7 +2,7 @@
 Refer to the "IUGA Website Backend Doc" for more information.
 
 Schemas addressed in users.js:
-- Users
+- User
 */
 
 import express from "express";
@@ -117,9 +117,9 @@ router.post("/login", loginRateLimiter, async function (req, res) {
   }
 
   try {
-    let user = await req.models.Users.findOne({ uEmail: profile.email });
+    let user = await req.models.User.findOne({ uEmail: profile.email });
     if (!user) {
-      user = await new req.models.Users({
+      user = await new req.models.User({
         uFirstName: profile.firstName,
         uLastName: profile.lastName,
         uDisplayName: profile.displayName,

@@ -87,9 +87,9 @@ function fakeReviewStore(results = {}) {
   };
 }
 
-const reviewer = { RoleAssignments: roleAssignmentsGranting(["shop.purchases.review"]) };
-const otherOfficer = { RoleAssignments: roleAssignmentsGranting(["events.finance.manage"]) };
-const noRoles = { RoleAssignments: roleAssignmentsGranting([]) };
+const reviewer = { RoleAssignment: roleAssignmentsGranting(["shop.purchases.review"]) };
+const otherOfficer = { RoleAssignment: roleAssignmentsGranting(["events.finance.manage"]) };
+const noRoles = { RoleAssignment: roleAssignmentsGranting([]) };
 
 describe("shop purchase review routes", () => {
   let api;

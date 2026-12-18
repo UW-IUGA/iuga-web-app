@@ -18,7 +18,7 @@ function makeModels({
 } = {}) {
   calls = { find: [], sort: null, select: null };
   return {
-    Users: {
+    User: {
       find(filter) {
         calls.find.push(filter);
         let skip = 0;
@@ -39,12 +39,12 @@ function makeModels({
         return id === userId ? { _id: userId } : null;
       },
     },
-    Committees: {
+    Committee: {
       async findById() {
         return null;
       },
     },
-    RoleAssignments: {
+    RoleAssignment: {
       find() {
         return {
           async populate() {
@@ -62,7 +62,7 @@ function makeModels({
         return updatedAssignment;
       },
     },
-    Roles: {
+    Role: {
       async findById(id) {
         return id === roleId ? { _id: roleId, isActive: roleActive } : null;
       },

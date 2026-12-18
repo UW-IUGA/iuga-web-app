@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { after, before, beforeEach, describe, it } from "node:test";
 import mongoose from "mongoose";
 import eventsRouter from "../routes/api/v1/controllers/events.js";
-import { eventsSchema, participantsSchema } from "../schemas/schemas.js";
+import * as schemas from "../schemas/index.js";
 import { createEventFlow } from "../discord/events/flow.js";
 import { createServerRoles } from "../discord/roles.js";
 import { discordSubmissionsSchema } from "../discord/events/submissions.js";
@@ -25,7 +25,7 @@ describe("Discord event publication against a MongoDB replica set", { skip: !uri
 
   before(async () => {
     connection = await mongoose.createConnection(uri, { dbName: `discord_event_publication_${randomUUID()}` }).asPromise();
-    const eventSchema = eventsSchema.clone();
+    const eventSchema = schemas.Event.clone();
     eventSchema.post("save", async function () {
       await afterEventInsert?.();
     });
@@ -34,19 +34,19 @@ describe("Discord event publication against a MongoDB replica set", { skip: !uri
       if (submission?.status === "approved") await afterApprovalUpdate?.();
     });
     models = {
-      Events: connection.model("Events", eventSchema),
+      Event: connection.model("Events", eventSchema),
       // The public details route looks up RSVP participants, even for a guest.
-      Participants: connection.model("Participants", participantsSchema),
+      Participant: connection.model("Participants", schemas.Participant),
       DiscordEventSubmissions: connection.model("DiscordEventSubmissions", submissionSchema),
     };
-    await Promise.all([models.Events.init(), models.DiscordEventSubmissions.init()]);
+    await Promise.all([models.Event.init(), models.DiscordEventSubmissions.init()]);
   });
 
   beforeEach(async () => {
     afterEventInsert = null;
     afterApprovalUpdate = null;
     announcementCount = 0;
-    await Promise.all([models.Events.deleteMany(), models.DiscordEventSubmissions.deleteMany()]);
+    await Promise.all([models.Event.deleteMany(), models.DiscordEventSubmissions.deleteMany()]);
   });
 
   after(async () => {
@@ -95,7 +95,7 @@ describe("Discord event publication against a MongoDB replica set", { skip: !uri
 
   it("still serves a previously published event missing optional RSVP fields", async (t) => {
     // Insert the historical shape without applying today's schema defaults on write.
-    const { insertedId } = await models.Events.collection.insertOne({
+    const { insertedId } = await models.Event.collection.insertOne({
       eName: "Past workshop",
       eOrganizers: "IUGA",
       eStartDate: new Date("2022-01-01T18:00:00Z"),
@@ -129,7 +129,7 @@ describe("Discord event publication against a MongoDB replica set", { skip: !uri
     const unchanged = await models.DiscordEventSubmissions.findById(request.id);
     assert.equal(unchanged.status, "pending");
     assert.equal(unchanged.publishedEventId, undefined);
-    assert.equal(await models.Events.countDocuments(), 0);
+    assert.equal(await models.Event.countDocuments(), 0);
     assert.equal(announcementCount, 0);
 
     afterEventInsert = null;
@@ -137,8 +137,8 @@ describe("Discord event publication against a MongoDB replica set", { skip: !uri
     assert.deepEqual(outcomes.map(({ type }) => type).sort(), [4, 7]);
     const saved = await models.DiscordEventSubmissions.findById(request.id);
     assert.equal(saved.status, "approved");
-    assert.ok(await models.Events.exists({ _id: saved.publishedEventId }));
-    assert.equal(await models.Events.countDocuments(), 1);
+    assert.ok(await models.Event.exists({ _id: saved.publishedEventId }));
+    assert.equal(await models.Event.countDocuments(), 1);
     assert.equal(announcementCount, 1);
   });
 
@@ -151,7 +151,7 @@ describe("Discord event publication against a MongoDB replica set", { skip: !uri
     const unchanged = await models.DiscordEventSubmissions.findById(request.id);
     assert.equal(unchanged.status, "pending");
     assert.equal(unchanged.publishedEventId, undefined);
-    assert.equal(await models.Events.countDocuments(), 0);
+    assert.equal(await models.Event.countDocuments(), 0);
     assert.equal(announcementCount, 0);
   });
 
@@ -166,14 +166,14 @@ describe("Discord event publication against a MongoDB replica set", { skip: !uri
     const approval = approve();
     try {
       await Promise.race([inserted.promise, approval.then(() => assert.fail("approval ended before inserting"))]);
-      assert.equal(await models.Events.countDocuments(), 0);
+      assert.equal(await models.Event.countDocuments(), 0);
       assert.equal((await deny()).type, 7);
     } finally {
       resume.resolve();
     }
     assert.match((await approval).data.content, /already been reviewed/i);
     assert.equal((await models.DiscordEventSubmissions.findById(request.id)).status, "denied");
-    assert.equal(await models.Events.countDocuments(), 0);
+    assert.equal(await models.Event.countDocuments(), 0);
     assert.equal(announcementCount, 0);
   });
 

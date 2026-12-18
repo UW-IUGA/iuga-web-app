@@ -24,8 +24,8 @@ describe("event participant ownership", () => {
       router: eventsRouter,
       mountPath: "/api/v1/events",
       models: {
-        Events: { findById: async () => event },
-        Participants: {
+        Event: { findById: async () => event },
+        Participant: {
           findById: async () => ({ pUID: userId, eID: otherEventId }),
         },
       },
@@ -60,7 +60,7 @@ describe("viewing another student's participant record", () => {
     api = await makeTestApi({
       router: eventsRouter,
       mountPath: "/api/v1/events",
-      models: { Participants: participants, RoleAssignments: roleAssignmentsGranting([]) },
+      models: { Participant: participants, RoleAssignment: roleAssignmentsGranting([]) },
       session: { isAuthenticated: true, userId },
     });
   });
@@ -79,8 +79,8 @@ describe("viewing another student's participant record", () => {
   it("shows the record to an officer with the participant permission", async () => {
     const response = await api.request("GET", `/api/v1/events/${participantId}`, undefined, {
       models: {
-        Participants: participants,
-        RoleAssignments: roleAssignmentsGranting(["events.participants.manage"]),
+        Participant: participants,
+        RoleAssignment: roleAssignmentsGranting(["events.participants.manage"]),
       },
     });
     assert.equal(response.status, 200);

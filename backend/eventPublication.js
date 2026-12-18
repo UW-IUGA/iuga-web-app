@@ -7,8 +7,8 @@ class ApprovalConflict extends Error {}
  * or returns null to refuse approval. It must not have side effects: MongoDB may rerun it.
  * The caller may announce or report success only after this returns `published`.
  */
-export async function publishApprovedEvent({ Events, submissions, id, reviewableStatuses, prepareApproval }) {
-  const session = await Events.startSession();
+export async function publishApprovedEvent({ Event, submissions, id, reviewableStatuses, prepareApproval }) {
+  const session = await Event.startSession();
   try {
     return await session.withTransaction(async () => {
       const submission = await submissions.findById(id, null, { session, lean: true });
@@ -18,7 +18,7 @@ export async function publishApprovedEvent({ Events, submissions, id, reviewable
       const approval = prepareApproval(submission);
       if (!approval) return { kind: "refused" };
 
-      const [event] = await Events.create([approval.eventFields], { session });
+      const [event] = await Event.create([approval.eventFields], { session });
       const approved = await submissions.findOneAndUpdate(
         { _id: id, status: submission.status },
         { $set: { ...approval.approvalFields, status: "approved", publishedEventId: event._id } },

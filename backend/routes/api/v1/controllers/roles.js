@@ -2,9 +2,9 @@
 Refer to the "IUGA Website Backend Doc" for more information.
 
 Schemas addressed in roles.js:
-- Roles
-- RoleAssignments
-- Users
+- Role
+- RoleAssignment
+- User
 
 Purpose: Manage role definitions and provide the read-only data needed by
          authorized officers to assign roles later.
@@ -107,7 +107,7 @@ Authentication/Authorization Requirements: users.roles.manage
 */
 router.get("/", requirePermission("users.roles.manage"), async (req, res) => {
   try {
-    const roles = await req.models.Roles.find().sort({ roleName: 1 }).lean();
+    const roles = await req.models.Role.find().sort({ roleName: 1 }).lean();
     return sendSuccess(res, { roles });
   } catch (error) {
     console.error(error);
@@ -124,7 +124,7 @@ router.post("/", requirePermission("users.roles.manage"), async (req, res) => {
   if (error) return sendError(res, 400, error);
 
   try {
-    const role = await req.models.Roles.create({
+    const role = await req.models.Role.create({
       ...fields,
       createdBy: req.session.userId,
       updatedBy: req.session.userId,
@@ -155,7 +155,7 @@ router.patch(
     fields.updatedBy = req.session.userId;
 
     try {
-      const role = await req.models.Roles.findByIdAndUpdate(
+      const role = await req.models.Role.findByIdAndUpdate(
         req.params.id,
         { $set: fields },
         { returnDocument: "after", runValidators: true },
@@ -200,13 +200,13 @@ router.get(
           }
         : {};
       const [users, total] = await Promise.all([
-        req.models.Users.find(filter)
+        req.models.User.find(filter)
           .select("_id uFirstName uLastName uDisplayName uEmail")
           .sort({ uDisplayName: 1, uEmail: 1, _id: 1 })
           .skip((page - 1) * USER_PAGE_SIZE)
           .limit(USER_PAGE_SIZE)
           .lean(),
-        req.models.Users.countDocuments(filter),
+        req.models.User.countDocuments(filter),
       ]);
 
       return sendSuccess(res, { users, page, pageSize: USER_PAGE_SIZE, total });
@@ -230,7 +230,7 @@ router.get(
     }
 
     try {
-      const assignments = await req.models.RoleAssignments.find({
+      const assignments = await req.models.RoleAssignment.find({
         userId: req.params.id,
         isActive: true,
       })
@@ -285,12 +285,12 @@ router.post(
     }
 
     try {
-      const user = await req.models.Users.findById(req.params.id);
+      const user = await req.models.User.findById(req.params.id);
       if (!user) {
         return sendError(res, 404, "User not found");
       }
 
-      const role = await req.models.Roles.findById(roleId);
+      const role = await req.models.Role.findById(roleId);
       if (!role) {
         return sendError(res, 404, "Role not found");
       }
@@ -299,7 +299,7 @@ router.post(
       }
 
       if (isProvided(committeeId)) {
-        const committee = await req.models.Committees.findById(committeeId);
+        const committee = await req.models.Committee.findById(committeeId);
         if (!committee) {
           return sendError(res, 404, "Committee not found");
         }
@@ -309,13 +309,13 @@ router.post(
         if (reportsToUserId === req.params.id) {
           return sendError(res, 400, "User cannot report to themselves");
         }
-        const reportingUser = await req.models.Users.findById(reportsToUserId);
+        const reportingUser = await req.models.User.findById(reportsToUserId);
         if (!reportingUser) {
           return sendError(res, 404, "Reporting user not found");
         }
       }
 
-      const existingAssignment = await req.models.RoleAssignments.findOne({
+      const existingAssignment = await req.models.RoleAssignment.findOne({
         userId: req.params.id,
         roleId,
         isActive: true,
@@ -324,7 +324,7 @@ router.post(
         return sendError(res, 409, "Role already assigned");
       }
 
-      const assignment = await req.models.RoleAssignments.create({
+      const assignment = await req.models.RoleAssignment.create({
         userId: req.params.id,
         roleId,
         committeeId: committeeId ?? null,
@@ -359,7 +359,7 @@ router.delete(
     }
 
     try {
-      const assignment = await req.models.RoleAssignments.findOneAndUpdate(
+      const assignment = await req.models.RoleAssignment.findOneAndUpdate(
         {
           _id: req.params.assignmentId,
           userId: req.params.id,

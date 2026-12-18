@@ -15,9 +15,6 @@ import gamenight from "../gallery/gamenight.jpg";
 import groups from "../gallery/groups.jpg";
 import panelists from "../gallery/panelists.jpg";
 
-const DIETARY = { qId: "year-dietary", qString: "Any dietary restrictions?" };
-const MAJOR = { qId: "year-major", qString: "Are you an Informatics major, intended major, or other?" };
-
 const LONG_DESCRIPTION = [
     "Join us for an evening that covers a lot of ground. We'll start with short introductions, then break into small groups by interest so everyone gets time to talk.",
     "Bring questions about classes, internships, research, or anything else on your mind. Snacks are provided, and there will be vegetarian, vegan, and gluten-free options.",
@@ -85,11 +82,8 @@ const at = (day, time) => {
     return set(day, { hours, minutes, seconds: 0, milliseconds: 0 });
 };
 
+// Only the "link" style has a sign-up link; the others show no attendance action.
 const rsvpFields = (style) => ({
-    rsvpEnabled: style === "on" || style === "questions",
-    showParticipants: style === "on",
-    participants: style === "on" ? 12 : 0,
-    rsvpQuestions: style === "questions" ? [DIETARY, MAJOR] : [],
     ...(style === "link" && { eAltLink: { title: "Sign up on the alumni form", url: "https://example.com/iuga-sample-signup" } }),
 });
 

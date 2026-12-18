@@ -159,36 +159,17 @@ describe("Events page: the event list", () => {
         expect(screen.getByRole("button", { name: /Study Jam/ })).toBeInTheDocument();
     });
 
-    it("loads the list again on signing in, keeping the calendar up meanwhile", async () => {
-        const { rerender } = await visit("/events?view=month&date=2026-10-20");
-        let answer;
-        fetchSpy.mockReturnValue(new Promise((resolve) => (answer = resolve)));
-
-        isAuthenticated = true;
-        rerender(page("/events?view=month&date=2026-10-20"));
-
-        expect(fetchSpy).toHaveBeenCalledTimes(2);
-        expect(screen.queryByRole("status")).not.toBeInTheDocument();
-        expect(screen.getByRole("button", { name: /Study Jam/ })).toBeInTheDocument();
-
-        await act(async () => answer(jsonResponse([STUDY_JAM])));
-        expect(screen.queryByRole("button", { name: /Resume Clinic/ })).not.toBeInTheDocument();
-    });
-
-    it("keeps the signed-in list when the earlier signed-out request finishes last", async () => {
-        let answerSignedOut;
-        fetchSpy.mockReturnValueOnce(new Promise((resolve) => (answerSignedOut = resolve)));
-        fetchSpy.mockResolvedValueOnce(jsonResponse([STUDY_JAM]));
+    it("keeps the list it has when a visitor signs in, since every visitor sees the same events", async () => {
         const url = "/events?view=month&date=2026-10-20";
-        const { rerender } = render(page(url));
+        const { rerender } = await visit(url);
+        expect(fetchSpy).toHaveBeenCalledTimes(1);
 
         isAuthenticated = true;
         rerender(page(url));
-        expect(await screen.findByRole("button", { name: /Study Jam/ })).toBeInTheDocument();
+        await act(async () => {});
 
-        await act(async () => answerSignedOut(jsonResponse([RESUME_CLINIC])));
+        expect(fetchSpy).toHaveBeenCalledTimes(1);
         expect(screen.getByRole("button", { name: /Study Jam/ })).toBeInTheDocument();
-        expect(screen.queryByRole("button", { name: /Resume Clinic/ })).not.toBeInTheDocument();
     });
 
     it("shows a Career event as Career, not Professional", async () => {
@@ -224,7 +205,7 @@ describe("Events page: the event list", () => {
 });
 
 describe("Events page: event details and previous events", () => {
-    it("offers RSVP in an upcoming event's details, with no query flag", async () => {
+    it("offers an upcoming event's sign-up link from the listed event alone", async () => {
         isAuthenticated = true;
         // Two days out, so the event is still upcoming whenever the suite runs.
         const start = new Date(Date.now() + 2 * 86_400_000);
@@ -234,23 +215,21 @@ describe("Events page: event details and previous events", () => {
             eStartDate: start.toISOString(),
             eEndDate: new Date(start.getTime() + 3_600_000).toISOString(),
             eLabels: ["Social"],
+            eAltLink: { url: "https://lu.ma/game-night" },
         };
-        fetchSpy.mockImplementation((url) =>
-            Promise.resolve(
-                jsonResponse(
-                    url.startsWith("/api/v1/events/id/")
-                        ? { ...upcoming, rsvpEnabled: true, rsvpQuestions: [], hasRSVPd: false }
-                        : [upcoming],
-                ),
-            ),
-        );
+        fetchSpy.mockImplementation(() => Promise.resolve(jsonResponse([upcoming])));
 
         await visit(`/events?view=day&date=${pacificDay(start)}`);
 
         fireEvent.click(screen.getByRole("button", { name: /Game Night/ }));
 
         const details = screen.getByRole("dialog", { name: "Game Night" });
-        expect(await within(details).findByRole("button", { name: "RSVP" })).toBeInTheDocument();
+        expect(within(details).getByRole("link", { name: /RSVP on Luma/ })).toHaveAttribute(
+            "href",
+            "https://lu.ma/game-night",
+        );
+        expect(within(details).queryByRole("button", { name: "RSVP" })).not.toBeInTheDocument();
+        expect(fetchSpy.mock.calls.some(([url]) => String(url).startsWith("/api/v1/events/id/"))).toBe(false);
     });
 
     it("lists the previous events under the calendar", async () => {

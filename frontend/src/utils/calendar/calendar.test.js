@@ -251,7 +251,7 @@ describe("timezone-consistent placement", () => {
         expect(event.day).toBe(29);
     });
 
-    it("surfaces richer fields from the source shape", () => {
+    it("carries no built-in RSVP fields, even from an older response that has them", () => {
         const event = normalizeEvent({
             eId: "abc",
             eName: "Panel",
@@ -262,10 +262,9 @@ describe("timezone-consistent placement", () => {
             rsvpQuestions: [{ qId: "q1", qString: "Dietary restrictions?" }],
         });
 
-        expect(event.participants).toBe(2);
-        expect(event.showParticipants).toBe(true);
-        expect(event.rsvpEnabled).toBe(true);
-        expect(event.rsvpQuestions).toHaveLength(1);
+        for (const field of ["participants", "showParticipants", "rsvpEnabled", "rsvpQuestions"]) {
+            expect(event).not.toHaveProperty(field);
+        }
     });
 });
 

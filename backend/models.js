@@ -6,8 +6,6 @@ import {
   feedbackSchema,
   rolesSchema,
   roleAssignmentsSchema,
-  eventRequestsSchema,
-  eventReviewsSchema,
   committeesSchema,
   shopHoldsSchema,
   shopPurchasesSchema,
@@ -57,8 +55,6 @@ async function connectToDatabase(){
   models.ShopProductLimits = mongoose.model("ShopProductLimits", shopProductLimitsSchema);
   models.ShopLimitDefault = mongoose.model("ShopLimitDefault", shopLimitDefaultSchema);
   models.ShopSettings = mongoose.model("ShopSettings", shopSettingsSchema);
-  models.EventRequests = mongoose.model("EventRequests", eventRequestsSchema);
-  models.EventReviews = mongoose.model("EventReviews", eventReviewsSchema);
   models.Committees = mongoose.model("Committees", committeesSchema);
   models.CommitteeRecruitment = mongoose.model("CommitteeRecruitment", committeeRecruitmentSchema);
   models.DiscordEventSubmissions = mongoose.model("DiscordEventSubmissions", discordSubmissionsSchema);

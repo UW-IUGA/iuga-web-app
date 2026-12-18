@@ -1,22 +1,5 @@
 import mongoose from "mongoose";
-import {
-  eventsSchema,
-  participantsSchema,
-  usersSchema,
-  feedbackSchema,
-  rolesSchema,
-  roleAssignmentsSchema,
-  committeesSchema,
-  shopHoldsSchema,
-  shopPurchasesSchema,
-  shopPostsSchema,
-  shopCapacitySchema,
-  shopStudentUnitsSchema,
-  shopStudentCheckoutsSchema,
-  shopProductLimitsSchema,
-  shopLimitDefaultSchema,
-  shopSettingsSchema,
-} from "./schemas/schemas.js";
+import * as schemas from "./schemas/index.js";
 import { committeeRecruitmentSchema } from "./committeeRecruitment.js";
 import { discordSubmissionsSchema } from "./discord/events/submissions.js";
 import { discordEventDraftsSchema } from "./discord/events/drafts.js";
@@ -26,7 +9,7 @@ import { discordRsoRequestsSchema } from "./discord/rsos/requests.js";
 // Preserve the Mongoose 6 unknown-filter behavior during the staged upgrade.
 mongoose.set("strictQuery", true);
 
-let models = {};
+const models = {};
 
 async function connectToDatabase(){
     const db_uri = process.env.DB_URI;
@@ -36,31 +19,52 @@ async function connectToDatabase(){
     await mongoose.connect(db_uri);
     console.log(`[startup] successfully connected to mongodb after ${Date.now() - connectionStartedAt}ms`)
 
-  const publicEventsSchema = eventsSchema.clone();
+  const publicEventsSchema = schemas.Event.clone();
   publicEventsSchema.add({ eUnpublishedAt: Date });
-  models.Events = mongoose.model("Events", publicEventsSchema);
-  models.Participants = mongoose.model("Participants", participantsSchema);
-  models.Users = mongoose.model("Users", usersSchema);
-  models.Feedback = mongoose.model("Feedback", feedbackSchema);
-  models.Roles = mongoose.model("Roles", rolesSchema);
-  models.RoleAssignments = mongoose.model("RoleAssignments", roleAssignmentsSchema);
-  models.ShopHolds = mongoose.model("ShopHolds", shopHoldsSchema);
-  models.ShopPurchases = mongoose.model("ShopPurchases", shopPurchasesSchema);
-  models.ShopPosts = mongoose.model("ShopPosts", shopPostsSchema);
-  // The app's name for a model points at the one already registered, so records stay in the same collection.
-  models.PromotionalPost = models.ShopPosts;
-  models.ShopCapacity = mongoose.model("ShopCapacity", shopCapacitySchema);
-  models.ShopStudentUnits = mongoose.model("ShopStudentUnits", shopStudentUnitsSchema);
-  models.ShopStudentCheckouts = mongoose.model("ShopStudentCheckouts", shopStudentCheckoutsSchema);
-  models.ShopProductLimits = mongoose.model("ShopProductLimits", shopProductLimitsSchema);
-  models.ShopLimitDefault = mongoose.model("ShopLimitDefault", shopLimitDefaultSchema);
-  models.ShopSettings = mongoose.model("ShopSettings", shopSettingsSchema);
-  models.Committees = mongoose.model("Committees", committeesSchema);
+  // Registered names determine collection selection and populate() targets.
+  models.Event = mongoose.model("Events", publicEventsSchema);
+  models.Participant = mongoose.model("Participants", schemas.Participant);
+  models.User = mongoose.model("Users", schemas.User);
+  models.Feedback = mongoose.model("Feedback", schemas.Feedback);
+  models.Role = mongoose.model("Roles", schemas.Role);
+  models.RoleAssignment = mongoose.model("RoleAssignments", schemas.RoleAssignment);
+
+  models.InventoryHold = mongoose.model("ShopHolds", schemas.InventoryHold);
+  models.Order = mongoose.model("ShopPurchases", schemas.Order);
+  models.PromotionalPost = mongoose.model("ShopPosts", schemas.PromotionalPost);
+  models.DropInventory = mongoose.model("ShopCapacity", schemas.DropInventory);
+  models.UserProductCount = mongoose.model("ShopStudentUnits", schemas.UserProductCount);
+  models.CheckoutRevision = mongoose.model("ShopStudentCheckouts", schemas.CheckoutRevision);
+  models.ProductLimit = mongoose.model("ShopProductLimits", schemas.ProductLimit);
+  models.DefaultProductLimit = mongoose.model("ShopLimitDefault", schemas.DefaultProductLimit);
+  models.StoreSettings = mongoose.model("ShopSettings", schemas.StoreSettings);
+
+  models.Committee = mongoose.model("Committees", schemas.Committee);
+
   models.CommitteeRecruitment = mongoose.model("CommitteeRecruitment", committeeRecruitmentSchema);
   models.DiscordEventSubmissions = mongoose.model("DiscordEventSubmissions", discordSubmissionsSchema);
   models.DiscordEventDrafts = mongoose.model("DiscordEventDrafts", discordEventDraftsSchema);
   models.DiscordRsos = mongoose.model("DiscordRsos", discordRsosSchema);
   models.DiscordRsoRequests = mongoose.model("DiscordRsoRequests", discordRsoRequestsSchema);
+
+  // Previous keys, kept until every caller uses the singular names above.
+  Object.assign(models, {
+    Events: models.Event,
+    Participants: models.Participant,
+    Users: models.User,
+    Roles: models.Role,
+    RoleAssignments: models.RoleAssignment,
+    Committees: models.Committee,
+    ShopHolds: models.InventoryHold,
+    ShopPurchases: models.Order,
+    ShopPosts: models.PromotionalPost,
+    ShopCapacity: models.DropInventory,
+    ShopStudentUnits: models.UserProductCount,
+    ShopStudentCheckouts: models.CheckoutRevision,
+    ShopProductLimits: models.ProductLimit,
+    ShopLimitDefault: models.DefaultProductLimit,
+    ShopSettings: models.StoreSettings,
+  });
 
   console.log(`[startup] mongoose models created after ${Date.now() - connectionStartedAt}ms`);
 }

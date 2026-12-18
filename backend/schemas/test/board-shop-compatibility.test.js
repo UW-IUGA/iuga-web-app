@@ -1,17 +1,22 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import mongoose from "mongoose";
-import {
-  rolesSchema,
-  roleAssignmentsSchema,
-  shopHoldsSchema,
-  shopPurchasesSchema,
-} from "../schemas.js";
+import * as schemas from "../index.js";
 
-const Roles = mongoose.model("Roles", rolesSchema);
-const RoleAssignments = mongoose.model("RoleAssignments", roleAssignmentsSchema);
-const ShopHolds = mongoose.model("ShopHolds", shopHoldsSchema);
-const ShopPurchases = mongoose.model("ShopPurchases", shopPurchasesSchema);
+test("the domain index exposes active schemas without retired definitions", () => {
+  for (const name of ["EventRequest", "EventReview", "Officer", "Organization"]) {
+    assert.equal(Object.hasOwn(schemas, name), false, name);
+  }
+  assert.ok(schemas.Event.path("eHost").schema === schemas.EventHost);
+  assert.ok(schemas.InventoryHold.path("lines").schema === schemas.LineItem);
+  assert.ok(schemas.Order.path("lines").schema === schemas.LineItem);
+  assert.equal(schemas.Event.path("eUnpublishedAt"), undefined);
+});
+
+const Role = mongoose.model("Roles", schemas.Role);
+const RoleAssignment = mongoose.model("RoleAssignments", schemas.RoleAssignment);
+const InventoryHold = mongoose.model("ShopHolds", schemas.InventoryHold);
+const Order = mongoose.model("ShopPurchases", schemas.Order);
 const studentId = new mongoose.Types.ObjectId();
 const officerId = new mongoose.Types.ObjectId();
 const confirmedAt = new Date("2026-11-05T18:00:00Z");
@@ -32,7 +37,7 @@ function checkoutPurchase() {
 
 test("board roles retain permissions and assignment lifecycle data", async () => {
   const permissions = ["users.roles.manage", "events.requests.manage", "shop.purchases.review"];
-  const role = new Roles({ roleName: "Board officer", roleKey: "board-officer", permissions });
+  const role = new Role({ roleName: "Board officer", roleKey: "board-officer", permissions });
   await role.validate();
   assert.deepEqual(role.toObject().permissions, permissions);
   assert.equal(role.isActive, true);
@@ -49,7 +54,7 @@ test("board roles retain permissions and assignment lifecycle data", async () =>
     deactivatedBy: officerId,
     deactivatedAt: new Date("2026-11-06T18:00:00Z"),
   };
-  const assignment = new RoleAssignments(lifecycle);
+  const assignment = new RoleAssignment(lifecycle);
   await assignment.validate();
   const stored = assignment.toObject();
   for (const field of Object.keys(lifecycle)) {
@@ -59,7 +64,7 @@ test("board roles retain permissions and assignment lifecycle data", async () =>
 
 test("existing purchases keep checkout data and receive safe review defaults", async () => {
   const existing = checkoutPurchase();
-  const purchase = ShopPurchases.hydrate(existing);
+  const purchase = Order.hydrate(existing);
   await purchase.validate();
   const stored = purchase.toObject();
   for (const field of Object.keys(existing)) {
@@ -85,7 +90,7 @@ test("shop holds retain the reservation needed to confirm a purchase", async () 
     expiresAt: new Date("2026-11-05T18:15:00Z"),
     purchaseId: new mongoose.Types.ObjectId(),
   };
-  const hold = new ShopHolds(reservation);
+  const hold = new InventoryHold(reservation);
   await hold.validate();
   const stored = hold.toObject();
   for (const field of Object.keys(reservation)) {
@@ -112,7 +117,7 @@ test("purchase reviews retain payment, follow-up, pickup, and officer history", 
     pickedUpBy: officerId,
     reviewHistory: history,
   };
-  const purchase = new ShopPurchases({ ...checkoutPurchase(), ...review });
+  const purchase = new Order({ ...checkoutPurchase(), ...review });
   await purchase.validate();
   const stored = purchase.toObject();
   for (const field of Object.keys(review)) {
@@ -121,7 +126,7 @@ test("purchase reviews retain payment, follow-up, pickup, and officer history", 
 });
 
 test("invalid review amounts and unattributed history are rejected", async () => {
-  const purchase = new ShopPurchases({
+  const purchase = new Order({
     ...checkoutPurchase(),
     amountReceivedCents: -1,
     reviewHistory: [{ kind: "payment", from: "pending", to: "paid", at: confirmedAt }],

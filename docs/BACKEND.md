@@ -167,7 +167,7 @@ The campaign comes from the locally defined `CommitteeRecruitment` model (not th
 | `POST` | `/purchases/:purchaseId/notes` | `shop.purchases.review` | Body `{ title, note?, expectedRevision }`: an officer's activity entry. `title` is 1 to 80 characters; `note` is up to 500. |
 | `GET` | `/insights` | `shop.purchases.review` | Query `days` (`14`, `30`, or `90`; default 30). Orders and items per Pacific day, each order's Pacific day and minute of the day with its items, `referral`, and `heardFrom` (`times`, no buyer details), range totals, checkout answers to "How did you hear about this sale?", orders per tracked-link code, and each logged post in the range with the orders in the 3 days before and after it (`windowOpen` while those 3 days have not ended) and every order ever placed through its link (`viaLink`). Dropped orders are not counted. |
 | `GET` | `/pickup` | No | The pickup schedule buyers see: `{ location, room, slots: [{ date, startMinute, endMinute }] }` with only days from today on (Pacific), soonest first. Not cached. |
-| `PUT` | `/pickup` | `shop.purchases.review` | Replaces the schedule with `{ location, room?, slots }`: location and room up to 80 characters, location required when there are slots, up to 12 slots, each a Pacific `YYYY-MM-DD` from today on with minutes after midnight, ending after it starts and not overlapping another slot that day. Saved on the `ShopSettings` document. |
+| `PUT` | `/pickup` | `shop.purchases.review` | Replaces the schedule with `{ location, room?, slots }`: location and room up to 80 characters, location required when there are slots, up to 12 slots, each a Pacific `YYYY-MM-DD` from today on with minutes after midnight, ending after it starts and not overlapping another slot that day. Saved on the `StoreSettings` document. |
 | `POST` | `/insights/posts` | `shop.purchases.review` | Body `{ publishedAt, format, title, url? }`: logs a social post. `publishedAt` is an ISO time no more than a day ahead; `format` is `reel`, `post`, `story`, or `other`; `title` is 1 to 80 characters; `url` is an optional http(s) link. Returns 201 with the post and its `refCode`, the code for its tracked link `/shop?from=<refCode>`. |
 | `DELETE` | `/insights/posts/:postId` | `shop.purchases.review` | Removes a logged post. Orders placed through its link keep their `referral`. |
 
@@ -193,7 +193,7 @@ Online checkout is not exposed in production: `POST /checkout` returns 503 for a
 
 Manual Venmo checkout uses the `/holds` routes. Signed-out requests get 401 first. Other requests get 503 unless `createShopRouter()` receives `manualCheckoutExposed: true`, which `apiv1.js` sets from `SHOP_MANUAL_CHECKOUT_EXPOSED=true`. Holds use transactions, which need a replica set. Local `npm start` always starts a replica set (see [Local MongoDB helper](#local-mongodb-helper)). Deployments set the flag from `shopManualCheckout` in each Jenkinsfile's `cfg` (see `docs/DEPLOYMENT.md`): on for dev and production, off for staging until its MongoDB is a replica set.
 
-Each hold creation first writes the student's `ShopStudentCheckouts` document inside the transaction. This serializes concurrent checkouts even with disjoint products: the later committed hold replaces the earlier active hold. A refused replacement rolls back, leaving the earlier hold and its units intact.
+Each hold creation first writes the student's `CheckoutRevision` document inside the transaction. This serializes concurrent checkouts even with disjoint products: the later committed hold replaces the earlier active hold. A refused replacement rolls back, leaving the earlier hold and its units intact.
 
 ---
 
@@ -299,47 +299,51 @@ The script prints `DB_URI` for the app and `SHOP_REPLSET_URI` for backend transa
 
 ### Models
 
-Mongoose models are registered at startup:
+Use `models.Order` for queries and `schemas.Order` for the definition. `backend/models.js` registers the schemas from `backend/schemas/index.js` under the names that existing references and collections use.
 
-| Model | Schema Source | Collection |
+| App key | Mongoose registration | Collection |
 |---|---|---|
-| `Events` | `eventsSchema` | `events` |
-| `Participants` | `participantsSchema` | `participants` |
-| `Users` | `usersSchema` | `users` |
-| `Roles` | `rolesSchema` | `roles` |
-| `RoleAssignments` | `roleAssignmentsSchema` | `roleassignments` |
-| `Committees` | `committeesSchema` | `committees` |
-| `CommitteeRecruitment` | `committeeRecruitmentSchema` (local) | `committeerecruitments` |
-| `ShopPurchases` | `shopPurchasesSchema` | `shoppurchases` |
-| `ShopPosts` | `shopPostsSchema` | `shopposts` |
+| `Event` | `Events` | `events` |
+| `Participant` | `Participants` | `participants` |
+| `User` | `Users` | `users` |
+| `Feedback` | `Feedback` | `feedbacks` |
+| `Role` | `Roles` | `roles` |
+| `RoleAssignment` | `RoleAssignments` | `roleassignments` |
+| `InventoryHold` | `ShopHolds` | `shopholds` |
+| `Order` | `ShopPurchases` | `shoppurchases` |
+| `PromotionalPost` | `ShopPosts` | `shopposts` |
+| `DropInventory` | `ShopCapacity` | `shopcapacities` |
+| `UserProductCount` | `ShopStudentUnits` | `shopstudentunits` |
+| `CheckoutRevision` | `ShopStudentCheckouts` | `shopstudentcheckouts` |
+| `ProductLimit` | `ShopProductLimits` | `shopproductlimits` |
+| `DefaultProductLimit` | `ShopLimitDefault` | `shoplimitdefaults` |
+| `StoreSettings` | `ShopSettings` | `shopsettings` |
+| `Committee` | `Committees` | `committees` |
+| `CommitteeRecruitment` | `CommitteeRecruitment` | `committeerecruitments` |
 
-`models.PromotionalPost` is the app's name for the `ShopPosts` model. Both names give the same model, so posts stay in `shopposts`.
-
-The shared schemas live in `backend/schemas/`. The `CommitteeRecruitment` schema lives in `backend/committeeRecruitment.js`.
+Discord and committee recruitment define their schemas separately. The app no longer registers the website event request and review models. Historical collections remain untouched.
 
 ### Schema details
 
 Based on controller usage, the schemas include these fields:
 
-**Events**: `eId`, `eName`, `eStartDate`, `eEndDate`, `eLocation`, `eOrganizers`, `eDescription`, `eLabels`, `ePics`, `eParticipants` (ref → Participants), `eThumbnailPath`, `eRsvpEnabled`, `rsvpQuestions`, `eAltLink`, `eShowParticipants`
+**Event**: `eName`, `eStartDate`, `eEndDate`, `eLocation`, `eOrganizers`, `eDescription`, `eLabels`, `eHost`, `eParticipants` (ref → Participants), `eThumbnailPath`, `eRsvpEnabled`, `rsvpQuestions`, `eAltLink`, `eShowParticipants`. The registered model adds `eUnpublishedAt` to a clone of the schema.
 
-**Participants**: `pUID` (ref → Users), `eID` (ref → Events), `rsvpAnswers` (array of `{ qId, aString }`), `isAnon`
+**Participant**: `pUID` (ref → Users), `eID` (ref → Events), `rsvpAnswers` (array of `{ qId, aString }`), `confirmationEmailSent`, `reminderEmailSent`
 
-**Users**: `uFirstName`, `uLastName`, `uDisplayName`, `uEmail`, `uNetId`, `uType` (a label such as "Member"; grants no access)
+**User**: `uFirstName`, `uLastName`, `uDisplayName`, `uEmail`, `uNetId`, `uType` (a label such as "Member"; grants no access)
 
-**Roles**: `roleName`, `roleKey`, `roleDescription`, `permissions`, `isActive`, `createdBy`, `updatedBy`
+**Role**: `roleName`, `roleKey`, `roleDescription`, `permissions`, `isActive`, `createdBy`, `updatedBy`
 
-**RoleAssignments**: `userId`, `roleId`, optional `committeeId`, optional `reportsToUserId`, `assignedBy`, `assignedAt`, optional `expiresAt`, `deactivatedBy`, `deactivatedAt`, `isActive`
+**RoleAssignment**: `userId`, `roleId`, optional `committeeId`, optional `reportsToUserId`, `assignedBy`, `assignedAt`, optional `expiresAt`, `deactivatedBy`, `deactivatedAt`, `isActive`
 
-**Committees**: `cmeName`, `cmeDescription`, `cmeYear`, `cmeMembers` (array of objects with `cmeUID` (ref → Users) and `memberPic`)
+**Committee**: `cmeName`, `cmeDescription`, `cmeYear`, `cmeMembers` (array of objects with `cmeUID` (ref → Users) and `memberPic`)
 
 **CommitteeRecruitment** (defined in `backend/committeeRecruitment.js`): `committee` (unique), `formUrl`, `closesAt`
 
+**Order**: `holdId`, `userId`, `catalogId`, `catalogVersion`, `venmoUsername`, `lines`, `totalCents`, `status` (`pending`, `paid`, `not_paid`, or `refunded`), `confirmedAt`, and the review fields: `reviewRevision` (starts at 0 and rises with every officer change; writes send it back as `expectedRevision`), `amountReceivedCents` (`null` until an amount is recorded), `followUpStatus` (`contacted`, `will_pay`, `says_paid`, or `null`), `awaitingStudentReply` (true while a follow-up is open), `followUpUpdatedBy`, `followUpUpdatedAt`, and `reviewHistory` (officer entries of kind `payment`, `follow_up`, `amount_received`, or `note`, each with actor, time, `from` and `to`, and an optional `title` and `note`). Purchases saved before review existed have none of these fields and read as revision 0 with no history. `referral` and `heardFrom` (see `POST /holds/:holdId/confirm`) are `null` when the buyer gave none.
 
-
-**ShopPurchases**: `holdId`, `userId`, `catalogId`, `catalogVersion`, `venmoUsername`, `lines`, `totalCents`, `status` (`pending`, `paid`, `not_paid`, or `refunded`), `confirmedAt`, and the review fields: `reviewRevision` (starts at 0 and rises with every officer change; writes send it back as `expectedRevision`), `amountReceivedCents` (`null` until an amount is recorded), `followUpStatus` (`contacted`, `will_pay`, `says_paid`, or `null`), `awaitingStudentReply` (true while a follow-up is open), `followUpUpdatedBy`, `followUpUpdatedAt`, and `reviewHistory` (officer entries of kind `payment`, `follow_up`, `amount_received`, or `note`, each with actor, time, `from` and `to`, and an optional `title` and `note`). Purchases saved before review existed have none of these fields and read as revision 0 with no history. `referral` and `heardFrom` (see `POST /holds/:holdId/confirm`) are `null` when the buyer gave none.
-
-**ShopPosts**: social posts officers log on Insights: `publishedAt`, `format`, `title`, optional `url`, a unique `refCode` for the tracked link, and `createdBy`.
+**PromotionalPost**: social posts officers log on Insights: `publishedAt`, `format`, `title`, optional `url`, a unique `refCode` for the tracked link, and `createdBy`.
 
 ---
 

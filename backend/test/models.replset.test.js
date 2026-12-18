@@ -22,23 +22,52 @@ run("model registry", () => {
     await mongoose.disconnect();
   });
 
+  it("registers domain keys under the existing Mongoose names", () => {
+    for (const [name, registered] of Object.entries({
+      User: "Users", Role: "Roles", RoleAssignment: "RoleAssignments", Committee: "Committees",
+      Event: "Events", Participant: "Participants",
+      InventoryHold: "ShopHolds",
+      Order: "ShopPurchases", DropInventory: "ShopCapacity",
+      UserProductCount: "ShopStudentUnits",
+      CheckoutRevision: "ShopStudentCheckouts",
+      ProductLimit: "ShopProductLimits",
+      DefaultProductLimit: "ShopLimitDefault",
+      StoreSettings: "ShopSettings",
+    })) {
+      assert.ok(models[name] === mongoose.model(registered), name);
+      assert.equal(mongoose.modelNames().includes(name), false);
+    }
+    assert.ok(models.Event.schema.path("eUnpublishedAt"));
+  });
+
   it("does not register retired website request or review models", () => {
     for (const name of ["EventRequests", "EventReviews"]) {
       assert.equal(mongoose.modelNames().includes(name), false);
     }
   });
 
+  it("populates existing user references without exposing private fields", async () => {
+    const { insertedId: userId } = await models.User.collection.insertOne({
+      uPhoneNumber: "private", uVenmoUsername: "private",
+    });
+    const { insertedId } = await models.RoleAssignment.collection.insertOne({ userId });
+    const assignment = await models.RoleAssignment.findById(insertedId).populate("userId").lean();
+    assert.ok(assignment.userId._id.equals(userId));
+    assert.equal(assignment.userId.uPhoneNumber, undefined);
+    assert.equal(assignment.userId.uVenmoUsername, undefined);
+  });
+
   it("reads promotional posts through the model that already stores them", async () => {
     // Compared by identity: printing a model in a failure message runs out of memory.
     assert.ok(
-      models.PromotionalPost === models.ShopPosts,
+      models.PromotionalPost === mongoose.model("ShopPosts"),
       "PromotionalPost is not the ShopPosts model",
     );
     assert.equal(models.PromotionalPost.collection.name, "shopposts");
   });
 
   it("finds a post saved under the old name by its new name", async () => {
-    const saved = await models.ShopPosts.create({
+    const saved = await mongoose.model("ShopPosts").create({
       publishedAt: new Date("2026-12-01T20:00:00Z"),
       format: "post",
       title: "Hoodie drop",

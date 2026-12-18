@@ -83,7 +83,7 @@ Connection depends on `DEPLOY_ENV`:
 | `staging` | same as production | Docker container |
 | `development` | Local startup supplies a per-checkout loopback MongoDB URI, ignoring file and shell `DB_URI` values. Deployment uses its injected URI. | Local Docker container; configured database for deployment |
 
-The **schemas** live in `backend/schemas/` in this repository. The main repo imports `eventsSchema`, `participantsSchema`, and `usersSchema` from `./schemas/schemas.js`.
+The **schemas** live in `backend/schemas/`. `backend/models.js` imports definitions such as `schemas.Event`, `schemas.Participant` and `schemas.User` from `./schemas/index.js`. Application code queries the corresponding models, for example `models.Event`.
 
 ---
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, it } from "node:test";
 import mongoose from "mongoose";
-import { shopSettingsSchema } from "../schemas/schemas.js";
+import * as schemas from "../schemas/index.js";
 import { findCheckoutSettings } from "../routes/api/v1/utils/shopCheckoutStore.js";
 import {
   findPickupSchedule,
@@ -25,8 +25,8 @@ run("pickup schedule on a replica set", () => {
 
   before(async () => {
     connection = await mongoose.createConnection(uri, { dbName: `shop_pickup_${Date.now()}` }).asPromise();
-    models = { ShopSettings: connection.model("ShopSettings", shopSettingsSchema) };
-    await models.ShopSettings.init();
+    models = { StoreSettings: connection.model("ShopSettings", schemas.StoreSettings) };
+    await models.StoreSettings.init();
   });
 
   after(async () => {
@@ -35,7 +35,7 @@ run("pickup schedule on a replica set", () => {
   });
 
   beforeEach(async () => {
-    await models.ShopSettings.deleteMany({});
+    await models.StoreSettings.deleteMany({});
   });
 
   it("reads a missing settings document as no schedule", async () => {
@@ -53,12 +53,12 @@ run("pickup schedule on a replica set", () => {
       room: "iLounge (416)",
       slots: [slot("2026-12-07"), slot("2026-12-10")],
     });
-    assert.equal(await models.ShopSettings.countDocuments(), 1);
+    assert.equal(await models.StoreSettings.countDocuments(), 1);
   });
 
   it("keeps the checkout pause and maintenance switches when the schedule changes", async () => {
     const maintenanceAt = new Date("2026-12-06T08:00:00Z");
-    await models.ShopSettings.create({ key: "shop", newCheckoutsPaused: true, maintenanceAt });
+    await models.StoreSettings.create({ key: "shop", newCheckoutsPaused: true, maintenanceAt });
     await savePickupSchedule(models, readPickupSchedule({ location: "MGH", slots: [slot("2026-12-07")] }, NOW_MS).fields);
     assert.deepEqual(await findCheckoutSettings(models), {
       newCheckoutsPaused: true,
@@ -68,7 +68,7 @@ run("pickup schedule on a replica set", () => {
 
   it("leaves the pickup schedule alone when checkout is paused", async () => {
     await savePickupSchedule(models, readPickupSchedule({ location: "MGH", slots: [slot("2026-12-07")] }, NOW_MS).fields);
-    await models.ShopSettings.updateOne({ key: "shop" }, { $set: { newCheckoutsPaused: true } });
+    await models.StoreSettings.updateOne({ key: "shop" }, { $set: { newCheckoutsPaused: true } });
     assert.equal((await findPickupSchedule(models)).pickupSlots.length, 1);
   });
 
@@ -77,7 +77,7 @@ run("pickup schedule on a replica set", () => {
     const second = readPickupSchedule({ location: "Odegaard", room: "Room 220", slots: [slot("2026-12-08", 600, 720)] }, NOW_MS).fields;
     await Promise.all([savePickupSchedule(models, first), savePickupSchedule(models, second)]);
 
-    assert.equal(await models.ShopSettings.countDocuments(), 1);
+    assert.equal(await models.StoreSettings.countDocuments(), 1);
     const saved = await findPickupSchedule(models);
     const stored = { pickupLocation: saved.pickupLocation, pickupRoom: saved.pickupRoom, pickupSlots: saved.pickupSlots };
     // Last write wins, and never a mix of the two saves.

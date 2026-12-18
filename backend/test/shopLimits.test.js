@@ -12,12 +12,12 @@ const T0 = Date.parse("2026-10-12T21:00:00Z");
 
 function fakeModels({ defaultDoc = null, products = [] } = {}) {
   return {
-    ShopLimitDefault: {
+    DefaultProductLimit: {
       findOne() {
         return { lean: async () => defaultDoc };
       },
     },
-    ShopProductLimits: {
+    ProductLimit: {
       find() {
         return { lean: async () => products };
       },
@@ -83,7 +83,7 @@ describe("shop limits", () => {
   it("does not cache a read that started before invalidateLimits, so a change is never hidden", async () => {
     let releaseDefault;
     const models = fakeModels();
-    models.ShopLimitDefault.findOne = () => ({
+    models.DefaultProductLimit.findOne = () => ({
       lean: () => new Promise((resolve) => {
         releaseDefault = () => resolve({ perStudentLimit: 3 });
       }),
@@ -94,7 +94,7 @@ describe("shop limits", () => {
     releaseDefault();
     await pending;
 
-    models.ShopLimitDefault.findOne = () => ({ lean: async () => ({ perStudentLimit: 6 }) });
+    models.DefaultProductLimit.findOne = () => ({ lean: async () => ({ perStudentLimit: 6 }) });
     const limits = await currentLimits(models, T0 + 1000);
     assert.equal(limits.defaultLimit, 6);
   });

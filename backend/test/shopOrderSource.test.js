@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { HEARD_FROM, normalizeHeardFrom, normalizeReferral } from "../routes/api/v1/utils/shopOrderSource.js";
-import { shopPurchasesSchema } from "../schemas/schemas.js";
+import * as schemas from "../schemas/index.js";
 
 describe("shop order source", () => {
   it("keeps only well-formed tracked-link codes", () => {
@@ -17,6 +17,6 @@ describe("shop order source", () => {
   });
 
   it("accepts the same checkout answers the purchase schema stores", () => {
-    assert.deepEqual(shopPurchasesSchema.path("heardFrom").enumValues.filter(Boolean), HEARD_FROM);
+    assert.deepEqual(schemas.Order.path("heardFrom").enumValues.filter(Boolean), HEARD_FROM);
   });
 });

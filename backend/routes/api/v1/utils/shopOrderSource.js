@@ -6,7 +6,7 @@
  * Expected Response Information: A clean value to store, or null.
  */
 
-// What a buyer may answer to "How did you hear about this sale?". Mirrored in shopPurchasesSchema.heardFrom.
+// What a buyer may answer to "How did you hear about this sale?". Mirrored in the Order schema’s heardFrom field.
 export const HEARD_FROM = ["instagram", "discord", "friend", "class", "email", "other"];
 
 const REFERRAL_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;

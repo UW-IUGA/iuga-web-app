@@ -36,7 +36,7 @@ export class ShopHoldError extends Error {
 }
 
 export async function withTransaction(models, work) {
-  const session = await models.ShopHolds.startSession();
+  const session = await models.InventoryHold.startSession();
   try {
     let outcome;
     await session.withTransaction(async () => {
@@ -62,7 +62,7 @@ async function ensureCounter(Model, filter, defaults) {
 
 async function reserveLine(models, session, { userId, catalogId, line }) {
   const { sku, quantity } = line;
-  const stock = await models.ShopCapacity.updateOne(
+  const stock = await models.DropInventory.updateOne(
     { catalogId, sku, reservedUnits: { $lte: unitCapFor(sku) - quantity } },
     { $inc: { reservedUnits: quantity } },
     { session },
@@ -72,7 +72,7 @@ async function reserveLine(models, session, { userId, catalogId, line }) {
   }
 
   const limit = limitFor(await currentLimits(models), sku);
-  const student = await models.ShopStudentUnits.updateOne(
+  const student = await models.UserProductCount.updateOne(
     { userId, sku, units: { $lte: limit - quantity } },
     { $inc: { units: quantity } },
     { session },
@@ -84,12 +84,12 @@ async function reserveLine(models, session, { userId, catalogId, line }) {
 
 async function releaseLines(models, session, { userId, catalogId, lines }) {
   for (const line of lines) {
-    await models.ShopCapacity.updateOne(
+    await models.DropInventory.updateOne(
       { catalogId, sku: line.sku },
       { $inc: { reservedUnits: -line.quantity } },
       { session },
     );
-    await models.ShopStudentUnits.updateOne(
+    await models.UserProductCount.updateOne(
       { userId, sku: line.sku },
       { $inc: { units: -line.quantity } },
       { session },
@@ -101,7 +101,7 @@ async function releaseLines(models, session, { userId, catalogId, lines }) {
 // was no longer active. This conditional update decides between confirm, cancel, and expiry.
 // `changes` are written in the same update as the status.
 async function closeActiveHold(models, session, holdId, status, changes = {}) {
-  return models.ShopHolds.findOneAndUpdate(
+  return models.InventoryHold.findOneAndUpdate(
     { _id: holdId, status: "active" },
     { $set: { status, ...changes } },
     { session, returnDocument: "before" },
@@ -112,7 +112,7 @@ async function loadOwnedHold(models, session, { holdId, userId, catalogId }) {
   if (typeof catalogId !== "string" || !catalogId) {
     throw new TypeError("The active catalog ID is required to open a hold.");
   }
-  return models.ShopHolds.findOne({ _id: holdId, userId, catalogId }, null, { session }).lean();
+  return models.InventoryHold.findOne({ _id: holdId, userId, catalogId }, null, { session }).lean();
 }
 
 // Releases an active hold whose deadline has passed. Must be called inside a transaction that commits.
@@ -146,7 +146,7 @@ async function activeHoldOrError(models, session, { holdId, userId, catalogId, n
  * @returns number of holds found in this pass
  */
 export async function sweepExpiredHolds(models, nowMs) {
-  const due = await models.ShopHolds.find(
+  const due = await models.InventoryHold.find(
     { status: "active", expiresAt: { $lte: new Date(nowMs) } },
     { _id: 1 },
   ).limit(SWEEP_BATCH_LIMIT).lean();
@@ -172,17 +172,17 @@ export async function sweepExpiredHolds(models, nowMs) {
  */
 export async function createHold(models, { userId, catalogId, catalogVersion, lines, nowMs, maintenanceAtMs = null }) {
   await sweepExpiredHolds(models, nowMs);
-  await ensureCounter(models.ShopStudentCheckouts, { _id: userId }, { revision: 0 });
+  await ensureCounter(models.CheckoutRevision, { _id: userId }, { revision: 0 });
 
   for (const line of lines) {
-    await ensureCounter(models.ShopCapacity, { catalogId, sku: line.sku }, { reservedUnits: 0 });
-    await ensureCounter(models.ShopStudentUnits, { userId, sku: line.sku }, { units: 0 });
+    await ensureCounter(models.DropInventory, { catalogId, sku: line.sku }, { reservedUnits: 0 });
+    await ensureCounter(models.UserProductCount, { userId, sku: line.sku }, { units: 0 });
   }
 
   return withTransaction(models, async (session) => {
     // Write before reading active holds: disjoint carts must still conflict for the same student.
-    await models.ShopStudentCheckouts.updateOne({ _id: userId }, { $inc: { revision: 1 } }, { session });
-    const earlierHolds = await models.ShopHolds.find({ userId, catalogId, status: "active" }, { _id: 1 }, { session }).lean();
+    await models.CheckoutRevision.updateOne({ _id: userId }, { $inc: { revision: 1 } }, { session });
+    const earlierHolds = await models.InventoryHold.find({ userId, catalogId, status: "active" }, { _id: 1 }, { session }).lean();
     for (const { _id } of earlierHolds) {
       const closed = await closeActiveHold(models, session, _id, "cancelled");
       if (closed) {
@@ -192,7 +192,7 @@ export async function createHold(models, { userId, catalogId, catalogVersion, li
     for (const line of lines) {
       await reserveLine(models, session, { userId, catalogId, line });
     }
-    const [hold] = await models.ShopHolds.create(
+    const [hold] = await models.InventoryHold.create(
       [{
         userId,
         catalogId,
@@ -277,7 +277,7 @@ export async function removeLineFromHold(models, { holdId, userId, catalogId, sk
       return { hold: { ...hold, lines: [], status: "cancelled" } };
     }
 
-    await models.ShopHolds.updateOne({ _id: holdId }, { $set: { lines } }, { session });
+    await models.InventoryHold.updateOne({ _id: holdId }, { $set: { lines } }, { session });
     return { hold: { ...hold, lines } };
   });
   if (outcome.error) {
@@ -292,7 +292,7 @@ export async function removeLineFromHold(models, { holdId, userId, catalogId, sk
  * @returns the saved username, or null when the student has none
  */
 export async function findSavedVenmoUsername(models, userId, session = null) {
-  const user = await models.Users.findById(userId).select("+uVenmoUsername").session(session).lean();
+  const user = await models.User.findById(userId).select("+uVenmoUsername").session(session).lean();
   return user?.uVenmoUsername ? user.uVenmoUsername.toLowerCase() : null;
 }
 
@@ -320,7 +320,7 @@ export async function confirmHold(models, { holdId, userId, catalogId, venmoUser
       return { error: new ShopHoldError(409, "This hold is no longer active.") };
     }
 
-    const [purchase] = await models.ShopPurchases.create(
+    const [purchase] = await models.Order.create(
       [{
         holdId,
         userId,
@@ -336,8 +336,8 @@ export async function confirmHold(models, { holdId, userId, catalogId, venmoUser
       }],
       { session },
     );
-    await models.ShopHolds.updateOne({ _id: holdId }, { $set: { purchaseId: purchase._id } }, { session });
-    await models.Users.updateOne(
+    await models.InventoryHold.updateOne({ _id: holdId }, { $set: { purchaseId: purchase._id } }, { session });
+    await models.User.updateOne(
       { _id: userId },
       { $set: { uVenmoUsername: venmoUsername, uPhoneNumber: phoneNumber } },
       { session },
@@ -367,7 +367,7 @@ export async function findLimits(models) {
  *          maintenance when the settings document is missing
  */
 export async function findCheckoutSettings(models) {
-  const settings = await models.ShopSettings
+  const settings = await models.StoreSettings
     .findOne({ key: "shop" }, { _id: 0, newCheckoutsPaused: 1, maintenanceAt: 1 })
     .lean();
   return {

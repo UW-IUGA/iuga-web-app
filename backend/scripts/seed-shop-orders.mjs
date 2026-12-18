@@ -19,13 +19,7 @@ import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import mongoose from "mongoose";
-import {
-  shopCapacitySchema,
-  shopHoldsSchema,
-  shopPurchasesSchema,
-  shopStudentUnitsSchema,
-  usersSchema,
-} from "../schemas/schemas.js";
+import * as schemas from "../schemas/index.js";
 import { HOLDS_STOCK } from "../routes/api/v1/utils/shopPurchaseReview.js";
 
 const SEED_CATALOG_ID = "seed-fall-2026";
@@ -150,9 +144,9 @@ function isDuplicateKeyError(error) {
   return error?.code === 11000;
 }
 
-async function getOrCreateSeedStudent(Users, student) {
+async function getOrCreateSeedStudent(User, student) {
   try {
-    const user = await Users.findOneAndUpdate(
+    const user = await User.findOneAndUpdate(
       { uNetId: student.uNetId },
       { $setOnInsert: student },
       { upsert: true, new: true }
@@ -162,28 +156,28 @@ async function getOrCreateSeedStudent(Users, student) {
     if (!isDuplicateKeyError(error)) throw error;
   }
 
-  const existing = await Users.findOne({ uNetId: student.uNetId }).lean();
+  const existing = await User.findOne({ uNetId: student.uNetId }).lean();
   if (!existing) throw new Error(`Could not load seeded student ${student.uNetId}.`);
   return existing;
 }
 
-async function createOrFindSeedHold(Holds, holdId, holdData) {
+async function createOrFindSeedHold(InventoryHold, holdId, holdData) {
   try {
-    return await Holds.create({ _id: holdId, ...holdData });
+    return await InventoryHold.create({ _id: holdId, ...holdData });
   } catch (error) {
     if (!isDuplicateKeyError(error)) throw error;
-    const existing = await Holds.findById(holdId).lean();
+    const existing = await InventoryHold.findById(holdId).lean();
     if (existing) return existing;
     throw error;
   }
 }
 
-async function createOrFindSeedPurchase(Purchases, purchaseData, order, orderIndex) {
+async function createOrFindSeedPurchase(Order, purchaseData, order, orderIndex) {
   try {
-    return await Purchases.create(purchaseData);
+    return await Order.create(purchaseData);
   } catch (error) {
     if (!isDuplicateKeyError(error)) throw error;
-    const existing = await Purchases.findOne({ holdId: purchaseData.holdId }).lean();
+    const existing = await Order.findOne({ holdId: purchaseData.holdId }).lean();
     if (existing && purchaseMatchesOrder(existing, purchaseData, order)) return existing;
     if (existing) {
       throw new Error(`Existing purchase for seeded order ${orderIndex + 1} does not match this seed run.`);
@@ -209,12 +203,12 @@ export function holdingUnitsByBuyerAndSku(purchases) {
 }
 
 // Every stock counter the seed drop and its buyers should have, with the value the seeded orders call for.
-async function seedStockCounterTargets({ Purchases, Users, Capacity, StudentUnits }) {
-  const orders = await Purchases.find({ catalogVersion: CATALOG_VERSION }).select("userId status lines").lean();
+async function seedStockCounterTargets({ Order, User, DropInventory, UserProductCount }) {
+  const orders = await Order.find({ catalogVersion: CATALOG_VERSION }).select("userId status lines").lean();
   const holding = holdingUnitsByBuyerAndSku(orders);
   const buyers = new Map();
   for (const order of orders) buyers.set(String(order.userId), order.userId);
-  for (const user of await Users.find({ uNetId: /^seed-/ }).select("_id").lean()) {
+  for (const user of await User.find({ uNetId: /^seed-/ }).select("_id").lean()) {
     buyers.set(String(user._id), user._id);
   }
 
@@ -223,10 +217,10 @@ async function seedStockCounterTargets({ Purchases, Users, Capacity, StudentUnit
     const reservedUnits = holding
       .filter((row) => row.sku === sku)
       .reduce((sum, row) => sum + row.units, 0);
-    targets.push({ Model: Capacity, filter: { catalogId: SEED_CATALOG_ID, sku }, field: "reservedUnits", value: reservedUnits });
+    targets.push({ Model: DropInventory, filter: { catalogId: SEED_CATALOG_ID, sku }, field: "reservedUnits", value: reservedUnits });
     for (const [buyerKey, userId] of buyers) {
       const units = holding.find((row) => String(row.userId) === buyerKey && row.sku === sku)?.units ?? 0;
-      targets.push({ Model: StudentUnits, filter: { userId, sku }, field: "units", value: units });
+      targets.push({ Model: UserProductCount, filter: { userId, sku }, field: "units", value: units });
     }
   }
   return targets;
@@ -266,11 +260,11 @@ async function syncSeedStockCounters(models) {
 
 // Seeded orders from before the seed had its own drop id were counted on the checkout drop. Moving them off
 // it means retaking one of them cannot change the checkout counters.
-async function moveSeedOrdersOffCheckoutDrop(Purchases, Holds) {
+async function moveSeedOrdersOffCheckoutDrop(Order, InventoryHold) {
   const filter = { catalogVersion: CATALOG_VERSION, catalogId: CHECKOUT_CATALOG_ID };
   const update = { $set: { catalogId: SEED_CATALOG_ID } };
-  await Purchases.updateMany(filter, update);
-  await Holds.updateMany(filter, update);
+  await Order.updateMany(filter, update);
+  await InventoryHold.updateMany(filter, update);
 }
 
 async function main() {
@@ -278,25 +272,25 @@ async function main() {
   const extra = parseExtra(process.argv.slice(2));
   const ifEmpty = process.argv.includes("--if-empty");
   await mongoose.connect(uri);
-  const Users = mongoose.model("Users", usersSchema);
-  const Holds = mongoose.model("ShopHolds", shopHoldsSchema);
-  const Purchases = mongoose.model("ShopPurchases", shopPurchasesSchema);
-  const Capacity = mongoose.model("ShopCapacity", shopCapacitySchema);
-  const StudentUnits = mongoose.model("ShopStudentUnits", shopStudentUnitsSchema);
-  const stockModels = { Purchases, Users, Capacity, StudentUnits };
+  const User = mongoose.model("Users", schemas.User);
+  const InventoryHold = mongoose.model("ShopHolds", schemas.InventoryHold);
+  const Order = mongoose.model("ShopPurchases", schemas.Order);
+  const DropInventory = mongoose.model("ShopCapacity", schemas.DropInventory);
+  const UserProductCount = mongoose.model("ShopStudentUnits", schemas.UserProductCount);
+  const stockModels = { Order, User, DropInventory, UserProductCount };
 
   try {
     // Concurrent seed writers rely on the schema-declared unique indexes.
-    await Promise.all([Users.init(), Holds.init(), Purchases.init(), Capacity.init(), StudentUnits.init()]);
+    await Promise.all([User.init(), InventoryHold.init(), Order.init(), DropInventory.init(), UserProductCount.init()]);
     const orders = buildOrders(extra);
     let existingPurchases = [];
     let unpairedHolds = [];
     let stableHoldIds = new Set();
     if (ifEmpty) {
-      await moveSeedOrdersOffCheckoutDrop(Purchases, Holds);
-      existingPurchases = await Purchases.find({ catalogVersion: CATALOG_VERSION }).select("_id holdId").lean();
+      await moveSeedOrdersOffCheckoutDrop(Order, InventoryHold);
+      existingPurchases = await Order.find({ catalogVersion: CATALOG_VERSION }).select("_id holdId").lean();
       for (const purchase of existingPurchases) {
-        await Holds.updateOne(
+        await InventoryHold.updateOne(
           {
             _id: purchase.holdId,
             catalogVersion: CATALOG_VERSION,
@@ -316,7 +310,7 @@ async function main() {
         (_, index) => String(stableSeedHoldId(index))
       ));
       const linkedHoldIds = new Set(existingPurchases.map((purchase) => String(purchase.holdId)));
-      unpairedHolds = (await Holds.find({
+      unpairedHolds = (await InventoryHold.find({
         catalogVersion: CATALOG_VERSION,
         catalogId: SEED_CATALOG_ID,
         status: "confirmed",
@@ -325,16 +319,16 @@ async function main() {
     }
 
     if (!ifEmpty) {
-      const old = await Users.find({ uNetId: /^seed-/ }).select("_id").lean();
+      const old = await User.find({ uNetId: /^seed-/ }).select("_id").lean();
       const oldBuyerIds = [
         ...old.map((u) => u._id),
-        ...(await Purchases.distinct("userId", { catalogVersion: CATALOG_VERSION })),
+        ...(await Order.distinct("userId", { catalogVersion: CATALOG_VERSION })),
       ];
-      await Purchases.deleteMany({ catalogVersion: CATALOG_VERSION });
-      await Holds.deleteMany({ catalogVersion: CATALOG_VERSION });
-      await Users.deleteMany({ _id: { $in: old.map((u) => u._id) } });
-      await Capacity.deleteMany({ catalogId: SEED_CATALOG_ID });
-      await StudentUnits.deleteMany({ userId: { $in: oldBuyerIds } });
+      await Order.deleteMany({ catalogVersion: CATALOG_VERSION });
+      await InventoryHold.deleteMany({ catalogVersion: CATALOG_VERSION });
+      await User.deleteMany({ _id: { $in: old.map((u) => u._id) } });
+      await DropInventory.deleteMany({ catalogId: SEED_CATALOG_ID });
+      await UserProductCount.deleteMany({ userId: { $in: oldBuyerIds } });
     }
 
     const studentDocuments = STUDENTS.map((s) => ({
@@ -348,9 +342,9 @@ async function main() {
     }));
     const users = ifEmpty
       ? await Promise.all(
-          studentDocuments.map((student) => getOrCreateSeedStudent(Users, student))
+          studentDocuments.map((student) => getOrCreateSeedStudent(User, student))
         )
-      : await Users.insertMany(studentDocuments);
+      : await User.insertMany(studentDocuments);
     const userByKey = new Map(STUDENTS.map((s, i) => [s.key, users[i]]));
     const venmoByKey = new Map(STUDENTS.map((s) => [s.key, s.venmo]));
 
@@ -382,8 +376,8 @@ async function main() {
         status: "confirmed", expiresAt: new Date(confirmedAt.getTime() + 15 * 60 * 1000),
       };
       const savedHold = hold ?? (ifEmpty
-        ? await createOrFindSeedHold(Holds, stableHoldId, holdData)
-        : await Holds.create(holdData));
+        ? await createOrFindSeedHold(InventoryHold, stableHoldId, holdData)
+        : await InventoryHold.create(holdData));
       if (!holdMatchesOrder(savedHold, studentUserId, lines, order)) {
         throw new Error(`Existing hold for seeded order ${index + 1} does not match this seed run.`);
       }
@@ -398,9 +392,9 @@ async function main() {
         amountReceivedCents: order.amountReceivedCents ?? null,
       };
       const purchase = ifEmpty
-        ? await createOrFindSeedPurchase(Purchases, purchaseData, order, index)
-        : await Purchases.create(purchaseData);
-      await Holds.updateOne(
+        ? await createOrFindSeedPurchase(Order, purchaseData, order, index)
+        : await Order.create(purchaseData);
+      await InventoryHold.updateOne(
         {
           _id: savedHold._id,
           catalogVersion: CATALOG_VERSION,

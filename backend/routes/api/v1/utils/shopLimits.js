@@ -40,7 +40,7 @@ let generation = 0;
 /*
  * @behavior The limits in effect now. Reads the database when the cached snapshot is missing or older than the
  *           window. A read that started before invalidateLimits() is not cached, so a change is never hidden.
- * @param models — database models with ShopLimitDefault and ShopProductLimits
+ * @param models — database models with DefaultProductLimit and ProductLimit
  * @param nowMs — current time in milliseconds
  * @returns Promise<{ defaultLimit: number, perSku: Map<string, number> }>
  */
@@ -50,8 +50,8 @@ export async function currentLimits(models, nowMs = Date.now()) {
   }
   const loadGeneration = generation;
   const [settings, products] = await Promise.all([
-    models.ShopLimitDefault.findOne({ key: DEFAULT_LIMIT_KEY }, { _id: 0, perStudentLimit: 1 }).lean(),
-    models.ShopProductLimits.find({}, { _id: 0, sku: 1, perStudentLimit: 1 }).lean(),
+    models.DefaultProductLimit.findOne({ key: DEFAULT_LIMIT_KEY }, { _id: 0, perStudentLimit: 1 }).lean(),
+    models.ProductLimit.find({}, { _id: 0, sku: 1, perStudentLimit: 1 }).lean(),
   ]);
   const limits = {
     defaultLimit: settings?.perStudentLimit ?? DEFAULT_PER_STUDENT_LIMIT,

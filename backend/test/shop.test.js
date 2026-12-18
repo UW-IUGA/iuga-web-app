@@ -139,8 +139,8 @@ describe("Shop HTTP Controller (GET /api/v1/shop/catalog)", () => {
       router: apiv1Router,
       mountPath: "/api/v1",
       models: {
-        ShopLimitDefault: { findOne: () => ({ lean: async () => null }) },
-        ShopProductLimits: { find: () => ({ lean: async () => [] }) },
+        DefaultProductLimit: { findOne: () => ({ lean: async () => null }) },
+        ProductLimit: { find: () => ({ lean: async () => [] }) },
       },
     });
 

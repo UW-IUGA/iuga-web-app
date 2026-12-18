@@ -10,17 +10,17 @@ const catalogId = "finals-care-bags-2026";
 function modelsWith(hold) {
   const calls = [];
   const models = {
-    ShopHolds: {
+    InventoryHold: {
       startSession: async () => ({ withTransaction: (work) => work(), endSession: async () => {} }),
       findOne(filter) {
         return { lean: async () => Object.entries(filter).every(([key, value]) => hold[key] === value) ? hold : null };
       },
       findOneAndUpdate: () => { calls.push("change hold"); throw new Error("must not change a refused hold"); },
     },
-    Users: {
+    User: {
       findById: () => { calls.push("read profile"); throw new Error("must not read the profile for a refused hold"); },
     },
-    ShopPurchases: {
+    Order: {
       create: () => { calls.push("create purchase"); throw new Error("must not create a purchase for a refused hold"); },
     },
   };

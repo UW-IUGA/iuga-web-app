@@ -1,17 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import mongoose from "mongoose";
-import {
-  shopCapacitySchema,
-  shopHoldsSchema,
-  shopLimitDefaultSchema,
-  shopProductLimitsSchema,
-  shopPurchasesSchema,
-  shopSettingsSchema,
-  shopStudentUnitsSchema,
-  shopStudentCheckoutsSchema,
-  usersSchema,
-} from "../schemas/schemas.js";
+import * as schemas from "../schemas/index.js";
 import {
   cancelHold,
   confirmHold,
@@ -41,15 +31,15 @@ run("shop checkout store on a replica set", () => {
       dbName: `shop_replset_${Date.now()}`,
     }).asPromise();
     models = {
-      ShopHolds: connection.model("ShopHolds", shopHoldsSchema),
-      ShopPurchases: connection.model("ShopPurchases", shopPurchasesSchema),
-      ShopCapacity: connection.model("ShopCapacity", shopCapacitySchema),
-      ShopStudentUnits: connection.model("ShopStudentUnits", shopStudentUnitsSchema),
-      ShopStudentCheckouts: connection.model("ShopStudentCheckouts", shopStudentCheckoutsSchema),
-      ShopProductLimits: connection.model("ShopProductLimits", shopProductLimitsSchema),
-      ShopLimitDefault: connection.model("ShopLimitDefault", shopLimitDefaultSchema),
-      ShopSettings: connection.model("ShopSettings", shopSettingsSchema),
-      Users: connection.model("Users", usersSchema),
+      InventoryHold: connection.model("ShopHolds", schemas.InventoryHold),
+      Order: connection.model("ShopPurchases", schemas.Order),
+      DropInventory: connection.model("ShopCapacity", schemas.DropInventory),
+      UserProductCount: connection.model("ShopStudentUnits", schemas.UserProductCount),
+      CheckoutRevision: connection.model("ShopStudentCheckouts", schemas.CheckoutRevision),
+      ProductLimit: connection.model("ShopProductLimits", schemas.ProductLimit),
+      DefaultProductLimit: connection.model("ShopLimitDefault", schemas.DefaultProductLimit),
+      StoreSettings: connection.model("ShopSettings", schemas.StoreSettings),
+      User: connection.model("Users", schemas.User),
     };
   });
 
@@ -68,16 +58,16 @@ run("shop checkout store on a replica set", () => {
   }
 
   async function seedCapacity(catalogId, sku, reservedUnits) {
-    await models.ShopCapacity.create({ catalogId, sku, reservedUnits });
+    await models.DropInventory.create({ catalogId, sku, reservedUnits });
   }
 
   async function counter(catalogId, sku) {
-    const doc = await models.ShopCapacity.findOne({ catalogId, sku }).lean();
+    const doc = await models.DropInventory.findOne({ catalogId, sku }).lean();
     return doc ? doc.reservedUnits : 0;
   }
 
   async function studentUnits(userId, sku) {
-    const doc = await models.ShopStudentUnits.findOne({ userId, sku }).lean();
+    const doc = await models.UserProductCount.findOne({ userId, sku }).lean();
     return doc ? doc.units : 0;
   }
 
@@ -146,7 +136,7 @@ run("shop checkout store on a replica set", () => {
 
     assert.equal(await counter(catalogId, "info-hoodie"), 0, "hoodie line must roll back");
     assert.equal(await studentUnits(userId, "info-hoodie"), 0, "student units must roll back");
-    assert.equal(await models.ShopHolds.countDocuments({ userId }), 0);
+    assert.equal(await models.InventoryHold.countDocuments({ userId }), 0);
   });
 
   it("lets concurrent holds take only the last unit once", async () => {
@@ -199,7 +189,7 @@ run("shop checkout store on a replica set", () => {
     );
 
     const maintenanceAt = new Date(Date.now() + 15 * 60 * 1000);
-    await models.ShopSettings.updateOne(
+    await models.StoreSettings.updateOne(
       { key: "shop" },
       { $set: { newCheckoutsPaused: true, maintenanceAt } },
       { upsert: true },
@@ -209,7 +199,7 @@ run("shop checkout store on a replica set", () => {
       maintenanceAtMs: maintenanceAt.getTime(),
     });
 
-    await models.ShopSettings.updateOne({ key: "shop" }, { $set: { newCheckoutsPaused: false, maintenanceAt: null } });
+    await models.StoreSettings.updateOne({ key: "shop" }, { $set: { newCheckoutsPaused: false, maintenanceAt: null } });
     assert.deepEqual(await findCheckoutSettings(models), { newCheckoutsPaused: false, maintenanceAtMs: null });
   });
 
@@ -243,7 +233,7 @@ run("shop checkout store on a replica set", () => {
   it("counts a confirmed purchase toward the student's limit", async () => {
     const { catalogId, catalogVersion } = testDrop();
     const userId = new mongoose.Types.ObjectId();
-    await models.Users.create({ _id: userId, uNetId: `net-${userId.toHexString()}` });
+    await models.User.create({ _id: userId, uNetId: `net-${userId.toHexString()}` });
     const nowMs = Date.now();
 
     const hold = await createHold(models, { userId, catalogId, catalogVersion, lines: [line("info-crewneck", 5)], nowMs });
@@ -261,7 +251,7 @@ run("shop checkout store on a replica set", () => {
   it("reads the per-product limit from its document", async () => {
     const { catalogId, catalogVersion } = testDrop();
     const userId = new mongoose.Types.ObjectId();
-    await models.ShopProductLimits.create({ sku: "info-baseball-tee", perStudentLimit: 2 });
+    await models.ProductLimit.create({ sku: "info-baseball-tee", perStudentLimit: 2 });
     invalidateLimits();
 
     await assertRejected(
@@ -287,9 +277,9 @@ run("shop checkout store on a replica set", () => {
       nowMs,
     });
 
-    assert.equal((await models.ShopHolds.findById(first._id).lean()).status, "cancelled");
+    assert.equal((await models.InventoryHold.findById(first._id).lean()).status, "cancelled");
     assert.equal(second.status, "active");
-    assert.equal(await models.ShopHolds.countDocuments({ userId, status: "active" }), 1);
+    assert.equal(await models.InventoryHold.countDocuments({ userId, status: "active" }), 1);
     assert.equal(await counter(catalogId, "info-hoodie"), 5);
     assert.equal(await counter(catalogId, "info-tote-bag"), 1);
     assert.equal(await studentUnits(userId, "info-hoodie"), 5);
@@ -308,7 +298,7 @@ run("shop checkout store on a replica set", () => {
       /Not enough info-tote-bag/,
     );
 
-    assert.equal((await models.ShopHolds.findById(first._id).lean()).status, "active");
+    assert.equal((await models.InventoryHold.findById(first._id).lean()).status, "active");
     assert.equal(await counter(catalogId, "info-hoodie"), 1);
     assert.equal(await studentUnits(userId, "info-hoodie"), 1);
   });
@@ -421,7 +411,7 @@ run("shop checkout store on a replica set", () => {
   it("confirms before the deadline into a pending purchase with a snapshot and saves the username", async () => {
     const { catalogId, catalogVersion } = testDrop();
     const userId = new mongoose.Types.ObjectId();
-    await models.Users.create({ _id: userId, uNetId: `net-${userId.toHexString()}` });
+    await models.User.create({ _id: userId, uNetId: `net-${userId.toHexString()}` });
     const nowMs = Date.now();
     const hold = await createHold(models, {
       userId,
@@ -446,15 +436,15 @@ run("shop checkout store on a replica set", () => {
     assert.equal(purchase.lines[0].sku, "info-hoodie");
     assert.equal(purchase.lines[0].unitPriceCents, 3200);
 
-    const saved = await models.ShopHolds.findById(hold._id).lean();
+    const saved = await models.InventoryHold.findById(hold._id).lean();
     assert.equal(saved.status, "confirmed");
     assert.equal(String(saved.purchaseId), String(purchase._id));
 
-    const user = await models.Users.findById(userId).select("+uVenmoUsername +uPhoneNumber").lean();
+    const user = await models.User.findById(userId).select("+uVenmoUsername +uPhoneNumber").lean();
     assert.equal(user.uVenmoUsername, "jane.doe");
     assert.equal(user.uPhoneNumber, "2065550123");
 
-    const ordinaryUser = await models.Users.findById(userId).lean();
+    const ordinaryUser = await models.User.findById(userId).lean();
     assert.ok(!Object.hasOwn(ordinaryUser, "uVenmoUsername"), "ordinary user queries must omit payment details");
     assert.ok(!Object.hasOwn(ordinaryUser, "uPhoneNumber"), "ordinary user queries must omit contact details");
 
@@ -465,7 +455,7 @@ run("shop checkout store on a replica set", () => {
   it("rejects a different Venmo username than the saved one and keeps the hold active", async () => {
     const { catalogId, catalogVersion } = testDrop();
     const userId = new mongoose.Types.ObjectId();
-    await models.Users.create({ _id: userId, uNetId: `net-${userId.toHexString()}`, uVenmoUsername: "Jane.Doe" });
+    await models.User.create({ _id: userId, uNetId: `net-${userId.toHexString()}`, uVenmoUsername: "Jane.Doe" });
     const nowMs = Date.now();
     const hold = await createHold(models, { userId, catalogId, catalogVersion, lines: [line("info-hoodie")], nowMs });
 
@@ -482,9 +472,9 @@ run("shop checkout store on a replica set", () => {
       /doesn't match the Venmo username on your account/,
     );
 
-    assert.equal((await models.ShopHolds.findById(hold._id).lean()).status, "active");
-    assert.equal(await models.ShopPurchases.countDocuments({ userId }), 0);
-    const user = await models.Users.findById(userId).select("+uVenmoUsername").lean();
+    assert.equal((await models.InventoryHold.findById(hold._id).lean()).status, "active");
+    assert.equal(await models.Order.countDocuments({ userId }), 0);
+    const user = await models.User.findById(userId).select("+uVenmoUsername").lean();
     assert.equal(user.uVenmoUsername, "Jane.Doe");
 
     // The saved username matches regardless of letter case.
@@ -518,11 +508,11 @@ run("shop checkout store on a replica set", () => {
       /expired/,
     );
 
-    const saved = await models.ShopHolds.findById(hold._id).lean();
+    const saved = await models.InventoryHold.findById(hold._id).lean();
     assert.equal(saved.status, "expired");
     assert.equal(await counter(catalogId, "info-hoodie"), 0, "late confirm must release stock");
     assert.equal(await studentUnits(userId, "info-hoodie"), 0);
-    assert.equal(await models.ShopPurchases.countDocuments({ userId }), 0);
+    assert.equal(await models.Order.countDocuments({ userId }), 0);
   });
 
   it("sweeps expired holds without a background job, and is idempotent", async () => {
@@ -534,7 +524,7 @@ run("shop checkout store on a replica set", () => {
     // The sweep is database-wide, so holds from other tests may also be due. Check this test's hold only.
     const swept = await sweepExpiredHolds(models, nowMs + HOUR_MS);
     assert.ok(swept >= 1);
-    assert.equal((await models.ShopHolds.findById(hold._id).lean()).status, "expired");
+    assert.equal((await models.InventoryHold.findById(hold._id).lean()).status, "expired");
     assert.equal(await counter(catalogId, "info-hoodie"), 0);
     assert.equal(await studentUnits(userId, "info-hoodie"), 0);
 

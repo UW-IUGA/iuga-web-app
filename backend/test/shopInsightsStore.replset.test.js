@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, it } from "node:test";
 import mongoose from "mongoose";
-import { shopPostsSchema, shopPurchasesSchema } from "../schemas/schemas.js";
+import * as schemas from "../schemas/index.js";
 import {
   createPost,
   deletePost,
@@ -26,15 +26,15 @@ run("shop insights posts on MongoDB", () => {
       .asPromise();
     // Registered under their stored names, reached through the names the app uses.
     models = {
-      PromotionalPost: connection.model("ShopPosts", shopPostsSchema),
-      ShopPurchases: connection.model("ShopPurchases", shopPurchasesSchema),
+      PromotionalPost: connection.model("ShopPosts", schemas.PromotionalPost),
+      Order: connection.model("ShopPurchases", schemas.Order),
     };
     await models.PromotionalPost.init();
   });
 
   beforeEach(async () => {
     await models.PromotionalPost.deleteMany({});
-    await models.ShopPurchases.deleteMany({});
+    await models.Order.deleteMany({});
   });
 
   after(async () => {
@@ -101,7 +101,7 @@ run("shop insights posts on MongoDB", () => {
       referral: post.refCode,
     });
     // A dropped order through the same link is not counted.
-    await models.ShopPurchases.create([order("paid"), order("not_paid")]);
+    await models.Order.create([order("paid"), order("not_paid")]);
 
     const insights = await getInsights(models, { days: 14, nowMs: NOW_MS });
     assert.deepEqual(

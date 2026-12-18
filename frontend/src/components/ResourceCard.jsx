@@ -1,8 +1,9 @@
 import { resourceTagTones } from "../assets/data/Enum";
+import { resourceAnchorId } from "../utils/eventOrganizer";
 
 const ResourceCard = ({ resource, category }) => {
     return (
-        <article className="resourceCard editorial-card">
+        <article className="resourceCard editorial-card" id={resourceAnchorId(resource)}>
             <div className={`resourceCardIcon${resource.rImageInset ? " resourceCardIcon--inset" : ""}`}>
                 {resource.rImage ? (
                     <img src={resource.rImage} alt={`${resource.rName} icon`} />

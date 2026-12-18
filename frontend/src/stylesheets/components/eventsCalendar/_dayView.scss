@@ -97,6 +97,51 @@ Expected Response Information: A single-day schedule; picking an event opens its
         line-height: 155%;
     }
 
+    // Co-hosts sit side by side and wrap onto new lines when the panel is narrow.
+    .detail__organizers {
+        display: flex;
+        flex-wrap: wrap;
+        gap: $calendar-space-2xs $calendar-space-sm;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: inline-flex;
+            align-items: center;
+        }
+    }
+
+    .detail__organizer {
+        display: inline-flex;
+        align-items: center;
+        gap: $calendar-space-2xs;
+
+        color: inherit;
+        font-weight: 500;
+    }
+
+    // Logos are drawn for a light page, so each sits on its own white disc to
+    // stay readable in the dark theme too.
+    .detail__organizerLogo {
+        flex-shrink: 0;
+        box-sizing: border-box;
+        width: 2rem;
+        height: 2rem;
+        padding: 2px;
+        border: 1px solid $calendar-rule;
+        border-radius: 50%;
+
+        background-color: #fff;
+        object-fit: contain;
+    }
+
+    // A wide wordmark spans most of the disc's width; at about twice as wide
+    // as tall, its corners still clear the edge.
+    .detail__organizerLogo--wordmark {
+        padding: 0 8%;
+    }
+
     .detail__pair {
         display: flex;
         gap: $calendar-space-xs;

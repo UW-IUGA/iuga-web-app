@@ -11,7 +11,7 @@ const categoryId = (category) =>
     `resource-${category.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}`;
 
 function ResourcesPage({ resources }) {
-    const { pathname } = useLocation();
+    const { pathname, hash } = useLocation();
     const [searchParams, setSearchParams] = useSearchParams();
     const requestedCategory = searchParams.get("category");
     const initialCategory = categories.includes(requestedCategory) ? requestedCategory : ALL_RESOURCES;
@@ -20,8 +20,13 @@ function ResourcesPage({ resources }) {
     const [collapsedCategories, setCollapsedCategories] = useState(new Set());
 
     useEffect(() => {
-        window.scrollTo(0, 0);
-    }, [pathname]);
+        const target = hash && document.getElementById(hash.slice(1));
+        if (target) {
+            target.scrollIntoView({ block: "center" });
+        } else {
+            window.scrollTo(0, 0);
+        }
+    }, [pathname, hash]);
     useEffect(() => {
         setSelectedCategory(initialCategory);
     }, [initialCategory]);

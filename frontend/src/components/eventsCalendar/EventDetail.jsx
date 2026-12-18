@@ -1,5 +1,7 @@
 import { colorForLabels, formatEventDateTime } from "../../utils/calendar/calendar";
 import { primaryCategory } from "../../utils/eventCategory";
+import { Link } from "react-router-dom";
+import { eventOrganizers } from "../../utils/eventOrganizer";
 import ContourCover from "../ContourCover";
 import EventRsvp from "./EventRsvp";
 
@@ -7,6 +9,7 @@ import EventRsvp from "./EventRsvp";
 // and sign-up link, in day overlays and popovers.
 function EventDetail({ event, headingLevel = 3 }) {
     const Heading = `h${headingLevel}`;
+    const organizers = eventOrganizers(event.organizers);
 
     return (
         <article className="detail">
@@ -44,10 +47,31 @@ function EventDetail({ event, headingLevel = 3 }) {
                         </div>
                     )}
 
-                    {event.organizers && (
+                    {organizers.length > 0 && (
                         <div className="detail__pair">
                             <dt>Organizers</dt>
-                            <dd>{event.organizers}</dd>
+                            <dd>
+                                <ul className="detail__organizers">
+                                    {organizers.map(({ name, profile }, index) => (
+                                        <li key={`${index}-${name}`}>
+                                            {profile ? (
+                                                <Link className="detail__organizer" to={profile.href}>
+                                                    {profile.logo && (
+                                                        <img
+                                                            className={`detail__organizerLogo${profile.wordmark ? " detail__organizerLogo--wordmark" : ""}`}
+                                                            src={profile.logo}
+                                                            alt=""
+                                                        />
+                                                    )}
+                                                    {profile.label}
+                                                </Link>
+                                            ) : (
+                                                name
+                                            )}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </dd>
                         </div>
                     )}
                 </dl>

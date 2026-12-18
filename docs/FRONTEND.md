@@ -233,7 +233,7 @@ Defined in `src/App.jsx`:
 |---|---|---|
 | `/` | `HomePage` | Mock data or `GET /api/v1/events/`, loaded by the `HomeEvents` section |
 | `/events` | `EventsPage` | Mock data or `GET /api/v1/events`. See [EVENTS.md](./EVENTS.md) |
-| `/resources` | `ResourcesPage` | Static data from `assets/data/ResourcesData.js` |
+| `/resources` | `ResourcesPage` | Static data from `assets/data/ResourcesData.js`. Each card has an anchor (`#resource-<short name>`) that event organizer links scroll to. The same file's profiles, plus `unlistedOrganizations`, supply event organizer logos (see [EVENTS.md](./EVENTS.md#organizers)). |
 | `/student-voice` | `StudentVoicePage` | Archived from navigation and homepage; direct URL still requires UW sign-in. Existing forms come from `assets/data/StudentVoiceData.js`. See [STUDENT_VOICE.md](./STUDENT_VOICE.md). |
 | `/shop` | `ShopPage` | Static past-drop products from `assets/data/ShopData.js`; checkout return notices from `ShopCartContext`. No purchase controls between sales. |
 | `/shop/checkout/:holdId` | `ShopCheckoutPage` | Authenticated `GET` and `DELETE` `/api/v1/shop/holds/:holdId`, `PATCH` `/api/v1/shop/holds/:holdId/lines`, and `POST` `/api/v1/shop/holds/:holdId/confirm`. Shows the Venmo QR code (`assets/shop/venmo-qr.webp`) beside the exact amount due and the IUGA-UW handle, each line, the total, a countdown, and the required Venmo username and phone number entries. The Venmo username is prefilled from the student's earlier purchase; entering a different one blocks Confirm and offers a prefilled email to `iuga@uw.edu`. An optional "How did you hear about this sale?" select sits before the confirm button; its answer and any tracked-link code go with the confirmation. The order summary and the pickup card from `GET /api/v1/shop/pickup` sit beside the steps. A confirmed order shows a confirmation with the order reference officers see (`…` and the id's last four characters), its status (received, payment checked, picked up), next steps, pickup details, and the summary; reopening the link shows it again. |
@@ -253,7 +253,8 @@ The backend also serves `index.html` for each of these paths to enable deep link
 
 `/events` is IUGA's public calendar. It has year, month, week, and day views,
 kept in the URL, and loads event records from the backend. An event's details
-show its outside sign-up link until it starts.
+show its outside sign-up link until it starts, and each organizer's logo and
+link when the organizer has a profile.
 The homepage shows up to three upcoming events, or the most recent past events
 when none are scheduled, and links to the calendar. See [EVENTS.md](./EVENTS.md)
 for the visitor flow, data sources, and code map.

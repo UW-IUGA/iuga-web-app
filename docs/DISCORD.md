@@ -77,7 +77,7 @@ To keep the cards to moderators, limit the channel's View Channel permission to 
 | Field | Value |
 |---|---|
 | `eName` | Event name |
-| `eOrganizers` | The RSO's name, from the officer's RSO role |
+| `eOrganizers` | The RSO's name, from the officer's RSO role. The site shows its logo when the name matches an organization profile (see [EVENTS.md](./EVENTS.md#organizers)). |
 | `eStartDate`, `eEndDate` | Pacific wall-clock time, stored as UTC |
 | `eLocation`, `eDescription` | From the form |
 | `eLabels` | The picked categories, in the order Academic, Social, Career. Requests submitted before multi-pick publish their single category. |

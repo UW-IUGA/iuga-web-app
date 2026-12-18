@@ -53,6 +53,17 @@ The site has no built-in RSVP; IUGA uses Discord and outside tools such as Luma.
 - An upcoming event without one shows no attendance block.
 - Once an event starts, the block is hidden.
 
+## Organizers
+
+The Organizers row in `EventDetail` turns the event's organizer text into each host's logo and short name (`utils/eventOrganizer.js`):
+
+- Co-hosts are split on `x`, `×`, `and`, `&`, `+`, `/`, and commas, so "IUGA x Winfo" shows two hosts. They sit side by side and wrap when the panel is narrow.
+- Each part is matched, ignoring case and extra spaces, against organization profiles in `assets/data/ResourcesData.js`: every Resources entry plus `unlistedOrganizations` (organizations such as IUGA that host events but have no Resources card). A profile matches by its `rName`, `rShortName`, or any of its `rAliases`.
+- A matched host shows its `rImage` on a white disc, so logos drawn for a light page stay readable in the dark theme, and its `rShortName` (or `rName`). A profile with `rImageWordmark` (a wide logo such as IUGA's) is sized to the disc's width so its corners stay inside it. Both are one link: to `rPage` when the profile has one, otherwise to the host's card on `/resources` (`#resource-<short name>`), which the Resources page scrolls to.
+- A part that matches no profile is shown as entered, with no logo or link.
+
+To add an organizer, add a profile in that format: to a `resources` category if it belongs on the Resources page, or to `unlistedOrganizations` if not. No code changes are needed.
+
 ## Previous event recaps
 
 The `Previous events` section below the calendar is a separate, local collection. `PastEvents.jsx` reads entries from `assets/data/PastEventsData.js`; it does not fetch them from the event API. Each entry has event copy and a list of photos. `PastEventCard.jsx` shows the recap, and `PhotoLightbox.jsx` opens the photos in a viewer rendered outside the calendar's layout.
@@ -80,7 +91,8 @@ Each photo has a full-size WebP and a smaller thumbnail in `assets/gallery/past-
 ## Tests
 
 - `frontend/src/pages/Events.test.jsx` covers calendar navigation and the event list on `/events`.
-- `frontend/src/components/eventsCalendar/` has focused tests for the views, date picker, event details, and the sign-up link.
+- `frontend/src/components/eventsCalendar/` has focused tests for the views, date picker, event details, organizers, and the sign-up link.
+- `frontend/src/utils/eventOrganizer.test.js` covers organizer matching and co-host splitting.
 - `frontend/src/pages/Events.a11y.test.jsx` checks the calendar and its overlays with axe.
 - `frontend/src/components/eventsCalendar/calendarStyles.test.js` and `contrast.test.js` check the compiled calendar styles and colour contrast.
 - `backend/test/events.test.js` covers public event data and that the retired RSVP routes are gone; `backend/test/discord-event-publication.replset.test.js` covers publishing an approved Discord submission against a MongoDB replica set

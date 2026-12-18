@@ -54,7 +54,7 @@ ERROR: Error cloning remote repo 'origin'
 
 ### 1.2 Checkout: Schema files missing
 
-If the build cannot find `backend/schemas/schemas.js`, check that Jenkins checked out the intended app revision. The schema files are tracked directly in the app repository.
+If the build cannot find `backend/schemas/index.js`, check that Jenkins checked out the intended app revision. The schema files are tracked directly in the app repository.
 
 ---
 

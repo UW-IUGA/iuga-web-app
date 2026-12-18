@@ -131,4 +131,3 @@ When a moderator approves an event, the bot also posts it in `#rso-events` and c
 
 In `#rso-events`, the bot's role needs View Channel, Send Messages, and Embed Links. On the server, it needs Create Events.
 
-For planned changes, see [open GitHub issues](https://github.com/UW-IUGA/iuga-web-app/issues?q=is%3Aissue+is%3Aopen+Discord).

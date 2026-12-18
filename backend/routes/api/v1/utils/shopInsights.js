@@ -157,7 +157,7 @@ export function summarizeInsights({ purchases, posts, linkOrders = {}, nowMs, da
  *           day, the posts in the range, and every counted order ever placed through those posts' links.
  */
 export async function getInsights(models, { days, nowMs }) {
-  const purchases = await models.ShopPurchases.find({
+  const purchases = await models.Order.find({
     confirmedAt: { $gte: new Date(nowMs - (days + POST_WINDOW_DAYS + 1) * DAY_MS) },
     status: { $ne: "not_paid" },
   })
@@ -171,7 +171,7 @@ export async function getInsights(models, { days, nowMs }) {
     .lean();
   const codes = posts.map((post) => post.refCode);
   const grouped = codes.length
-    ? await models.ShopPurchases.aggregate([
+    ? await models.Order.aggregate([
       { $match: { referral: { $in: codes }, status: { $ne: "not_paid" } } },
       { $group: { _id: "$referral", orders: { $sum: 1 } } },
     ])

@@ -27,7 +27,7 @@ Edge cases the data covers:
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import mongoose from "mongoose";
-import { shopPostsSchema, shopPurchasesSchema, usersSchema } from "../schemas/schemas.js";
+import * as schemas from "../schemas/index.js";
 import { dayKey, dayKeys, minuteOfDay } from "../routes/api/v1/utils/shopInsights.js";
 
 const CATALOG_ID = "seed-insights";
@@ -211,25 +211,25 @@ async function main() {
   const uri = requireLoopbackUri();
   const ifEmpty = process.argv.includes("--if-empty");
   await mongoose.connect(uri);
-  const Users = mongoose.model("Users", usersSchema);
-  const ShopPurchases = mongoose.model("ShopPurchases", shopPurchasesSchema);
-  const ShopPosts = mongoose.model("ShopPosts", shopPostsSchema);
+  const User = mongoose.model("Users", schemas.User);
+  const Order = mongoose.model("ShopPurchases", schemas.Order);
+  const PromotionalPost = mongoose.model("ShopPosts", schemas.PromotionalPost);
 
   try {
-    await Promise.all([Users.init(), ShopPurchases.init(), ShopPosts.init()]);
-    if (ifEmpty && (await ShopPurchases.exists({ catalogId: CATALOG_ID }))) {
+    await Promise.all([User.init(), Order.init(), PromotionalPost.init()]);
+    if (ifEmpty && (await Order.exists({ catalogId: CATALOG_ID }))) {
       console.log(`[seed] seeded insights orders already exist in ${mongoose.connection.name}; skipping. Run npm run seed:insights to reset them and move them up to today.`);
       return;
     }
-    await ShopPurchases.deleteMany({ catalogId: CATALOG_ID });
-    await ShopPosts.deleteMany({ refCode: /^seed-/ });
+    await Order.deleteMany({ catalogId: CATALOG_ID });
+    await PromotionalPost.deleteMany({ refCode: /^seed-/ });
 
     const buyers = [];
     for (let index = 0; index < BUYER_COUNT; index += 1) {
       const first = FIRST[index % FIRST.length];
       const last = LAST[(index * 7) % LAST.length];
       const netId = `seed-buyer-${String(index + 1).padStart(2, "0")}`;
-      const user = await Users.findOneAndUpdate(
+      const user = await User.findOneAndUpdate(
         { uNetId: netId },
         { $setOnInsert: { uFirstName: first, uLastName: last, uDisplayName: `${first} ${last}`, uEmail: `${netId}@example.com`, uNetId: netId } },
         { upsert: true, returnDocument: "after" },
@@ -238,7 +238,7 @@ async function main() {
     }
 
     const nowMs = Date.now();
-    await ShopPosts.insertMany(
+    await PromotionalPost.insertMany(
       POSTS.map((post) => {
         const publishedAt = new Date(pacificMs(keyDaysAgo(nowMs, post.daysAgo), parseTime(post.at)));
         return {
@@ -253,7 +253,7 @@ async function main() {
     );
 
     const plan = buildPlan(nowMs);
-    await ShopPurchases.insertMany(
+    await Order.insertMany(
       plan.map((order, index) => {
         const buyer = buyers[index % buyers.length];
         const totalCents = order.lines.reduce((sum, line) => sum + line.quantity * line.unitPriceCents, 0);

@@ -12,15 +12,7 @@ import path from "node:path";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import mongoose from "mongoose";
-import {
-  shopCapacitySchema,
-  shopHoldsSchema,
-  shopProductLimitsSchema,
-  shopPurchasesSchema,
-  shopStudentUnitsSchema,
-  shopStudentCheckoutsSchema,
-  usersSchema,
-} from "../schemas/schemas.js";
+import * as schemas from "../schemas/index.js";
 
 const uri = process.env.SHOP_REPLSET_URI;
 const run = uri ? describe : describe.skip;
@@ -49,12 +41,12 @@ const CLOSED_MESSAGE =
   "Online checkout is temporarily unavailable. Your cart has not changed; please check back later.";
 const EXPIRED_MESSAGE = "This hold has expired. Its items have been released.";
 
-const SHOP_MODEL_NAMES = ["ShopHolds", "ShopPurchases", "ShopCapacity", "ShopStudentUnits", "ShopStudentCheckouts", "ShopProductLimits"];
+const SHOP_MODEL_NAMES = ["InventoryHold", "Order", "DropInventory", "UserProductCount", "CheckoutRevision", "ProductLimit"];
 const REQUIRED_UNIQUE_INDEXES = [
-  { model: "ShopCapacity", key: { catalogId: 1, sku: 1 } },
-  { model: "ShopStudentUnits", key: { userId: 1, sku: 1 } },
-  { model: "ShopProductLimits", key: { sku: 1 } },
-  { model: "ShopPurchases", key: { holdId: 1 } },
+  { model: "DropInventory", key: { catalogId: 1, sku: 1 } },
+  { model: "UserProductCount", key: { userId: 1, sku: 1 } },
+  { model: "ProductLimit", key: { sku: 1 } },
+  { model: "Order", key: { holdId: 1 } },
 ];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -117,7 +109,7 @@ function parseBody(text) {
  */
 async function send(server, method, pathname, options = {}) {
   const { student, origin = server.origin, auth, body, forwardedFor } = options;
-  const cookie = options.cookie !== undefined ? options.cookie : student?.cookie;
+  const cookie = options.cookie === undefined ? student?.cookie : options.cookie;
 
   const headers = { "x-forwarded-for": forwardedFor ?? student?.forwardedFor ?? SUITE_CLIENT_IP };
   if (origin) {
@@ -216,13 +208,13 @@ run("shop manual Venmo checkout against the real backend", () => {
       .createConnection(uri, { dbName, autoIndex: false, autoCreate: false })
       .asPromise();
     models = {
-      ShopHolds: connection.model("ShopHolds", shopHoldsSchema),
-      ShopPurchases: connection.model("ShopPurchases", shopPurchasesSchema),
-      ShopCapacity: connection.model("ShopCapacity", shopCapacitySchema),
-      ShopStudentUnits: connection.model("ShopStudentUnits", shopStudentUnitsSchema),
-      ShopStudentCheckouts: connection.model("ShopStudentCheckouts", shopStudentCheckoutsSchema),
-      ShopProductLimits: connection.model("ShopProductLimits", shopProductLimitsSchema),
-      Users: connection.model("Users", usersSchema),
+      InventoryHold: connection.model("ShopHolds", schemas.InventoryHold),
+      Order: connection.model("ShopPurchases", schemas.Order),
+      DropInventory: connection.model("ShopCapacity", schemas.DropInventory),
+      UserProductCount: connection.model("ShopStudentUnits", schemas.UserProductCount),
+      CheckoutRevision: connection.model("ShopStudentCheckouts", schemas.CheckoutRevision),
+      ProductLimit: connection.model("ShopProductLimits", schemas.ProductLimit),
+      User: connection.model("Users", schemas.User),
     };
 
     primary = await startServer({ manualCheckoutExposed: true });
@@ -411,41 +403,41 @@ run("shop manual Venmo checkout against the real backend", () => {
    * @behavior Write a stock counter for this run and remember the amount, so the ledger check can account for it.
    */
   async function seedCapacity(sku, reservedUnits) {
-    await models.ShopCapacity.create({ catalogId, sku, reservedUnits });
+    await models.DropInventory.create({ catalogId, sku, reservedUnits });
     seededUnits.set(sku, reservedUnits);
   }
 
   async function seedPerStudentLimit(sku, perStudentLimit) {
-    await models.ShopProductLimits.create({ sku, perStudentLimit });
+    await models.ProductLimit.create({ sku, perStudentLimit });
   }
 
   async function reservedUnits(sku) {
-    const doc = await models.ShopCapacity.findOne({ catalogId, sku }).lean();
+    const doc = await models.DropInventory.findOne({ catalogId, sku }).lean();
     return doc?.reservedUnits ?? 0;
   }
 
   async function unitsFor(student, sku) {
-    const doc = await models.ShopStudentUnits.findOne({ userId: student.userId, sku }).lean();
+    const doc = await models.UserProductCount.findOne({ userId: student.userId, sku }).lean();
     return doc?.units ?? 0;
   }
 
   async function holdDocument(holdId) {
-    return models.ShopHolds.findById(holdId).lean();
+    return models.InventoryHold.findById(holdId).lean();
   }
 
   // Moves a hold's deadline into the past without touching its status, so the next request sees it expire.
   async function backdateHold(holdId) {
-    await models.ShopHolds.updateOne({ _id: holdId }, { $set: { expiresAt: new Date(Date.now() - 1000) } });
+    await models.InventoryHold.updateOne({ _id: holdId }, { $set: { expiresAt: new Date(Date.now() - 1000) } });
   }
 
   // Snapshots every shop collection, so a refused request can be shown to change nothing.
   async function readShopState() {
     const [holds, purchases, capacity, unitsByStudent, limits] = await Promise.all([
-      models.ShopHolds.find({}).sort({ _id: 1 }).lean(),
-      models.ShopPurchases.find({}).sort({ _id: 1 }).lean(),
-      models.ShopCapacity.find({}).sort({ _id: 1 }).lean(),
-      models.ShopStudentUnits.find({}).sort({ _id: 1 }).lean(),
-      models.ShopProductLimits.find({}).sort({ _id: 1 }).lean(),
+      models.InventoryHold.find({}).sort({ _id: 1 }).lean(),
+      models.Order.find({}).sort({ _id: 1 }).lean(),
+      models.DropInventory.find({}).sort({ _id: 1 }).lean(),
+      models.UserProductCount.find({}).sort({ _id: 1 }).lean(),
+      models.ProductLimit.find({}).sort({ _id: 1 }).lean(),
     ]);
     return { holds, purchases, capacity, unitsByStudent, limits };
   }
@@ -484,9 +476,9 @@ run("shop manual Venmo checkout against the real backend", () => {
    */
   async function assertLedgerBalanced() {
     const [capacity, unitsByStudent, countingHolds] = await Promise.all([
-      models.ShopCapacity.find({}).lean(),
-      models.ShopStudentUnits.find({}).lean(),
-      models.ShopHolds.find({ status: { $in: ["active", "confirmed"] } }).lean(),
+      models.DropInventory.find({}).lean(),
+      models.UserProductCount.find({}).lean(),
+      models.InventoryHold.find({ status: { $in: ["active", "confirmed"] } }).lean(),
     ]);
 
     for (const doc of capacity) {
@@ -551,7 +543,7 @@ run("shop manual Venmo checkout against the real backend", () => {
     const second = await login(primary, student);
     expectResponse(second, 200);
     assert.equal(second.body._id, first.body._id, "a second login with the same token must resolve to the same user");
-    assert.equal(await models.Users.countDocuments({ uEmail: student.email }), 1);
+    assert.equal(await models.User.countDocuments({ uEmail: student.email }), 1);
 
     student.cookie = sessionCookieOf(second);
     student.userId = second.body._id;
@@ -590,13 +582,13 @@ run("shop manual Venmo checkout against the real backend", () => {
       `expiresAt is ${minutesLeft.toFixed(2)} minutes away, expected 14 to 16`,
     );
 
-    assert.equal(await models.ShopHolds.countDocuments({}), 1);
+    assert.equal(await models.InventoryHold.countDocuments({}), 1);
     assert.equal((await holdDocument(hold.id)).status, "active");
     assert.equal(await reservedUnits(TIER_1), 1);
     assert.equal(await reservedUnits(TIER_2), 1);
     assert.equal(await unitsFor(student, TIER_1), 1);
     assert.equal(await unitsFor(student, TIER_2), 1);
-    assert.equal(await models.ShopPurchases.countDocuments({}), 0);
+    assert.equal(await models.Order.countDocuments({}), 0);
 
     const fetched = expectHold(await requestGetHold(student, hold.id));
     assert.deepEqual(fetched, hold);
@@ -609,11 +601,11 @@ run("shop manual Venmo checkout against the real backend", () => {
     const confirmedHold = await holdDocument(hold.id);
     assert.equal(confirmedHold.status, "confirmed");
     assert.equal(String(confirmedHold.purchaseId), purchase.id);
-    const purchases = await models.ShopPurchases.find({}).lean();
+    const purchases = await models.Order.find({}).lean();
     assert.equal(purchases.length, 1);
     assert.equal(String(purchases[0].holdId), hold.id);
     assert.deepEqual(lineFields(purchases[0].lines), lineFields(confirmedHold.lines));
-    assert.equal((await models.Users.findById(student.userId).select("+uVenmoUsername").lean()).uVenmoUsername, "jane.doe");
+    assert.equal((await models.User.findById(student.userId).select("+uVenmoUsername").lean()).uVenmoUsername, "jane.doe");
 
     assert.equal(await reservedUnits(TIER_1), 1);
     assert.equal(await reservedUnits(TIER_2), 1);
@@ -631,7 +623,7 @@ run("shop manual Venmo checkout against the real backend", () => {
     expectResponse(await requestHold(holder, [item(TIER_1, ONE_SIZE)]), 409, "Finals Care Bag (Tier 1) is limited to 1 per student.");
     assert.equal(await unitsFor(holder, TIER_1), 1);
     assert.equal(await reservedUnits(TIER_1), 1);
-    assert.equal(await models.ShopHolds.countDocuments({ userId: holder.userId }), 1);
+    assert.equal(await models.InventoryHold.countDocuments({ userId: holder.userId }), 1);
 
     const greedy = await signIn();
     expectResponse(
@@ -650,7 +642,7 @@ run("shop manual Venmo checkout against the real backend", () => {
     assert.equal(await reservedUnits(TIER_2), 0);
     assert.equal(await unitsFor(holder, TIER_2), 0);
     assert.equal(
-      await models.ShopHolds.countDocuments({ userId: holder.userId }),
+      await models.InventoryHold.countDocuments({ userId: holder.userId }),
       1,
       "a refused cart must not create a hold",
     );
@@ -706,7 +698,7 @@ run("shop manual Venmo checkout against the real backend", () => {
       expectHold(response);
     }
     assert.equal(await reservedUnits(TIER_1), 52);
-    assert.equal(await models.ShopHolds.countDocuments({ status: "active", "lines.sku": TIER_1 }), 1);
+    assert.equal(await models.InventoryHold.countDocuments({ status: "active", "lines.sku": TIER_1 }), 1);
     await assertLedgerBalanced();
   });
 
@@ -776,7 +768,7 @@ run("shop manual Venmo checkout against the real backend", () => {
     assert.equal((await holdDocument(late.id)).status, "expired");
     assert.equal(await reservedUnits(TIER_1), 0);
     assert.equal(await unitsFor(owner, TIER_1), 0);
-    assert.equal(await models.ShopPurchases.countDocuments({}), 0);
+    assert.equal(await models.Order.countDocuments({}), 0);
 
     const abandoned = expectHold(await requestHold(owner, [item(TIER_1, ONE_SIZE)]));
     await backdateHold(abandoned.id);
@@ -820,7 +812,7 @@ run("shop manual Venmo checkout against the real backend", () => {
       requestConfirm(buyer, held.id, "jane.doe"),
     ]);
     assert.deepEqual(confirms.map((response) => response.status).sort((a, b) => a - b), [200, 409]);
-    assert.equal(await models.ShopPurchases.countDocuments({}), 1);
+    assert.equal(await models.Order.countDocuments({}), 1);
     assert.equal((await holdDocument(held.id)).status, "confirmed");
 
     const racer = await signIn();
@@ -830,8 +822,8 @@ run("shop manual Venmo checkout against the real backend", () => {
     ]);
     // A new hold replaces the student's earlier one, so both requests succeed and one hold stays active.
     assert.deepEqual(holds.map((response) => response.status), [200, 200]);
-    assert.equal(await models.ShopHolds.countDocuments({ userId: racer.userId, status: "active" }), 1);
-    assert.equal(await models.ShopHolds.countDocuments({ userId: racer.userId, status: "cancelled" }), 1);
+    assert.equal(await models.InventoryHold.countDocuments({ userId: racer.userId, status: "active" }), 1);
+    assert.equal(await models.InventoryHold.countDocuments({ userId: racer.userId, status: "cancelled" }), 1);
     assert.equal(await unitsFor(racer, TIER_2), 1);
     await assertLedgerBalanced();
   });
@@ -883,9 +875,9 @@ run("shop manual Venmo checkout against the real backend", () => {
     const holder = await signIn();
     expectHold(await requestHold(holder, [item(TIER_1, ONE_SIZE)]));
 
-    assert.equal(await models.ShopHolds.countDocuments({ status: "confirmed" }), 1);
-    assert.equal(await models.ShopHolds.countDocuments({ status: "cancelled" }), 1);
-    assert.equal(await models.ShopHolds.countDocuments({ status: "active" }), 2);
+    assert.equal(await models.InventoryHold.countDocuments({ status: "confirmed" }), 1);
+    assert.equal(await models.InventoryHold.countDocuments({ status: "cancelled" }), 1);
+    assert.equal(await models.InventoryHold.countDocuments({ status: "active" }), 2);
     assert.equal(await reservedUnits(TIER_1), 2);
     assert.equal(await reservedUnits(TIER_2), 1);
     await assertLedgerBalanced();
@@ -893,7 +885,7 @@ run("shop manual Venmo checkout against the real backend", () => {
 
   it("refuses to confirm a legacy drop hold and does not change it", async () => {
     const student = await signIn();
-    const legacy = await models.ShopHolds.create({
+    const legacy = await models.InventoryHold.create({
       catalogId: "fall-2026",
       catalogVersion: "fall-2026-v1",
       userId: student.userId,
@@ -904,7 +896,7 @@ run("shop manual Venmo checkout against the real backend", () => {
 
     expectResponse(await requestConfirm(student, String(legacy._id), "care.bag"), 404, "Hold not found.");
     assert.equal((await holdDocument(legacy._id)).status, "active");
-    assert.equal(await models.ShopPurchases.countDocuments({}), 0);
+    assert.equal(await models.Order.countDocuments({}), 0);
   });
 
   it("scenario 12: with manual checkout off, a signed-in hold request gets 503 and writes nothing", async () => {

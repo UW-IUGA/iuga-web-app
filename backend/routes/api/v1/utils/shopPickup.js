@@ -1,7 +1,7 @@
 /*
 Purpose: The shop's pickup schedule: where buyers collect orders and on which days and hours. Officers set it on the
          admin Schedule page; checkout and the order confirmation read it, so a new board changes pickup without a
-         deploy. Stored on the ShopSettings document (key "shop").
+         deploy. Stored on the StoreSettings document (key "shop").
 */
 
 export const PICKUP_TIME_ZONE = "America/Los_Angeles";
@@ -90,13 +90,13 @@ export function upcomingPickup(settings, nowMs) {
 }
 
 export async function findPickupSchedule(models) {
-  return models.ShopSettings.findOne(
+  return models.StoreSettings.findOne(
     { key: "shop" },
     { _id: 0, pickupLocation: 1, pickupRoom: 1, pickupSlots: 1 },
   ).lean();
 }
 
 export async function savePickupSchedule(models, fields) {
-  await models.ShopSettings.updateOne({ key: "shop" }, { $set: fields }, { upsert: true, runValidators: true });
+  await models.StoreSettings.updateOne({ key: "shop" }, { $set: fields }, { upsert: true, runValidators: true });
   return fields;
 }

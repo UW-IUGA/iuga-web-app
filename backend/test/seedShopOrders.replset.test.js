@@ -3,16 +3,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { after, before, describe, it } from "node:test";
 import mongoose from "mongoose";
-import {
-  shopCapacitySchema,
-  shopHoldsSchema,
-  shopLimitDefaultSchema,
-  shopProductLimitsSchema,
-  shopPurchasesSchema,
-  shopStudentCheckoutsSchema,
-  shopStudentUnitsSchema,
-  usersSchema,
-} from "../schemas/schemas.js";
+import * as schemas from "../schemas/index.js";
 import { setPaymentStatus } from "../routes/api/v1/utils/shopPurchaseReview.js";
 import { unitCapFor } from "../routes/api/v1/utils/shopHolds.js";
 
@@ -52,14 +43,14 @@ run("seed-shop-orders against a replica set", () => {
   before(async () => {
     connection = await mongoose.createConnection(scratchUri).asPromise();
     models = {
-      ShopHolds: connection.model("ShopHolds", shopHoldsSchema),
-      ShopPurchases: connection.model("ShopPurchases", shopPurchasesSchema),
-      ShopCapacity: connection.model("ShopCapacity", shopCapacitySchema),
-      ShopStudentUnits: connection.model("ShopStudentUnits", shopStudentUnitsSchema),
-      ShopStudentCheckouts: connection.model("ShopStudentCheckouts", shopStudentCheckoutsSchema),
-      ShopProductLimits: connection.model("ShopProductLimits", shopProductLimitsSchema),
-      ShopLimitDefault: connection.model("ShopLimitDefault", shopLimitDefaultSchema),
-      Users: connection.model("Users", usersSchema),
+      InventoryHold: connection.model("ShopHolds", schemas.InventoryHold),
+      Order: connection.model("ShopPurchases", schemas.Order),
+      DropInventory: connection.model("ShopCapacity", schemas.DropInventory),
+      UserProductCount: connection.model("ShopStudentUnits", schemas.UserProductCount),
+      CheckoutRevision: connection.model("ShopStudentCheckouts", schemas.CheckoutRevision),
+      ProductLimit: connection.model("ShopProductLimits", schemas.ProductLimit),
+      DefaultProductLimit: connection.model("ShopLimitDefault", schemas.DefaultProductLimit),
+      User: connection.model("Users", schemas.User),
     };
   });
   after(async () => {

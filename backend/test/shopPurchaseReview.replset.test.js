@@ -1,17 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import mongoose from "mongoose";
-import {
-  shopCapacitySchema,
-  shopHoldsSchema,
-  shopLimitDefaultSchema,
-  shopProductLimitsSchema,
-  shopPurchasesSchema,
-  shopSettingsSchema,
-  shopStudentCheckoutsSchema,
-  shopStudentUnitsSchema,
-  usersSchema,
-} from "../schemas/schemas.js";
+import * as schemas from "../schemas/index.js";
 import { createHold } from "../routes/api/v1/utils/shopCheckoutStore.js";
 import { invalidateLimits } from "../routes/api/v1/utils/shopLimits.js";
 import {
@@ -44,18 +34,18 @@ run("shop purchase review on a replica set", () => {
       dbName: `shop_review_${Date.now()}`,
     }).asPromise();
     models = {
-      ShopHolds: connection.model("ShopHolds", shopHoldsSchema),
-      ShopPurchases: connection.model("ShopPurchases", shopPurchasesSchema),
-      ShopCapacity: connection.model("ShopCapacity", shopCapacitySchema),
-      ShopStudentUnits: connection.model("ShopStudentUnits", shopStudentUnitsSchema),
-      ShopStudentCheckouts: connection.model("ShopStudentCheckouts", shopStudentCheckoutsSchema),
-      ShopProductLimits: connection.model("ShopProductLimits", shopProductLimitsSchema),
-      ShopLimitDefault: connection.model("ShopLimitDefault", shopLimitDefaultSchema),
-      ShopSettings: connection.model("ShopSettings", shopSettingsSchema),
-      Users: connection.model("Users", usersSchema),
+      InventoryHold: connection.model("ShopHolds", schemas.InventoryHold),
+      Order: connection.model("ShopPurchases", schemas.Order),
+      DropInventory: connection.model("ShopCapacity", schemas.DropInventory),
+      UserProductCount: connection.model("ShopStudentUnits", schemas.UserProductCount),
+      CheckoutRevision: connection.model("ShopStudentCheckouts", schemas.CheckoutRevision),
+      ProductLimit: connection.model("ShopProductLimits", schemas.ProductLimit),
+      DefaultProductLimit: connection.model("ShopLimitDefault", schemas.DefaultProductLimit),
+      StoreSettings: connection.model("ShopSettings", schemas.StoreSettings),
+      User: connection.model("Users", schemas.User),
     };
-    await models.ShopPurchases.init();
-    const officer = await models.Users.create({ uFirstName: "Olive", uLastName: "Officer", uType: "Admin" });
+    await models.Order.init();
+    const officer = await models.User.create({ uFirstName: "Olive", uLastName: "Officer", uType: "Admin" });
     officerId = officer._id;
   });
 
@@ -74,7 +64,7 @@ run("shop purchase review on a replica set", () => {
   }
 
   async function buyer(fields = {}) {
-    return models.Users.create({
+    return models.User.create({
       uFirstName: "Example",
       uLastName: "Student",
       uEmail: `${new mongoose.Types.ObjectId().toHexString()}@uw.edu`,
@@ -87,7 +77,7 @@ run("shop purchase review on a replica set", () => {
   // Inserted with the raw driver so review fields are absent, as on purchases saved before this feature.
   async function legacyPurchase({ userId, catalogId, lines, status = "pending", confirmedAt = new Date(), venmoUsername = "example-student" }) {
     const _id = new mongoose.Types.ObjectId();
-    await models.ShopPurchases.collection.insertOne({
+    await models.Order.collection.insertOne({
       _id,
       holdId: new mongoose.Types.ObjectId(),
       userId,
@@ -103,13 +93,13 @@ run("shop purchase review on a replica set", () => {
   }
 
   async function seedCounters({ catalogId, userId, sku, reservedUnits, units }) {
-    await models.ShopCapacity.create({ catalogId, sku, reservedUnits });
-    await models.ShopStudentUnits.create({ userId, sku, units });
+    await models.DropInventory.create({ catalogId, sku, reservedUnits });
+    await models.UserProductCount.create({ userId, sku, units });
   }
 
   async function counts(catalogId, userId, sku) {
-    const capacity = await models.ShopCapacity.findOne({ catalogId, sku }).lean();
-    const student = await models.ShopStudentUnits.findOne({ userId, sku }).lean();
+    const capacity = await models.DropInventory.findOne({ catalogId, sku }).lean();
+    const student = await models.UserProductCount.findOne({ userId, sku }).lean();
     return { reserved: capacity?.reservedUnits ?? null, units: student?.units ?? null };
   }
 
@@ -268,9 +258,9 @@ run("shop purchase review on a replica set", () => {
       await order("refunded");
       // A refund recorded on a partly paid order keeps the amount, but nothing is owed, so it is not short.
       const refundedPartly = await order("refunded");
-      await models.ShopPurchases.collection.updateOne({ _id: refundedPartly }, { $set: { amountReceivedCents: 1000 } });
+      await models.Order.collection.updateOne({ _id: refundedPartly }, { $set: { amountReceivedCents: 1000 } });
       // Confirmed counts what arrived, so an overpaid order adds its full amount, not its total.
-      await models.ShopPurchases.collection.updateOne({ _id: overpaid }, { $set: { amountReceivedCents: 4000 } });
+      await models.Order.collection.updateOne({ _id: overpaid }, { $set: { amountReceivedCents: 4000 } });
       await receive(short, 1200, 0);
       await receive(dropped, 1000, 0);
       await setFollowUp(models, { purchaseId: waiting, followUpStatus: "contacted", expectedRevision: 0, changedBy: officerId, nowMs: Date.now() });
@@ -327,7 +317,7 @@ run("shop purchase review on a replica set", () => {
       await receive(secondShort, 3100, 0);
       await receive(covered, 3200, 0);
       const refundedPartly = await order("refunded");
-      await models.ShopPurchases.collection.updateOne({ _id: refundedPartly }, { $set: { amountReceivedCents: 1000 } });
+      await models.Order.collection.updateOne({ _id: refundedPartly }, { $set: { amountReceivedCents: 1000 } });
 
       const query = { status: "all", balance: "short", followUp: "all", q: "short payer" };
       const first = await listPurchases(models, { ...query, limit: 1 });
@@ -437,7 +427,7 @@ run("shop purchase review on a replica set", () => {
       await assertReviewError(pay(id, "paid", 0), 409, /Not enough info-hoodie left.*Nothing changed/);
       assert.equal((await getPurchase(models, id)).status, "refunded");
 
-      await models.ShopCapacity.updateOne({ catalogId, sku: "info-hoodie" }, { $set: { reservedUnits: 23 } });
+      await models.DropInventory.updateOne({ catalogId, sku: "info-hoodie" }, { $set: { reservedUnits: 23 } });
       const paid = await pay(id, "paid", 0);
 
       assert.equal(paid.status, "paid");
@@ -588,7 +578,7 @@ run("shop purchase review on a replica set", () => {
       assert.deepEqual(await counts(catalogId, student._id, "info-hoodie"), { reserved: 0, units: 0 }, "the hoodie must roll back");
       assert.equal((await getPurchase(models, id)).status, "not_paid");
 
-      await models.ShopCapacity.updateOne({ catalogId, sku: "info-tote-bag" }, { $set: { reservedUnits: 23 } });
+      await models.DropInventory.updateOne({ catalogId, sku: "info-tote-bag" }, { $set: { reservedUnits: 23 } });
       const paid = await pay(id, "paid", 0);
       assert.equal(paid.status, "paid");
       assert.deepEqual(await counts(catalogId, student._id, "info-hoodie"), { reserved: 1, units: 1 });
@@ -819,7 +809,7 @@ run("shop purchase review on a replica set", () => {
       assert.equal((await pay(withoutHistory, "pending", 0)).amountReceivedCents, null);
 
       const coveredBefore = await legacyPurchase({ userId: student._id, catalogId, lines: [line("info-hoodie")], status: "paid" });
-      await models.ShopPurchases.collection.updateOne(
+      await models.Order.collection.updateOne(
         { _id: coveredBefore },
         { $set: { amountReceivedCents: 3200, reviewRevision: 1, reviewHistory: [{ changedBy: officerId, at: new Date(), kind: "amount_received", from: "3500", to: "3200" }] } },
       );
@@ -891,7 +881,7 @@ run("shop purchase review on a replica set", () => {
       assert.equal(unchanged.amountReceivedCents ?? null, null);
       assert.equal(unchanged.reviewRevision, 0);
 
-      await models.ShopCapacity.updateOne({ catalogId, sku: "info-hoodie" }, { $set: { reservedUnits: 23 } });
+      await models.DropInventory.updateOne({ catalogId, sku: "info-hoodie" }, { $set: { reservedUnits: 23 } });
       const shortDropped = await receive(id, 1000, 0);
       assert.equal(shortDropped.status, "not_paid", "a short amount does not reinstate a dropped order");
       const paid = await receive(id, 3200, 1);
@@ -974,7 +964,7 @@ run("shop purchase review on a replica set", () => {
     it("reads an order marked awaiting a reply before follow-up statuses existed as contacted", async () => {
       const student = await buyer({ uFirstName: "Legacy", uLastName: "Awaiting" });
       const id = await legacyPurchase({ userId: student._id, catalogId: testDrop(), lines: [line("info-hoodie")] });
-      await models.ShopPurchases.collection.updateOne(
+      await models.Order.collection.updateOne(
         { _id: id },
         { $set: { awaitingStudentReply: true, reviewRevision: 1, reviewHistory: [{ changedBy: officerId, at: new Date(), kind: "follow_up", from: "none", to: "awaiting" }] } },
       );
@@ -1071,7 +1061,7 @@ run("shop purchase review on a replica set", () => {
     });
 
     it("lets exactly one of two officers mark the same order picked up at the same revision", async () => {
-      const jordan = await models.Users.create({ uFirstName: "Jordan", uLastName: "Lee", uType: "Admin" });
+      const jordan = await models.User.create({ uFirstName: "Jordan", uLastName: "Lee", uType: "Admin" });
       const student = await buyer();
       const id = await legacyPurchase({ userId: student._id, catalogId: testDrop(), lines: [line("info-hoodie")], status: "paid" });
 

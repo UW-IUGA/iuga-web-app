@@ -93,7 +93,7 @@ function buyerLookup(models) {
   return [
     {
       $lookup: {
-        from: models.Users.collection.name,
+        from: models.User.collection.name,
         localField: "userId",
         foreignField: "_id",
         pipeline: [{ $project: { uFirstName: 1, uLastName: 1, uDisplayName: 1, uEmail: 1 } }],
@@ -133,7 +133,7 @@ async function toReviewRecords(models, rows) {
     if (row.followUpUpdatedBy) actorIds.add(String(row.followUpUpdatedBy));
     if (row.pickedUpBy) actorIds.add(String(row.pickedUpBy));
   }
-  const actors = actorIds.size === 0 ? [] : await models.Users.find(
+  const actors = actorIds.size === 0 ? [] : await models.User.find(
     { _id: { $in: [...actorIds] } },
     { uFirstName: 1, uLastName: 1, uDisplayName: 1 },
   ).lean();
@@ -247,7 +247,7 @@ export async function listPurchases(models, { status, balance = "all", followUp,
   }
   pipeline.push(...reviewFields());
 
-  const rows = await models.ShopPurchases.aggregate(pipeline);
+  const rows = await models.Order.aggregate(pipeline);
   const page = rows.slice(0, limit);
   return {
     purchases: await toReviewRecords(models, page),
@@ -279,7 +279,7 @@ const SHORT_PAYMENT = {
  *            totals: { expectedCents, receivedCents, owedCents, pendingOrders, receivedOrders, confirmedCents } }
  */
 export async function countPurchases(models) {
-  const [result] = await models.ShopPurchases.aggregate([
+  const [result] = await models.Order.aggregate([
     {
       $facet: {
         byStatus: [{ $group: { _id: "$status", count: { $sum: 1 } } }],
@@ -343,7 +343,7 @@ export async function countPurchases(models) {
  * @throws ShopReviewError 404 when the purchase does not exist
  */
 export async function getPurchase(models, purchaseId) {
-  const rows = await models.ShopPurchases.aggregate([
+  const rows = await models.Order.aggregate([
     { $match: { _id: new mongoose.Types.ObjectId(String(purchaseId)) } },
     ...buyerLookup(models),
     ...reviewFields(),
@@ -353,7 +353,7 @@ export async function getPurchase(models, purchaseId) {
   }
   const [record] = await toReviewRecords(models, rows);
   if (record.buyer) {
-    const contact = await models.Users.findById(record.buyer.id, { uPhoneNumber: 1 }).select("+uPhoneNumber").lean();
+    const contact = await models.User.findById(record.buyer.id, { uPhoneNumber: 1 }).select("+uPhoneNumber").lean();
     record.buyer.phone = contact?.uPhoneNumber ?? null;
   }
   return record;
@@ -369,14 +369,14 @@ export async function getPurchase(models, purchaseId) {
 export async function listReadyForPickup(models, { limit }) {
   const ready = { status: "paid", pickedUpAt: null };
   const [rows, [summary]] = await Promise.all([
-    models.ShopPurchases.aggregate([
+    models.Order.aggregate([
       { $match: ready },
       { $sort: { confirmedAt: 1, _id: 1 } },
       { $limit: limit + 1 },
       ...buyerLookup(models),
       { $project: { status: 1, venmoUsername: 1, lines: 1, reviewRevision: 1, buyerProfile: 1 } },
     ]),
-    models.ShopPurchases.aggregate([
+    models.Order.aggregate([
       {
         $facet: {
           ready: [{ $match: ready }, { $count: "count" }],
@@ -454,22 +454,22 @@ function isAfterPickupChange(purchase, status) {
 // Returns the order's units to the drop and to the student. Every counter must exist and hold enough units.
 async function releaseStock(models, session, purchase) {
   for (const [sku, { quantity }] of quantitiesBySku(purchase.lines)) {
-    const stock = await models.ShopCapacity.updateOne(
+    const stock = await models.DropInventory.updateOne(
       { catalogId: purchase.catalogId, sku, reservedUnits: { $gte: quantity } },
       { $inc: { reservedUnits: -quantity } },
       { session },
     );
     if (stock.matchedCount !== 1) {
-      const row = await models.ShopCapacity.findOne({ catalogId: purchase.catalogId, sku }).session(session).lean();
+      const row = await models.DropInventory.findOne({ catalogId: purchase.catalogId, sku }).session(session).lean();
       throw counterError({ counter: "drop stock", purchase, sku, quantity, row, field: "reservedUnits" });
     }
-    const student = await models.ShopStudentUnits.updateOne(
+    const student = await models.UserProductCount.updateOne(
       { userId: purchase.userId, sku, units: { $gte: quantity } },
       { $inc: { units: -quantity } },
       { session },
     );
     if (student.matchedCount !== 1) {
-      const row = await models.ShopStudentUnits.findOne({ userId: purchase.userId, sku }).session(session).lean();
+      const row = await models.UserProductCount.findOne({ userId: purchase.userId, sku }).session(session).lean();
       throw counterError({ counter: "student allowance", purchase, sku, quantity, row, field: "units" });
     }
   }
@@ -479,25 +479,25 @@ async function releaseStock(models, session, purchase) {
 async function retakeStock(models, session, purchase) {
   const limits = await currentLimits(models);
   for (const [sku, { name, quantity }] of quantitiesBySku(purchase.lines)) {
-    const stock = await models.ShopCapacity.updateOne(
+    const stock = await models.DropInventory.updateOne(
       { catalogId: purchase.catalogId, sku, reservedUnits: { $lte: unitCapFor(sku) - quantity } },
       { $inc: { reservedUnits: quantity } },
       { session },
     );
     if (stock.matchedCount !== 1) {
-      const exists = await models.ShopCapacity.exists({ catalogId: purchase.catalogId, sku }).session(session);
+      const exists = await models.DropInventory.exists({ catalogId: purchase.catalogId, sku }).session(session);
       throw exists
         ? new ShopReviewError(409, `Not enough ${name} left in this drop to take this order's items again. Nothing changed.`)
         : counterError({ counter: "drop stock", purchase, sku, quantity, row: null, field: "reservedUnits" });
     }
     const limit = limitFor(limits, sku);
-    const student = await models.ShopStudentUnits.updateOne(
+    const student = await models.UserProductCount.updateOne(
       { userId: purchase.userId, sku, units: { $lte: limit - quantity } },
       { $inc: { units: quantity } },
       { session },
     );
     if (student.matchedCount !== 1) {
-      const exists = await models.ShopStudentUnits.exists({ userId: purchase.userId, sku }).session(session);
+      const exists = await models.UserProductCount.exists({ userId: purchase.userId, sku }).session(session);
       throw exists
         ? new ShopReviewError(409, `${name} is limited to ${limit} per student, so this order can't take its items again. Nothing changed.`)
         : counterError({ counter: "student allowance", purchase, sku, quantity, row: null, field: "units" });
@@ -525,7 +525,7 @@ function amountBeforePaid(totalCents, history) {
 
 // Loads a purchase inside the transaction and checks the officer reviewed its current revision.
 async function purchaseAtRevision(models, session, purchaseId, expectedRevision) {
-  const purchase = await models.ShopPurchases.findById(purchaseId, null, { session }).lean();
+  const purchase = await models.Order.findById(purchaseId, null, { session }).lean();
   if (!purchase) {
     throw new ShopReviewError(404, "Order not found.");
   }
@@ -582,7 +582,7 @@ async function paymentChange(models, session, purchase, status, changedBy, at, n
 
 // Saves review changes only if nobody changed the purchase's status or revision since it was read.
 async function saveReview(models, session, purchase, expectedRevision, changes, history) {
-  const updated = await models.ShopPurchases.updateOne(
+  const updated = await models.Order.updateOne(
     { _id: purchase._id, status: purchase.status, ...revisionFilter(expectedRevision) },
     { $set: { ...changes, reviewRevision: expectedRevision + 1 }, $push: { reviewHistory: { $each: history } } },
     { session },
@@ -670,7 +670,7 @@ export async function setAmountReceived(models, { purchaseId, amountReceivedCent
  * @throws ShopReviewError 404 when the purchase does not exist, 409 when the revision is stale
  */
 export async function setFollowUp(models, { purchaseId, followUpStatus, note, expectedRevision, changedBy, nowMs }) {
-  const purchase = await models.ShopPurchases.findById(
+  const purchase = await models.Order.findById(
     purchaseId,
     { reviewRevision: 1, awaitingStudentReply: 1, followUpStatus: 1 },
   ).lean();
@@ -686,7 +686,7 @@ export async function setFollowUp(models, { purchaseId, followUpStatus, note, ex
   }
   const at = new Date(nowMs);
   const open = followUpStatus !== "none";
-  const updated = await models.ShopPurchases.updateOne(
+  const updated = await models.Order.updateOne(
     { _id: purchase._id, ...revisionFilter(expectedRevision) },
     {
       $set: {
@@ -718,7 +718,7 @@ export async function setFollowUp(models, { purchaseId, followUpStatus, note, ex
  *         purchase that is not paid is marked picked up
  */
 export async function setPickup(models, { purchaseId, pickedUp, expectedRevision, changedBy, nowMs }) {
-  const purchase = await models.ShopPurchases.findById(
+  const purchase = await models.Order.findById(
     purchaseId,
     { reviewRevision: 1, status: 1, pickedUpAt: 1 },
   ).lean();
@@ -735,7 +735,7 @@ export async function setPickup(models, { purchaseId, pickedUp, expectedRevision
     throw new ShopReviewError(409, "Only paid orders can be picked up.");
   }
   const at = new Date(nowMs);
-  const updated = await models.ShopPurchases.updateOne(
+  const updated = await models.Order.updateOne(
     { _id: purchase._id, ...revisionFilter(expectedRevision) },
     {
       $set: {
@@ -769,11 +769,11 @@ export async function setPickup(models, { purchaseId, pickedUp, expectedRevision
  * @throws ShopReviewError 404 when the purchase does not exist, 409 when the revision is stale
  */
 export async function addNote(models, { purchaseId, title, note, expectedRevision, changedBy, nowMs }) {
-  const purchase = await models.ShopPurchases.findById(purchaseId, { reviewRevision: 1 }).lean();
+  const purchase = await models.Order.findById(purchaseId, { reviewRevision: 1 }).lean();
   if (!purchase) {
     throw new ShopReviewError(404, "Order not found.");
   }
-  const updated = await models.ShopPurchases.updateOne(
+  const updated = await models.Order.updateOne(
     { _id: purchase._id, ...revisionFilter(expectedRevision) },
     {
       $set: { reviewRevision: expectedRevision + 1 },

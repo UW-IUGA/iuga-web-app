@@ -26,9 +26,9 @@ export function approvalCardButtons(submissionId) {
 
 /*
  * @behavior Let moderators (or administrators) approve or deny a submitted event. Approval publishes
- *           exactly one Events row, then announces it in Discord; denial tells the officer why.
+ *           exactly one event, then announces it in Discord; denial tells the officer why.
  *           A submission is reviewed once, never by the officer who sent it.
- * @param models — provides DiscordEventSubmissions and Events
+ * @param models — provides DiscordEventSubmissions and Event
  * @param client — Discord REST client with postMessage, createScheduledEvent, and sendDirectMessage
  * @param roles — server roles; decides who may review
  * @param config — { announcementChannelId, guildId }
@@ -53,7 +53,7 @@ export function createEventReviewing({ models, client, roles, config, now }) {
     let result;
     try {
       result = await publishApprovedEvent({
-        Events: models.Events,
+        Event: models.Event,
         submissions: submissions(),
         id,
         reviewableStatuses: ["pending"],

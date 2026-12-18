@@ -96,7 +96,7 @@ export function createEventTakedown({ models, roles, client, announcements, now,
 
   async function hidePublication(id, action, actor) {
     const submissions = models.DiscordEventSubmissions;
-    const session = await models.Events.startSession();
+    const session = await models.Event.startSession();
     try {
       return await session.withTransaction(async () => {
         const submission = await submissions.findById(id, null, { session });
@@ -105,7 +105,7 @@ export function createEventTakedown({ models, roles, client, announcements, now,
 
         const removedAt = now();
         // Retain the event document so participant references and the approval record remain valid.
-        await models.Events.updateOne({ _id: submission.publishedEventId }, { $set: { eUnpublishedAt: removedAt } }, { session });
+        await models.Event.updateOne({ _id: submission.publishedEventId }, { $set: { eUnpublishedAt: removedAt } }, { session });
         return submissions.findOneAndUpdate(
           { _id: id, status: "approved" },
           { $set: { removalAction: action, removedByDiscordId: actor, removedAt } },

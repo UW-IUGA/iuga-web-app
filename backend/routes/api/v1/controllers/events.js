@@ -2,8 +2,8 @@
 Refer to the "IUGA Website Backend Doc" for more information.
 
 Schemas addressed in events.js:
-- Events
-- Participants
+- Event
+- Participant
 */
 
 import express from "express";
@@ -90,7 +90,7 @@ Expected Response Information:
 router.get("/", async function (req, res) {
   try {
     if (req.session.isAuthenticated) {
-      const events = await req.models.Events.find({ eUnpublishedAt: null })
+      const events = await req.models.Event.find({ eUnpublishedAt: null })
         .populate("eParticipants")
         .exec();
       const userObjectId = new mongoose.Types.ObjectId(req.session.userId);
@@ -101,7 +101,7 @@ router.get("/", async function (req, res) {
 
       res.json(events.map((event) => toEventSummary(event, hasRSVPd(event))));
     } else {
-      const events = await req.models.Events.find({ eUnpublishedAt: null });
+      const events = await req.models.Event.find({ eUnpublishedAt: null });
 
       res.json(events.map((event) => toEventSummary(event, false)));
     }
@@ -137,7 +137,7 @@ router.get("/id/:eId", async function (req, res) {
       return sendError(res, 400, "Invalid event ID");
     }
 
-    const event = await req.models.Events.findById(eId)
+    const event = await req.models.Event.findById(eId)
       .populate("eParticipants", "pUID")
       .exec();
     if (!event || event.eUnpublishedAt) {
@@ -148,7 +148,7 @@ router.get("/id/:eId", async function (req, res) {
     let rsvpAnswers = [];
     if (req.session.isAuthenticated) {
       const userObjectId = new mongoose.Types.ObjectId(req.session.userId);
-      const participant = await req.models.Participants.findOne({
+      const participant = await req.models.Participant.findOne({
         pUID: userObjectId,
         eID: eId,
       }).exec();
@@ -204,7 +204,7 @@ Expected Response Information:
 */
 router.get("/upcoming", async function (req, res) {
   try {
-    const events = await req.models.Events.aggregate([
+    const events = await req.models.Event.aggregate([
       {
         $match: {
           eStartDate: { $gt: new Date() },
@@ -262,7 +262,7 @@ router.post("/rsvp", requireAuth, async function (req, res) {
     const rsvpError = readRsvpAnswers(rsvpAnswers);
     if (rsvpError) return sendError(res, 400, rsvpError);
 
-    const event = await req.models.Events.findById(eId)
+    const event = await req.models.Event.findById(eId)
       .populate("eParticipants")
       .exec();
     const userObjectId = new mongoose.Types.ObjectId(req.session.userId);
@@ -291,7 +291,7 @@ router.post("/rsvp", requireAuth, async function (req, res) {
       return sendError(res, 400, "You already RSVPd!");
     }
 
-    const newParticipant = new req.models.Participants({
+    const newParticipant = new req.models.Participant({
       pUID: userObjectId,
       eID: eId,
       rsvpAnswers,
@@ -335,12 +335,12 @@ router.delete("/withdraw/:eId/:pId", requireAuth, async function (req, res) {
       return sendError(res, 400, "Invalid participant ID");
     }
 
-    const event = await req.models.Events.findById(eId);
+    const event = await req.models.Event.findById(eId);
     if (!event) {
       return sendError(res, 404, "Event not found");
     }
 
-    const participant = await req.models.Participants.findById(pId);
+    const participant = await req.models.Participant.findById(pId);
     if (!participant || participant.eID?.toString() !== eId) {
       return sendError(res, 404, "Participant not found");
     }
@@ -373,7 +373,7 @@ router.get("/:pId", requireAuth, async function (req, res) {
       return sendError(res, 400, "Invalid participant ID");
     }
 
-    const participant = await req.models.Participants.findById(pId);
+    const participant = await req.models.Participant.findById(pId);
     if (!participant) {
       return sendError(res, 404, "Participant not found.");
     }

@@ -25,19 +25,19 @@ function makeUserDoc(overrides = {}) {
 
 function makeUsersModel(existing = []) {
   const docs = [...existing];
-  function Users(data) {
+  function User(data) {
     const doc = makeUserDoc(data);
     docs.push(doc);
     return doc;
   }
-  Users.docs = docs;
-  Users.findOne = async (filter) =>
+  User.docs = docs;
+  User.findOne = async (filter) =>
     docs.find((doc) => doc.uEmail === filter.uEmail) ?? null;
-  return Users;
+  return User;
 }
 
 function makeModels(existing = []) {
-  return { Users: makeUsersModel(existing) };
+  return { User: makeUsersModel(existing) };
 }
 
 function graphProfile(overrides = {}) {
@@ -87,7 +87,7 @@ describe("POST /user/login", () => {
       });
 
       assert.equal(result.status, 401);
-      assert.equal(models.Users.docs.length, 0);
+      assert.equal(models.User.docs.length, 0);
       assert.deepEqual(result.session, {});
     } finally {
       await api.close();
@@ -185,7 +185,7 @@ describe("POST /user/login", () => {
       const result = await login(api);
 
       assert.equal(result.status, 502);
-      assert.equal(models.Users.docs.length, 0);
+      assert.equal(models.User.docs.length, 0);
       assert.notEqual(result.session.isAuthenticated, true);
     } finally {
       await api.close();
@@ -207,7 +207,7 @@ describe("POST /user/login", () => {
 
       assert.equal(result.status, 200);
       assert.equal(result.session.email, "jdoe@uw.edu");
-      assert.equal(models.Users.docs[0].uEmail, "jdoe@uw.edu");
+      assert.equal(models.User.docs[0].uEmail, "jdoe@uw.edu");
     } finally {
       await api.close();
     }
@@ -228,7 +228,7 @@ describe("POST /user/login", () => {
       const result = await login(api);
 
       assert.equal(result.status, 200);
-      assert.equal(models.Users.docs.length, 1);
+      assert.equal(models.User.docs.length, 1);
       assert.equal(existing.uFirstName, "Jane");
       assert.ok(existing.saveCalls >= 1);
     } finally {
@@ -416,11 +416,11 @@ describe("/user/:userId", () => {
 });
 
 describe("GET /user/permissions", () => {
-  async function requestPermissions(session, RoleAssignments) {
+  async function requestPermissions(session, RoleAssignment) {
     const api = await makeTestApi({
       router: usersRouter,
       mountPath: "/api/v1/user",
-      models: { RoleAssignments },
+      models: { RoleAssignment },
       session,
     });
     try {

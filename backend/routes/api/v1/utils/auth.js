@@ -85,7 +85,7 @@ export function grantsAllPermissionsLocally(env = process.env) {
 
     Expected Request Information:
     - req.session.isAuthenticated, req.session.userId
-    - req.models.RoleAssignments
+    - req.models.RoleAssignment
 
     Expected Return Information:
     - Promise<Set<string>> of known permission names; empty when signed out
@@ -98,7 +98,7 @@ export async function permissionsOf(req) {
   if (grantsAllPermissionsLocally()) {
     return new Set(knownPermissions);
   }
-  const assignments = await req.models.RoleAssignments.find({
+  const assignments = await req.models.RoleAssignment.find({
     userId: req.session.userId,
     isActive: true,
     $or: [{ expiresAt: null }, { expiresAt: { $gt: new Date() } }],

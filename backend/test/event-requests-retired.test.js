@@ -23,7 +23,7 @@ describe("retired website event requests", () => {
       {},
       {
         get(_target, name) {
-          if (name === "RoleAssignments") return roleAssignments;
+          if (name === "RoleAssignment") return roleAssignments;
           touchedModels.push(name);
           return undefined;
         },

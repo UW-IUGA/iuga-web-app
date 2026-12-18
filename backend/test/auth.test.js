@@ -54,7 +54,7 @@ function requestWith(session, assignments = []) {
     },
     session,
     models: {
-      RoleAssignments: {
+      RoleAssignment: {
         find(filter = {}) {
           queried = true;
           const current = assignments.filter((assignment) =>
@@ -140,7 +140,7 @@ describe("requirePermission", () => {
     t.mock.method(console, "error", () => {});
     const req = {
       session: signedIn,
-      models: { RoleAssignments: { find() { throw new Error("database unavailable"); } } },
+      models: { RoleAssignment: { find() { throw new Error("database unavailable"); } } },
     };
     const result = await run(requirePermission("users.roles.manage"), req);
     assert.deepStrictEqual(result, { status: 500, message: "There was an error on our side :(", passed: false });

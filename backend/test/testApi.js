@@ -3,7 +3,7 @@ import { once } from "node:events";
 
 let nextTestIp = 1;
 
-// A RoleAssignments model under which the session user holds one active role granting `permissions`.
+// A RoleAssignment model under which the session user holds one active role granting `permissions`.
 export function roleAssignmentsGranting(permissions) {
   return {
     find() {

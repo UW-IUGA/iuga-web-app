@@ -14,7 +14,7 @@ Safety:  Refuses any DB_URI whose host is not loopback.
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import mongoose from "mongoose";
-import { roleAssignmentsSchema, rolesSchema, usersSchema } from "../schemas/schemas.js";
+import * as schemas from "../schemas/index.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -94,28 +94,28 @@ async function main() {
   const uri = requireLoopbackUri();
   const ifEmpty = process.argv.includes("--if-empty");
   await mongoose.connect(uri);
-  const Users = mongoose.model("Users", usersSchema);
-  const Roles = mongoose.model("Roles", rolesSchema);
-  const RoleAssignments = mongoose.model("RoleAssignments", roleAssignmentsSchema);
+  const User = mongoose.model("Users", schemas.User);
+  const Role = mongoose.model("Roles", schemas.Role);
+  const RoleAssignment = mongoose.model("RoleAssignments", schemas.RoleAssignment);
 
   try {
-    await Promise.all([Users.init(), Roles.init(), RoleAssignments.init()]);
-    const existing = await Roles.find({ roleKey: /^seed-/ }).select("_id").lean();
+    await Promise.all([User.init(), Role.init(), RoleAssignment.init()]);
+    const existing = await Role.find({ roleKey: /^seed-/ }).select("_id").lean();
     // A manual shop seed reset recreates the students, which orphans their assignments; reseed then.
-    const assignedUserIds = await RoleAssignments.distinct("userId", { roleId: { $in: existing.map((role) => role._id) } });
-    const liveUsers = await Users.countDocuments({ _id: { $in: assignedUserIds } });
+    const assignedUserIds = await RoleAssignment.distinct("userId", { roleId: { $in: existing.map((role) => role._id) } });
+    const liveUsers = await User.countDocuments({ _id: { $in: assignedUserIds } });
     if (ifEmpty && existing.length > 0 && liveUsers === assignedUserIds.length) {
       console.log(`[seed] seeded roles already exist in ${mongoose.connection.name}; skipping. Run npm run seed:roles to reset them.`);
       return;
     }
 
-    await RoleAssignments.deleteMany({ roleId: { $in: existing.map((role) => role._id) } });
-    await Roles.deleteMany({ roleKey: /^seed-/ });
+    await RoleAssignment.deleteMany({ roleId: { $in: existing.map((role) => role._id) } });
+    await Role.deleteMany({ roleKey: /^seed-/ });
 
     // Shares students with the shop seed; whichever runs first creates them.
     const users = new Map();
     for (const s of STUDENTS) {
-      const user = await Users.findOneAndUpdate(
+      const user = await User.findOneAndUpdate(
         { uNetId: `seed-${s.key}` },
         {
           $setOnInsert: {
@@ -131,10 +131,10 @@ async function main() {
       users.set(s.key, user);
     }
 
-    const roles = await Roles.insertMany(ROLES);
+    const roles = await Role.insertMany(ROLES);
     const roleByKey = new Map(roles.map((role) => [role.roleKey, role]));
     const now = Date.now();
-    await RoleAssignments.insertMany(
+    await RoleAssignment.insertMany(
       ASSIGNMENTS.map((a) => ({
         userId: users.get(a.student)._id,
         roleId: roleByKey.get(a.role)._id,

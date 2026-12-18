@@ -22,7 +22,7 @@ const EARLIER_ACTION_NAMES = { approve: APPROVE_ACTION, deny: DENY_ACTION, "deny
  * @behavior Own the /event command and every event- button and form: officers draft and send events
  *           (drafting.js), and moderators approve or deny them (reviewing.js). Every reply disables
  *           mention parsing.
- * @param models — provides DiscordEventDrafts, DiscordEventSubmissions, and Events
+ * @param models — provides DiscordEventDrafts, DiscordEventSubmissions, and Event
  * @param directory — the RSO directory; rsosOf(member) gives the RSOs a member represents
  * @param client — Discord REST client, including getGuildOnboarding and listRoles
  * @param roles — server roles; decides who may review and which roles officers may ping

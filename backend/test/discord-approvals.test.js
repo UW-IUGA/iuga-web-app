@@ -129,7 +129,7 @@ function setup({ directoryFails = false } = {}) {
   const models = {
     DiscordEventSubmissions: createCollection(),
     DiscordEventDrafts: createCollection(),
-    Events: {
+    Event: {
       ...events,
       async startSession() {
         return { withTransaction: (work) => work(), async endSession() {} };
@@ -598,7 +598,7 @@ describe("approval announces the event", () => {
 
     const response = await flow.handle(componentInteraction(mod(), `event-approve:${id}`));
 
-    assert.equal(models.Events.docs.length, 1);
+    assert.equal(models.Event.docs.length, 1);
     assert.match(response.data.embeds[0].footer.text, /Published to the Events page\. Discord announcement failed\./);
     const [row] = models.DiscordEventSubmissions.docs;
     assert.equal(row.announcementMessageId, undefined);
@@ -636,7 +636,7 @@ describe("approval announces the event", () => {
 
     const response = await flow.handle(componentInteraction(mod(), `event-approve:${id}`));
 
-    assert.equal(models.Events.docs.length, 1);
+    assert.equal(models.Event.docs.length, 1);
     assert.equal(announcementPosts(client).length, 1);
     assert.match(response.data.embeds[0].footer.text, /Published to the Events page\./);
     assert.match(logged.mock.calls.map((call) => call.arguments.join(" ")).join("\n"), /Saving announcement IDs failed: database down/);
@@ -650,7 +650,7 @@ describe("approval", () => {
 
     assert.equal(response.data.flags, EPHEMERAL);
     assert.equal(models.DiscordEventSubmissions.docs[0].status, "pending");
-    assert.equal(models.Events.docs.length, 0);
+    assert.equal(models.Event.docs.length, 0);
   });
 
   it("publishes exactly one Events row for a moderator approval and updates the card", async () => {
@@ -660,8 +660,8 @@ describe("approval", () => {
     assert.equal(response.type, UPDATE_MESSAGE);
     assert.equal(response.data.components[0].components[0].label, "Manage published event");
 
-    assert.equal(models.Events.docs.length, 1);
-    const [event] = models.Events.docs;
+    assert.equal(models.Event.docs.length, 1);
+    const [event] = models.Event.docs;
     assert.equal(event.eName, "IUGA Study Break");
     assert.equal(event.eOrganizers, "IUGA");
     assert.equal(event.eLocation, "Mary Gates Hall");
@@ -695,7 +695,7 @@ describe("approval", () => {
     await flow.handle(componentInteraction(officer(), `event-send:${draftId}`));
     const [submission] = models.DiscordEventSubmissions.docs;
     await flow.handle(componentInteraction(mod(), `event-approve:${submission._id}`));
-    assert.deepEqual(models.Events.docs[0].eAltLink, { title: "Event link", url });
+    assert.deepEqual(models.Event.docs[0].eAltLink, { title: "Event link", url });
     const announcement = client.calls.find((call) => call.channelId === ANNOUNCEMENT_CHANNEL);
     assert.ok(announcement.body.embeds[0].fields.some((field) => field.name === "Event link" && field.value === url));
   });
@@ -708,7 +708,7 @@ describe("approval", () => {
 
     await flow.handle(componentInteraction(mod(), `event-approve:${id}`));
 
-    assert.deepEqual(models.Events.docs[0].eLabels, ["Academic"]);
+    assert.deepEqual(models.Event.docs[0].eLabels, ["Academic"]);
   });
 
   it("does not publish a second time when approval is clicked again", async () => {
@@ -716,7 +716,7 @@ describe("approval", () => {
     await flow.handle(componentInteraction(mod(), `event-approve:${id}`));
     const response = await flow.handle(componentInteraction(mod(), `event-approve:${id}`));
 
-    assert.equal(models.Events.docs.length, 1);
+    assert.equal(models.Event.docs.length, 1);
     assert.equal(response.data.flags, EPHEMERAL);
     assert.match(response.data.content, /already been reviewed/);
   });
@@ -728,7 +728,7 @@ describe("approval", () => {
 
     assert.equal(response.data.flags, EPHEMERAL);
     assert.match(response.data.content, /cannot approve your own event/);
-    assert.equal(models.Events.docs.length, 0);
+    assert.equal(models.Event.docs.length, 0);
     assert.equal(models.DiscordEventSubmissions.docs[0].status, "pending");
   });
 
@@ -738,7 +738,7 @@ describe("approval", () => {
     const response = await flow.handle(componentInteraction(iugaOfficer, `event-approve:${id}`));
 
     assert.equal(response.type, UPDATE_MESSAGE);
-    assert.equal(models.Events.docs.length, 1);
+    assert.equal(models.Event.docs.length, 1);
   });
 
   it("lets an IUGA officer open the denial", async () => {
@@ -755,19 +755,19 @@ describe("approval", () => {
     const response = await flow.handle(componentInteraction(admin, `event-approve:${id}`));
 
     assert.equal(response.type, UPDATE_MESSAGE);
-    assert.equal(models.Events.docs.length, 1);
+    assert.equal(models.Event.docs.length, 1);
   });
 
   it("keeps the request pending and tells the moderator when the Events insert fails", async (t) => {
     t.mock.method(console, "error", () => {});
     const { id, models, flow } = await pendingSubmission();
-    models.Events.failCreate = true;
+    models.Event.failCreate = true;
 
     const response = await flow.handle(componentInteraction(mod(), `event-approve:${id}`));
 
     assert.equal(response.data.flags, EPHEMERAL);
     assert.match(response.data.content, /Couldn't confirm publication/);
-    assert.equal(models.Events.docs.length, 0);
+    assert.equal(models.Event.docs.length, 0);
     const [row] = models.DiscordEventSubmissions.docs;
     assert.equal(row.status, "pending");
     assert.equal(row.reviewerDiscordId, undefined);
@@ -776,7 +776,7 @@ describe("approval", () => {
   it("logs the insert failure detail but keeps it out of the moderator's reply", async (t) => {
     const logged = t.mock.method(console, "error", () => {});
     const { id, models, flow } = await pendingSubmission();
-    models.Events.failCreate = true;
+    models.Event.failCreate = true;
 
     const response = await flow.handle(componentInteraction(mod(), `event-approve:${id}`));
 
@@ -806,7 +806,7 @@ describe("denial", () => {
     assert.equal(row.status, "denied");
     assert.equal(row.denyReason, "Conflicts with finals");
     assert.equal(row.reviewerDiscordId, MOD_ID);
-    assert.equal(models.Events.docs.length, 0);
+    assert.equal(models.Event.docs.length, 0);
 
     const dm = client.calls.find((call) => call.method === "sendDirectMessage");
     assert.equal(dm.userId, OFFICER_ID);
@@ -847,7 +847,7 @@ describe("interaction dispatch", () => {
 
     assert.equal(response.data.flags, EPHEMERAL);
     assert.equal(models.DiscordEventSubmissions.docs[0].status, "pending");
-    assert.equal(models.Events.docs.length, 0);
+    assert.equal(models.Event.docs.length, 0);
   });
 
   it("still approves from a card posted before review buttons had the event- prefix", async () => {
@@ -1150,21 +1150,21 @@ describe("taking down a published Discord event", () => {
     });
     const action = prompt.data.components[0].components[0].custom_id;
     assert.equal(prompt.data.flags, EPHEMERAL);
-    assert.equal(models.Events.docs[0].eUnpublishedAt, undefined);
+    assert.equal(models.Event.docs[0].eUnpublishedAt, undefined);
     for (let i = 0; i < 2; i++) {
       const response = await flow.handle(componentInteraction(mod(), action));
       assert.match(response.data.content, /event listing removed/i);
     }
     assert.deepEqual(removed, [submission.announcementMessageId, submission.scheduledEventId]);
-    assert.equal(models.Events.docs.length, 1);
-    assert.deepEqual(models.Events.docs[0].eUnpublishedAt, NOW);
+    assert.equal(models.Event.docs.length, 1);
+    assert.deepEqual(models.Event.docs[0].eUnpublishedAt, NOW);
     assert.equal(submission.removedByDiscordId, MOD_ID);
   });
 
   it("confirms cancellation privately, preserves approval history, and retries Discord cleanup", async () => {
     const { flow, models, client } = setup();
     const id = "000000000000000000000011";
-    const event = await models.Events.create([{ eName: "Test event" }]);
+    const event = await models.Event.create([{ eName: "Test event" }]);
     models.DiscordEventSubmissions.docs.push({
       _id: id, status: "approved", reviewerDiscordId: MOD_ID, publishedEventId: event[0]._id,
       eName: "Test event", eStartDate: NOW, rsoName: "IUGA", eLabel: "Social", eLocation: "Campus",
@@ -1182,13 +1182,13 @@ describe("taking down a published Discord event", () => {
     };
     const start = await flow.handle(componentInteraction(member(MOD_ID, [MOD_ROLE]), `event-start-takedown:${id}`));
     assert.equal(start.data.flags, EPHEMERAL);
-    assert.equal(models.Events.docs[0].eUnpublishedAt, undefined);
+    assert.equal(models.Event.docs[0].eUnpublishedAt, undefined);
     const action = `event-confirm-cancel:${id}`;
     const refused = await flow.handle(componentInteraction(member(OTHER_ID), action));
     assert.match(refused.data.content, /Only moderators/);
     const result = await flow.handle(componentInteraction(member(MOD_ID, [MOD_ROLE]), action));
     assert.match(result.data.content, /Scheduled Event/);
-    assert.deepEqual(models.Events.docs[0].eUnpublishedAt, NOW);
+    assert.deepEqual(models.Event.docs[0].eUnpublishedAt, NOW);
     assert.equal(models.DiscordEventSubmissions.docs[0].reviewerDiscordId, MOD_ID);
     assert.equal(models.DiscordEventSubmissions.docs[0].removedByDiscordId, MOD_ID);
     const retried = await flow.handle(componentInteraction(member(MOD_ID, [MOD_ROLE]), action));

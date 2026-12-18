@@ -24,8 +24,8 @@ describe("request validation", () => {
       router: eventsRouter,
       mountPath: "/api/v1/events",
       models: {
-        Events: unusedModel(),
-        Participants: unusedModel(),
+        Event: unusedModel(),
+        Participant: unusedModel(),
       },
       session: { isAuthenticated: true, userId: validId },
     });
@@ -34,7 +34,7 @@ describe("request validation", () => {
       mountPath: "/api/v1/feedback",
       models: {
         Feedback: unusedModel(),
-        RoleAssignments: roleAssignmentsGranting(["feedback.manage"]),
+        RoleAssignment: roleAssignmentsGranting(["feedback.manage"]),
       },
       session: { isAuthenticated: true, userId: validId },
     });
@@ -77,7 +77,7 @@ describe("request validation", () => {
 
   it("refuses feedback deletion without the feedback permission, even for an Admin account", async () => {
     const response = await feedbackApi.request("DELETE", `/api/v1/feedback/?fID=${validId}`, undefined, {
-      models: { Feedback: unusedModel(), RoleAssignments: roleAssignmentsGranting([]) },
+      models: { Feedback: unusedModel(), RoleAssignment: roleAssignmentsGranting([]) },
       session: { isAdmin: true, memberType: "Admin" },
     });
 

@@ -64,7 +64,7 @@ describe("event Mongoose boundaries", () => {
     });
     const result = await api.request("GET", "/api/v1/events", undefined, {
       models: {
-        Events: { find: () => query([event]) },
+        Event: { find: () => query([event]) },
       },
     });
 
@@ -89,7 +89,7 @@ describe("event Mongoose boundaries", () => {
     const event = makeEvent({ eAltLink: link, eRsvpEnabled: false });
     const result = await api.request("GET", `/api/v1/events/id/${eventId}`, undefined, {
       session: { isAuthenticated: false },
-      models: { Events: { findById: () => query(event) } },
+      models: { Event: { findById: () => query(event) } },
     });
 
     assert.equal(result.status, 200);
@@ -105,7 +105,7 @@ describe("event Mongoose boundaries", () => {
       const events = [withLink, withoutLink];
       const result = await api.request("GET", "/api/v1/events", undefined, {
         session,
-        models: { Events: { find: () => (session.isAuthenticated ? query(events) : events) } },
+        models: { Event: { find: () => (session.isAuthenticated ? query(events) : events) } },
       });
 
       assert.equal(result.status, 200);
@@ -118,7 +118,7 @@ describe("event Mongoose boundaries", () => {
     const event = makeEvent({ eAltLink: { url: "https://lu.ma/iuga" } });
     const result = await api.request("GET", "/api/v1/events", undefined, {
       session: { isAuthenticated: false },
-      models: { Events: { find: () => [event] } },
+      models: { Event: { find: () => [event] } },
     });
 
     assert.equal(result.status, 200);
@@ -131,7 +131,7 @@ describe("event Mongoose boundaries", () => {
     });
     const result = await api.request("GET", "/api/v1/events", undefined, {
       session: { isAuthenticated: false },
-      models: { Events: { find: () => [event] } },
+      models: { Event: { find: () => [event] } },
     });
 
     assert.deepEqual(result.body[0].eAltLink, { title: "Event link", url: "https://lu.ma/iuga" });
@@ -143,7 +143,7 @@ describe("event Mongoose boundaries", () => {
     });
     const result = await api.request("GET", `/api/v1/events/id/${eventId}`, undefined, {
       session: { isAuthenticated: false },
-      models: { Events: { findById: () => query(event) } },
+      models: { Event: { findById: () => query(event) } },
     });
 
     assert.equal(result.status, 200);
@@ -155,7 +155,7 @@ describe("event Mongoose boundaries", () => {
     const result = await api.request("GET", "/api/v1/events", undefined, {
       session: { isAuthenticated: false },
       models: {
-        Events: { find: async () => [event] },
+        Event: { find: async () => [event] },
       },
     });
 
@@ -178,7 +178,7 @@ describe("event Mongoose boundaries", () => {
     const someoneElse = new mongoose.Types.ObjectId("507f1f77bcf86cd799439099");
     const result = await api.request("GET", "/api/v1/events", undefined, {
       models: {
-        Events: {
+        Event: {
           find: () =>
             query([
               makeEvent({
@@ -217,7 +217,7 @@ describe("event Mongoose boundaries", () => {
       undefined,
       {
         models: {
-          Events: {
+          Event: {
             async aggregate(stages) {
               pipeline = stages;
               return upcomingEvents;
@@ -244,7 +244,7 @@ describe("event Mongoose boundaries", () => {
     const hidden = makeEvent({ eUnpublishedAt: new Date() });
     const visible = makeEvent({ _id: participantId });
     const models = {
-      Events: {
+      Event: {
         find(filter) {
           return query([hidden, visible].filter((event) => filter.eUnpublishedAt !== null || !event.eUnpublishedAt));
         },
@@ -281,7 +281,7 @@ describe("event Mongoose boundaries", () => {
       }
       const result = await api.request("POST", "/api/v1/events/rsvp",
         { eId: eventId, rsvpAnswers: [] },
-        { models: { Events: { findById: () => query(event) }, Participants: Participant } });
+        { models: { Event: { findById: () => query(event) }, Participant: Participant } });
       assert.equal(result.status, offset > 0 ? 200 : 400);
       assert.equal(saved, offset > 0);
     });
@@ -312,8 +312,8 @@ describe("event Mongoose boundaries", () => {
       { eId: eventId, rsvpAnswers: [] },
       {
         models: {
-          Events: { findById: () => query(event) },
-          Participants: Participant,
+          Event: { findById: () => query(event) },
+          Participant: Participant,
         },
       },
     );

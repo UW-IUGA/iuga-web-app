@@ -22,6 +22,12 @@ run("model registry", () => {
     await mongoose.disconnect();
   });
 
+  it("does not register retired website request or review models", () => {
+    for (const name of ["EventRequests", "EventReviews"]) {
+      assert.equal(mongoose.modelNames().includes(name), false);
+    }
+  });
+
   it("reads promotional posts through the model that already stores them", async () => {
     // Compared by identity: printing a model in a failure message runs out of memory.
     assert.ok(

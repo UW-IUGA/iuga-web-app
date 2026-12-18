@@ -29,7 +29,6 @@ const ROLES = [
       "events.leadership.approve",
       "events.finance.manage",
       "events.purchases.complete",
-      "feedback.manage",
       "shop.purchases.review",
     ],
   },
@@ -55,7 +54,7 @@ const ROLES = [
     roleKey: "seed-retired",
     roleName: "Retired Role",
     roleDescription: "Seeded inactive role; grants nothing.",
-    permissions: ["feedback.manage"],
+    permissions: ["shop.purchases.review"],
     isActive: false,
   },
 ];

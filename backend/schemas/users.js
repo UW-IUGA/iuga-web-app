@@ -1,16 +1,5 @@
 import mongoose from 'mongoose';
 
-/* Feedback Schema:
-    Saving information submitted via the feedback form.
-*/
-export const Feedback = new mongoose.Schema({
-    fUID: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', required: true },
-    fType: { type: String, default: "General" },
-    fTopic: { type: String, required: true },
-    fDescription: { type: String, required: true },
-    fRating: Number
-})
-
 /* Users Schema:
     Basic information when a user signs up
     Default user account type is Member, unless otherwise noted.

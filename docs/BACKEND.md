@@ -41,7 +41,6 @@ backend/
 │       ├── controllers/
 │       │   ├── user.js           ← Login, logout, user info
 │       │   ├── events.js         ← Public event browsing
-│       │   ├── feedback.js       ← Feedback form CRUD
 │       │   ├── roles.js           ← Role catalog and role assignments
 │       │   ├── recruitment.js     ← Public committee recruitment campaign status
 │       │   └── shop.js            ← Merch catalog browsing and checkout
@@ -105,16 +104,6 @@ Events become public when a moderator approves a Discord submission
 | `GET` | `/` | Yes | Return current session user info (firstName, lastName, displayName, email). |
 
 \* `/login` does not require a session but does require a Bearer token from Microsoft.
-
-### Feedback (`/api/v1/feedback`)
-
-The controller provides CRUD. `POST /` requires a logged-in session (`fUID` comes from the session, not the request body):
-
-| Method | Path | Description |
-|---|---|---|
-| `GET` | `/` | Get a feedback form by `fID` query parameter |
-| `POST` | `/` | Submit a new feedback form (requires session). Body: `{ fType, fTopic, fDescription }` — `fUID` comes from the session, not the body |
-| `DELETE` | `/` | Delete a feedback form by `fID` query parameter |
 
 ### Role catalog (`/api/v1/roles`)
 
@@ -233,7 +222,7 @@ on the user's next request without signing in again.
 | `requirePermission(name)` | No session, or no active role granting `name`; role lookup failure | `401` / `403` not authorized / `500` |
 
 Attach them in the route chain, e.g. `router.post("/", requireAuth, handler)` or
-`router.delete("/", requirePermission("feedback.manage"), handler)`.
+`router.get("/", requirePermission("shop.purchases.review"), handler)`.
 
 | Permission | Allows |
 |---|---|
@@ -242,7 +231,6 @@ Attach them in the route chain, e.g. `router.post("/", requireAuth, handler)` or
 | `events.leadership.approve` | Retired: no route checks it. Kept so existing roles stay valid. |
 | `events.finance.manage` | Retired: no route checks it. Kept so existing roles stay valid. |
 | `events.purchases.complete` | Retired: no route checks it. Kept so existing roles stay valid. |
-| `feedback.manage` | Deleting feedback |
 | `shop.purchases.review` | The shop Orders dashboard and its order changes |
 
 To add a permission, add it to the list in `utils/auth.js` and protect its
@@ -301,7 +289,6 @@ Use `models.Order` for queries and `schemas.Order` for the definition. `backend/
 |---|---|---|
 | `Event` | `Events` | `events` |
 | `User` | `Users` | `users` |
-| `Feedback` | `Feedback` | `feedbacks` |
 | `Role` | `Roles` | `roles` |
 | `RoleAssignment` | `RoleAssignments` | `roleassignments` |
 | `InventoryHold` | `ShopHolds` | `shopholds` |
@@ -316,7 +303,7 @@ Use `models.Order` for queries and `schemas.Order` for the definition. `backend/
 | `Committee` | `Committees` | `committees` |
 | `CommitteeRecruitment` | `CommitteeRecruitment` | `committeerecruitments` |
 
-Discord and committee recruitment define their schemas separately. The app no longer registers the website event request and review models, or the native RSVP model (`Participants`). Its collection remains untouched.
+Discord and committee recruitment define their schemas separately. The app no longer registers the website event request and review models, or the native RSVP (`Participants`) and feedback models. Their collections remain untouched.
 
 ### Schema details
 

@@ -4,7 +4,7 @@ import mongoose from "mongoose";
 import * as schemas from "../index.js";
 
 test("the domain index exposes active schemas without retired definitions", () => {
-  for (const name of ["EventRequest", "EventReview", "Officer", "Organization", "Participant"]) {
+  for (const name of ["EventRequest", "EventReview", "Officer", "Organization", "Participant", "Feedback"]) {
     assert.equal(Object.hasOwn(schemas, name), false, name);
   }
   assert.ok(schemas.Event.path("eHost").schema === schemas.EventHost);

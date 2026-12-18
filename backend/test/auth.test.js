@@ -90,7 +90,7 @@ describe("permissionsOf", () => {
       role(["shop.purchases.review"]),
       role(["events.finance.manage", "shop.purchases.review"]),
       { expiresAt: new Date(Date.now() - 1), ...role(["users.roles.manage"]) },
-      role(["feedback.manage"], false),
+      role(["users.roles.manage"], false),
     ]);
 
     assert.deepStrictEqual(

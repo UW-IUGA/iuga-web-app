@@ -22,7 +22,7 @@ run("model registry", () => {
     await mongoose.disconnect();
   });
 
-  it("registers domain keys under the existing Mongoose names", () => {
+  it("exposes only domain keys for existing Mongoose registrations", () => {
     for (const [name, registered] of Object.entries({
       User: "Users", Role: "Roles", RoleAssignment: "RoleAssignments", Committee: "Committees",
       Event: "Events", Participant: "Participants",
@@ -35,6 +35,7 @@ run("model registry", () => {
       StoreSettings: "ShopSettings",
     })) {
       assert.ok(models[name] === mongoose.model(registered), name);
+      assert.equal(Object.hasOwn(models, registered), false, registered);
       assert.equal(mongoose.modelNames().includes(name), false);
     }
     assert.ok(models.Event.schema.path("eUnpublishedAt"));
@@ -63,6 +64,7 @@ run("model registry", () => {
       models.PromotionalPost === mongoose.model("ShopPosts"),
       "PromotionalPost is not the ShopPosts model",
     );
+    assert.equal(Object.hasOwn(models, "ShopPosts"), false);
     assert.equal(models.PromotionalPost.collection.name, "shopposts");
   });
 

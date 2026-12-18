@@ -47,25 +47,6 @@ async function connectToDatabase(){
   models.DiscordRsos = mongoose.model("DiscordRsos", discordRsosSchema);
   models.DiscordRsoRequests = mongoose.model("DiscordRsoRequests", discordRsoRequestsSchema);
 
-  // Previous keys, kept until every caller uses the singular names above.
-  Object.assign(models, {
-    Events: models.Event,
-    Participants: models.Participant,
-    Users: models.User,
-    Roles: models.Role,
-    RoleAssignments: models.RoleAssignment,
-    Committees: models.Committee,
-    ShopHolds: models.InventoryHold,
-    ShopPurchases: models.Order,
-    ShopPosts: models.PromotionalPost,
-    ShopCapacity: models.DropInventory,
-    ShopStudentUnits: models.UserProductCount,
-    ShopStudentCheckouts: models.CheckoutRevision,
-    ShopProductLimits: models.ProductLimit,
-    ShopLimitDefault: models.DefaultProductLimit,
-    ShopSettings: models.StoreSettings,
-  });
-
   console.log(`[startup] mongoose models created after ${Date.now() - connectionStartedAt}ms`);
 }
 

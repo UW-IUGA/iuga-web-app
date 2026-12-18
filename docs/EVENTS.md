@@ -6,12 +6,9 @@ This guide follows the event from its source, through the API and page, to the c
 
 ## How an event gets into the calendar
 
-The calendar reads event records from the backend. IUGA creates those records in two ways:
+The calendar reads event records from the backend. A verified RSO officer submits an event with `/event`, and a moderator approves it in Discord. Approval creates an `Events` record and links it to the submission. See [DISCORD.md](./DISCORD.md#event-approval).
 
-1. **A Discord submission is approved.** A verified RSO officer submits an event with `/event`, and a moderator approves it in Discord. Approval creates an `Events` record and links it to the submission. See [DISCORD.md](./DISCORD.md#event-approval).
-2. **An event is added directly.** Events that need a poster, which the Discord form cannot set, are listed in `backend/publishedEvents.js`. The server inserts these records at startup if their IDs are not already in the database. It does not overwrite records that already exist.
-
-The Discord submission and the published event are separate records. The submission is the moderation record. The published event is what the homepage and calendar display. See [BACKEND.md](./BACKEND.md) for the API contract and instructions for adding a directly published event.
+The Discord submission and the published event are separate records. The submission is the moderation record. The published event is what the homepage and calendar display. See [BACKEND.md](./BACKEND.md) for the API contract.
 
 Officers plan events in Google Sheets, not on the website.
 
@@ -83,7 +80,6 @@ Each photo has a full-size WebP and a smaller thumbnail in `assets/gallery/past-
 | `frontend/src/stylesheets/components/eventsCalendar/` | Styles for the calendar components, scoped to `.eventsCalendar`. |
 | `backend/routes/api/v1/controllers/events.js` | Public event list and details, RSVP handling, and participant endpoints. |
 | `backend/eventPublication.js` | Saves an approved Discord submission's event and its approval in one transaction. |
-| `backend/publishedEvents.js` | Directly maintained event records seeded at server startup. |
 
 ## Tests
 

@@ -306,9 +306,8 @@ tracking or proof of payment.
 In Vite dev mode, the frontend uses **mock data**:
 
 - **Homepage and calendar events**: `useEventList` uses `MockCalendarData.js`
-  and `MockUpcomingEvents.js` without fetching. The latter mirrors the events in
-  `backend/publishedEvents.js` and adds samples dated relative to today, so the
-  calendar always has something upcoming.
+  and `MockUpcomingEvents.js` without fetching. The latter includes samples dated
+  relative to today, so the calendar always has something upcoming.
 - **Single event details**: the listed mock event, with `mockEvent` from `MockCalendarData.js` supplying any RSVP fields it lacks. The calendar's RSVP answers locally after a short wait and sends no request, but it still needs a signed-in student
 
 No backend is required for frontend development. The exception is the shop: it reads its catalog and prices from the API in both dev and production, because prices and sizes must never be duplicated in the frontend — in dev the Vite `/api` proxy to the backend must be running for live prices and sizes. Without it, `/shop` shows the read-only preview described in the routing table.

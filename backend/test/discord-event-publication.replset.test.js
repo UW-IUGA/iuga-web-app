@@ -35,8 +35,6 @@ describe("Discord event publication against a MongoDB replica set", { skip: !uri
     });
     models = {
       Event: connection.model("Events", eventSchema),
-      // The public details route looks up RSVP participants, even for a guest.
-      Participant: connection.model("Participants", schemas.Participant),
       DiscordEventSubmissions: connection.model("DiscordEventSubmissions", submissionSchema),
     };
     await Promise.all([models.Event.init(), models.DiscordEventSubmissions.init()]);

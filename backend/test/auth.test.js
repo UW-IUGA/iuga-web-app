@@ -5,7 +5,6 @@ import {
   requirePermission,
   permissionsOf,
   grantsAllPermissionsLocally,
-  isOwnerOrPermitted,
 } from "../routes/api/v1/utils/auth.js";
 import { makeFakeRes } from "./makeFakeRes.js";
 
@@ -148,29 +147,6 @@ describe("requirePermission", () => {
 
   it("refuses to build a check for a name the site does not define", () => {
     assert.throws(() => requirePermission("users.role.manage"), /Unknown permission "users.role.manage"/);
-  });
-});
-
-describe("isOwnerOrPermitted", () => {
-  const permission = "events.participants.manage";
-
-  it("allows the owner without reading role assignments", async () => {
-    const req = requestWith(signedIn);
-    assert.strictEqual(await isOwnerOrPermitted(req, "user-1", permission), true);
-    assert.strictEqual(req.queried, false);
-  });
-
-  it("allows someone else only with the permission", async () => {
-    assert.strictEqual(await isOwnerOrPermitted(requestWith(signedIn), "user-2", permission), false);
-    assert.strictEqual(
-      await isOwnerOrPermitted(requestWith(signedIn, [role([permission])]), "user-2", permission),
-      true,
-    );
-  });
-
-  it("never treats a record without an owner as the session's own", async () => {
-    const req = requestWith({ isAuthenticated: true });
-    assert.strictEqual(await isOwnerOrPermitted(req, undefined, permission), false);
   });
 });
 

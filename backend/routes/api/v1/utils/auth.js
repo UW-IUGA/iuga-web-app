@@ -9,8 +9,7 @@ Middlewares and helpers addressed in auth.js:
 
 Purpose: Decide who may use protected endpoints. Signing in proves who a user
          is. Everything beyond that is a named permission, granted only by an
-         active, unexpired assignment to an active role; the account type
-         (uType) grants nothing. Permissions are read from the database on
+         active, unexpired assignment to an active role. Permissions are read from the database on
          every check, so granting or removing a role takes effect on the
          user's next request without signing in again.
 */

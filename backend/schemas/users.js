@@ -1,42 +1,24 @@
 import mongoose from 'mongoose';
 
 /* Users Schema:
-    Basic information when a user signs up
-    Default user account type is Member, unless otherwise noted.
+    Basic information when a user signs up.
 */
 export const User = new mongoose.Schema({
-    uId: Number,
-    // uPic: {
-    //     data: Buffer,
-    //     contentType: String
-    // },
     uFirstName: String,
     uLastName: String,
     uDisplayName: String,
     uEmail: String,
     uNetId: { type: String, sparse: true, unique: true },
-    // uBio: String,
-    // uMajor: {type:String, default: ""},
-    // A label only; it grants no access. Officer permissions come from role assignments.
-    uType: { type: String, default: "Member" },
-    uPrivate: { type: Boolean, default: false },
     // Left out of query results (and populated user records) unless a query selects them with "+field".
     uVenmoUsername: { type: String, trim: true, default: null, select: false },
     uPhoneNumber: { type: String, trim: true, default: null, select: false }
 })
 
 /* Committees Schema:
-    The cmeMembers field will be an array of userID along with their chosen committee pic.
+    Members with officer access are role assignments that point at the committee.
 */
 export const Committee = new mongoose.Schema({
     cmeName: { type: String, required: true },
     cmeDescription: { type: String, required: true },
-    cmeYear: { type: Number, required: true },
-    cmeMembers: [{
-        cmeUID: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', required: true },
-        memberPic: {
-            data: Buffer,
-            contentType: String
-        }
-    }]
+    cmeYear: { type: Number, required: true }
 })

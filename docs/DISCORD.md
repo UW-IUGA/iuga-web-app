@@ -83,7 +83,6 @@ To keep the cards to moderators, limit the channel's View Channel permission to 
 | `eLabels` | The picked categories, in the order Academic, Social, Career. Requests submitted before multi-pick publish their single category. |
 | `eAltLink` | `{ title: "Event link", url }`, when the officer added an event link |
 | `eThumbnailPath` | Not set. Discord attachment URLs expire, and v1 has no poster upload. |
-| `eHost` | Not set. It's a snapshot of a website user, and a Discord officer isn't one. |
 
 Every `Events` row is public the moment it's inserted, which is why pending requests live in their own collection until a moderator approves them.
 

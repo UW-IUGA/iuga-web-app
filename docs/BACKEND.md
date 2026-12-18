@@ -309,15 +309,15 @@ Discord and committee recruitment define their schemas separately. The app no lo
 
 Based on controller usage, the schemas include these fields:
 
-**Event**: `eName`, `eStartDate`, `eEndDate`, `eLocation`, `eOrganizers`, `eDescription`, `eLabels`, `eHost`, `eThumbnailPath`, `eAltLink`. The registered model adds `eUnpublishedAt` to a clone of the schema.
+**Event**: `eName`, `eStartDate`, `eEndDate`, `eLocation`, `eOrganizers`, `eDescription`, `eLabels`, `eThumbnailPath`, `eAltLink`. The registered model adds `eUnpublishedAt` to a clone of the schema.
 
-**User**: `uFirstName`, `uLastName`, `uDisplayName`, `uEmail`, `uNetId`, `uType` (a label such as "Member"; grants no access)
+**User**: `uFirstName`, `uLastName`, `uDisplayName`, `uEmail`, `uNetId`
 
 **Role**: `roleName`, `roleKey`, `roleDescription`, `permissions`, `isActive`, `createdBy`, `updatedBy`
 
 **RoleAssignment**: `userId`, `roleId`, optional `committeeId`, optional `reportsToUserId`, `assignedBy`, `assignedAt`, optional `expiresAt`, `deactivatedBy`, `deactivatedAt`, `isActive`
 
-**Committee**: `cmeName`, `cmeDescription`, `cmeYear`, `cmeMembers` (array of objects with `cmeUID` (ref → Users) and `memberPic`)
+**Committee**: `cmeName`, `cmeDescription`, `cmeYear`
 
 **CommitteeRecruitment** (defined in `backend/committeeRecruitment.js`): `committee` (unique), `formUrl`, `closesAt`
 

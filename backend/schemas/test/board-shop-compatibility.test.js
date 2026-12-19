@@ -4,13 +4,16 @@ import mongoose from "mongoose";
 import * as schemas from "../index.js";
 
 test("the domain index exposes active schemas without retired definitions", () => {
-  for (const name of ["EventRequest", "EventReview", "Officer", "Organization", "Participant", "Feedback"]) {
+  for (const name of ["EventRequest", "EventReview", "Officer", "Organization", "Participant", "Feedback", "EventHost"]) {
     assert.equal(Object.hasOwn(schemas, name), false, name);
   }
-  assert.ok(schemas.Event.path("eHost").schema === schemas.EventHost);
-  for (const path of ["eParticipants", "eShowParticipants", "eRsvpEnabled", "rsvpQuestions"]) {
+  for (const path of ["eHost", "eParticipants", "eShowParticipants", "eRsvpEnabled", "rsvpQuestions"]) {
     assert.equal(schemas.Event.path(path), undefined, path);
   }
+  for (const path of ["uId", "uPrivate", "uType"]) {
+    assert.equal(schemas.User.path(path), undefined, path);
+  }
+  assert.equal(schemas.Committee.path("cmeMembers"), undefined);
   assert.ok(schemas.InventoryHold.path("lines").schema === schemas.LineItem);
   assert.ok(schemas.Order.path("lines").schema === schemas.LineItem);
   assert.equal(schemas.Event.path("eUnpublishedAt"), undefined);

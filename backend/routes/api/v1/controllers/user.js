@@ -117,24 +117,15 @@ router.post("/login", loginRateLimiter, async function (req, res) {
   }
 
   try {
-    let user = await req.models.User.findOne({ uEmail: profile.email });
+    let user = await req.models.User.findOne({ email: profile.email });
+    const name = { first: profile.firstName, last: profile.lastName, display: profile.displayName };
     if (!user) {
-      user = await new req.models.User({
-        uFirstName: profile.firstName,
-        uLastName: profile.lastName,
-        uDisplayName: profile.displayName,
-        uEmail: profile.email,
-      }).save();
+      user = await new req.models.User({ name, email: profile.email }).save();
     } else {
-      const updates = {
-        uFirstName: profile.firstName,
-        uLastName: profile.lastName,
-        uDisplayName: profile.displayName,
-      };
       let changed = false;
-      for (const [field, value] of Object.entries(updates)) {
-        if (user[field] !== value) {
-          user[field] = value;
+      for (const [field, value] of Object.entries(name)) {
+        if (user.name?.[field] !== value) {
+          user.set(`name.${field}`, value);
           changed = true;
         }
       }

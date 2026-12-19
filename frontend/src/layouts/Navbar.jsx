@@ -39,7 +39,7 @@ function Navbar({ signIn, signOut }) {
     const [openDropdown, setOpenDropdown] = useState(null);
     const { pathname } = useLocation();
     const { isAuthenticated, user, can } = useAuthContext();
-    const userGreeting = user?.uFirstName || user?.uDisplayName || user?.name || user?.email || "Your account";
+    const userGreeting = user?.name?.first || user?.firstName || user?.name?.display || user?.displayName || user?.email || "Your account";
     const showAdminLink = visibleAdminSections(can).length > 0;
     const closeMenu = () => {
         setMenu(false);

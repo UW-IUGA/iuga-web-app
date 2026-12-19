@@ -192,17 +192,17 @@ router.get(
       const filter = search
         ? {
             $or: [
-              { uDisplayName: pattern },
-              { uFirstName: pattern },
-              { uLastName: pattern },
-              { uEmail: pattern },
+              { "name.display": pattern },
+              { "name.first": pattern },
+              { "name.last": pattern },
+              { email: pattern },
             ],
           }
         : {};
       const [users, total] = await Promise.all([
         req.models.User.find(filter)
-          .select("_id uFirstName uLastName uDisplayName uEmail")
-          .sort({ uDisplayName: 1, uEmail: 1, _id: 1 })
+          .select("_id name email")
+          .sort({ "name.display": 1, email: 1, _id: 1 })
           .skip((page - 1) * USER_PAGE_SIZE)
           .limit(USER_PAGE_SIZE)
           .lean(),
@@ -236,7 +236,7 @@ router.get(
       })
         .populate("roleId")
         .populate("committeeId")
-        .populate("reportsToUserId", "uDisplayName uEmail")
+        .populate("reportsToUserId", "name email")
         .lean();
 
       return sendSuccess(res, { assignments });

@@ -33,7 +33,7 @@ async function roleRequest(path, options) {
 }
 
 function memberName(member) {
-  return member.uDisplayName || member.uEmail;
+  return member.name?.display || member.email;
 }
 
 function Assignments({ member }) {
@@ -121,7 +121,7 @@ function Assignments({ member }) {
     setError("");
     setConfirming({
       title: `Assign ${role.roleName}?`,
-      message: `${memberName(member)} (${member.uEmail}) gets ${role.roleName} through ${dateLabel.format(expiration.getTime() - 1)}, Pacific time.`,
+      message: `${memberName(member)} (${member.email}) gets ${role.roleName} through ${dateLabel.format(expiration.getTime() - 1)}, Pacific time.`,
       warning: role.permissions.includes(MANAGE_ACCESS)
         ? "This role can grant and revoke access for other members."
         : "",
@@ -154,7 +154,7 @@ function Assignments({ member }) {
     const name = assignment.roleId?.roleName || "Unknown role";
     setConfirming({
       title: `Remove ${name}?`,
-      message: `${memberName(member)} (${member.uEmail}) loses ${name} and the access it gives right away.`,
+      message: `${memberName(member)} (${member.email}) loses ${name} and the access it gives right away.`,
       warning: "",
       confirmLabel: "Remove role",
       danger: true,
@@ -183,7 +183,7 @@ function Assignments({ member }) {
         </span>
         <div>
           <h2 id="member-roles-heading">Roles for {memberName(member)}</h2>
-          <p className="shopAdmin__muted">{member.uEmail}</p>
+          <p className="shopAdmin__muted">{member.email}</p>
         </div>
       </header>
       {loading && (
@@ -447,9 +447,9 @@ function MemberSearch() {
                   className="memberRoles__result"
                   aria-pressed={member?._id === item._id}
                   aria-label={
-                    item.uDisplayName
-                      ? `${item.uDisplayName} (${item.uEmail})`
-                      : item.uEmail
+                    item.name?.display
+                      ? `${item.name?.display} (${item.email})`
+                      : item.email
                   }
                   onClick={() => setMember(item)}
                 >
@@ -457,9 +457,9 @@ function MemberSearch() {
                     {initials(item)}
                   </span>
                   <span className="memberRoles__resultText">
-                    <strong>{item.uDisplayName || item.uEmail}</strong>
-                    {item.uDisplayName && (
-                      <span className="shopAdmin__muted">{item.uEmail}</span>
+                    <strong>{item.name?.display || item.email}</strong>
+                    {item.name?.display && (
+                      <span className="shopAdmin__muted">{item.email}</span>
                     )}
                   </span>
                 </button>

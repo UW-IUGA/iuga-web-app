@@ -152,8 +152,8 @@ db.shoppurchases.aggregate([
       _id: 0,
       purchaseId: "$_id",
       confirmedAt: 1,
-      name: "$student.uDisplayName",
-      email: "$student.uEmail",
+      name: "$student.name.display",
+      email: "$student.email",
       venmoUsername: 1,
       items: { $map: { input: "$lines", in: { $concat: [{ $toString: "$$this.quantity" }, " x ", "$$this.name", " (", "$$this.size", ")"] } } },
       totalDollars: { $divide: ["$totalCents", 100] },
@@ -208,7 +208,7 @@ Use **Admin → Members → Roles** for routine changes. Search for a member by 
 The first role manager (or a replacement if every manager has lost access) has to be set up in `mongosh`, because nobody can call those routes yet. Find the user, create the role, then assign it with the ids those commands return:
 
 ```js
-db.users.find({ uEmail: "<officer>@uw.edu" }, { uDisplayName: 1 })
+db.users.find({ email: "<officer>@uw.edu" }, { name: 1 })
 db.roles.insertOne({ roleName: "Role manager", roleKey: "role_manager", permissions: ["users.roles.manage"], isActive: true })
 db.roleassignments.insertOne({ userId: ObjectId("<user id>"), roleId: ObjectId("<role id>"), isActive: true, expiresAt: null, assignedAt: new Date() })
 ```

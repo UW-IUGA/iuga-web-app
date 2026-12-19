@@ -49,13 +49,13 @@ run("model registry", () => {
 
   it("populates existing user references without exposing private fields", async () => {
     const { insertedId: userId } = await models.User.collection.insertOne({
-      uPhoneNumber: "private", uVenmoUsername: "private",
+      contact: { phone: "private", venmo: "private" },
     });
     const { insertedId } = await models.RoleAssignment.collection.insertOne({ userId });
     const assignment = await models.RoleAssignment.findById(insertedId).populate("userId").lean();
     assert.ok(assignment.userId._id.equals(userId));
-    assert.equal(assignment.userId.uPhoneNumber, undefined);
-    assert.equal(assignment.userId.uVenmoUsername, undefined);
+    assert.equal(assignment.userId.contact?.phone, undefined);
+    assert.equal(assignment.userId.contact?.venmo, undefined);
   });
 
   it("reads promotional posts through the model that already stores them", async () => {

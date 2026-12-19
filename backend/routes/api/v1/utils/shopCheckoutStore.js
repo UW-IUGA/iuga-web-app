@@ -292,8 +292,9 @@ export async function removeLineFromHold(models, { holdId, userId, catalogId, sk
  * @returns the saved username, or null when the student has none
  */
 export async function findSavedVenmoUsername(models, userId, session = null) {
-  const user = await models.User.findById(userId).select("+uVenmoUsername").session(session).lean();
-  return user?.uVenmoUsername ? user.uVenmoUsername.toLowerCase() : null;
+  const user = await models.User.findById(userId).select("+contact.venmo").session(session).lean();
+  const venmo = user?.contact?.venmo;
+  return venmo ? venmo.toLowerCase() : null;
 }
 
 /*
@@ -339,7 +340,7 @@ export async function confirmHold(models, { holdId, userId, catalogId, venmoUser
     await models.InventoryHold.updateOne({ _id: holdId }, { $set: { purchaseId: purchase._id } }, { session });
     await models.User.updateOne(
       { _id: userId },
-      { $set: { uVenmoUsername: venmoUsername, uPhoneNumber: phoneNumber } },
+      { $set: { "contact.venmo": venmoUsername, "contact.phone": phoneNumber } },
       { session },
     );
     return { purchase: purchase.toObject() };

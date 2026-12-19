@@ -17,8 +17,8 @@ vi.mock("../components/AdminBar", () => ({ default: () => null }));
 
 const member = {
   _id: "member",
-  uDisplayName: "Demo Student",
-  uEmail: "demo@uw.edu",
+  name: { display: "Demo Student" },
+  email: "demo@uw.edu",
 };
 const role = {
   _id: "finance",
@@ -190,7 +190,7 @@ it("requires a fresh role list before retrying an uncertain write", async () => 
 
 it("lists members without a search and pages through them 25 at a time", async () => {
   const pageOf = (page) => ({
-    users: [{ ...member, _id: `member-${page}`, uDisplayName: `Student ${page}` }],
+    users: [{ ...member, _id: `member-${page}`, name: { display: `Student ${page}` } }],
     page,
     pageSize: 25,
     total: 30,

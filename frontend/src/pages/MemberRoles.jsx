@@ -120,8 +120,8 @@ function Assignments({ member }) {
     }
     setError("");
     setConfirming({
-      title: `Assign ${role.roleName}?`,
-      message: `${memberName(member)} (${member.email}) gets ${role.roleName} through ${dateLabel.format(expiration.getTime() - 1)}, Pacific time.`,
+      title: `Assign ${role.name}?`,
+      message: `${memberName(member)} (${member.email}) gets ${role.name} through ${dateLabel.format(expiration.getTime() - 1)}, Pacific time.`,
       warning: role.permissions.includes(MANAGE_ACCESS)
         ? "This role can grant and revoke access for other members."
         : "",
@@ -139,7 +139,7 @@ function Assignments({ member }) {
                 expiresAt: expiration.toISOString(),
               }),
             },
-            `${role.roleName} assigned.`,
+            `${role.name} assigned.`,
           )
         ) {
           setRoleId("");
@@ -151,7 +151,7 @@ function Assignments({ member }) {
 
   function revoke(assignment) {
     if (pending) return;
-    const name = assignment.roleId?.roleName || "Unknown role";
+    const name = assignment.roleId?.name || "Unknown role";
     setConfirming({
       title: `Remove ${name}?`,
       message: `${memberName(member)} (${member.email}) loses ${name} and the access it gives right away.`,
@@ -222,7 +222,7 @@ function Assignments({ member }) {
                 const expiration =
                   assignment.expiresAt && new Date(assignment.expiresAt);
                 const expired = expiration && expiration <= new Date();
-                const name = assignment.roleId?.roleName || "Unknown role";
+                const name = assignment.roleId?.name || "Unknown role";
                 return (
                   <li key={assignment._id} className="memberRoles__assignment">
                     <div>
@@ -273,7 +273,7 @@ function Assignments({ member }) {
                       <option value="">Choose a role</option>
                       {availableRoles.map((role) => (
                         <option key={role._id} value={role._id}>
-                          {role.roleName}
+                          {role.name}
                         </option>
                       ))}
                     </select>

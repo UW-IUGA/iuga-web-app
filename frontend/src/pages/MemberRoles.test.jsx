@@ -22,7 +22,7 @@ const member = {
 };
 const role = {
   _id: "finance",
-  roleName: "Finance",
+  name: "Finance",
   isActive: true,
   permissions: ["shop.purchases.review"],
 };

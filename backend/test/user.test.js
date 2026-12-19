@@ -9,12 +9,13 @@ const REAL_FETCH = globalThis.fetch;
 function makeUserDoc(overrides = {}) {
   const doc = {
     _id: "user-1",
-    uFirstName: "Jane",
-    uLastName: "Doe",
-    uDisplayName: "Jane Doe",
-    uEmail: "jane@uw.edu",
-    uType: "Member",
+    name: { first: "Jane", last: "Doe", display: "Jane Doe" },
+    email: "jane@uw.edu",
     ...overrides,
+  };
+  doc.set = function set(path, value) {
+    const [, field] = path.split(".");
+    doc.name = { ...doc.name, [field]: value };
   };
   doc.save = async function save() {
     doc.saveCalls = (doc.saveCalls ?? 0) + 1;
@@ -32,7 +33,7 @@ function makeUsersModel(existing = []) {
   }
   User.docs = docs;
   User.findOne = async (filter) =>
-    docs.find((doc) => doc.uEmail === filter.uEmail) ?? null;
+    docs.find((doc) => doc.email === filter.email) ?? null;
   return User;
 }
 
@@ -207,14 +208,14 @@ describe("POST /user/login", () => {
 
       assert.equal(result.status, 200);
       assert.equal(result.session.email, "jdoe@uw.edu");
-      assert.equal(models.User.docs[0].uEmail, "jdoe@uw.edu");
+      assert.equal(models.User.docs[0].email, "jdoe@uw.edu");
     } finally {
       await api.close();
     }
   });
 
   test("syncs profile drift without duplicating an existing user", async (t) => {
-    const existing = makeUserDoc({ uFirstName: "Old" });
+    const existing = makeUserDoc({ name: { first: "Old", last: "Doe", display: "Jane Doe" } });
     const models = makeModels([existing]);
     mockGraph(t, { data: graphProfile() });
     const api = await makeTestApi({
@@ -229,7 +230,7 @@ describe("POST /user/login", () => {
 
       assert.equal(result.status, 200);
       assert.equal(models.User.docs.length, 1);
-      assert.equal(existing.uFirstName, "Jane");
+      assert.equal(existing.name.first, "Jane");
       assert.ok(existing.saveCalls >= 1);
     } finally {
       await api.close();

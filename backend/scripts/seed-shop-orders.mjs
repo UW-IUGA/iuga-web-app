@@ -7,7 +7,7 @@ Usage:   DB_URI=<local uri> node backend/scripts/seed-shop-orders.mjs [--extra N
           --if-empty skips a complete seed or resumes a partial one, preserving existing seeded
           purchases and their edits. Without it, the script always resets the seeded rows.
          npm start runs it with --if-empty on every local start.
-Marks:   Seed users have uNetId "seed-*" and an @example.com email. Seed holds and purchases have
+Marks:   Seed users have an email of the form "seed-*@example.com". Seed holds and purchases have
          catalogVersion "seed" and catalogId "seed-fall-2026".
 Stock:   Writes only the stock counters for the seed drop ("seed-fall-2026") and for seed buyers. Each
          counter is set from the seeded orders that hold stock (pending and paid), so a seeded order the
@@ -147,7 +147,7 @@ function isDuplicateKeyError(error) {
 async function getOrCreateSeedStudent(User, student) {
   try {
     const user = await User.findOneAndUpdate(
-      { uNetId: student.uNetId },
+      { email: student.email },
       { $setOnInsert: student },
       { upsert: true, new: true }
     ).lean();
@@ -156,8 +156,8 @@ async function getOrCreateSeedStudent(User, student) {
     if (!isDuplicateKeyError(error)) throw error;
   }
 
-  const existing = await User.findOne({ uNetId: student.uNetId }).lean();
-  if (!existing) throw new Error(`Could not load seeded student ${student.uNetId}.`);
+  const existing = await User.findOne({ email: student.email }).lean();
+  if (!existing) throw new Error(`Could not load seeded student ${student.email}.`);
   return existing;
 }
 
@@ -208,7 +208,7 @@ async function seedStockCounterTargets({ Order, User, DropInventory, UserProduct
   const holding = holdingUnitsByBuyerAndSku(orders);
   const buyers = new Map();
   for (const order of orders) buyers.set(String(order.userId), order.userId);
-  for (const user of await User.find({ uNetId: /^seed-/ }).select("_id").lean()) {
+  for (const user of await User.find({ email: /^seed-/ }).select("_id").lean()) {
     buyers.set(String(user._id), user._id);
   }
 
@@ -319,7 +319,7 @@ async function main() {
     }
 
     if (!ifEmpty) {
-      const old = await User.find({ uNetId: /^seed-/ }).select("_id").lean();
+      const old = await User.find({ email: /^seed-/ }).select("_id").lean();
       const oldBuyerIds = [
         ...old.map((u) => u._id),
         ...(await Order.distinct("userId", { catalogVersion: CATALOG_VERSION })),
@@ -332,13 +332,9 @@ async function main() {
     }
 
     const studentDocuments = STUDENTS.map((s) => ({
-      uFirstName: s.first,
-      uLastName: s.last,
-      uDisplayName: `${s.first} ${s.last}`,
-      uEmail: `${s.key}@example.com`,
-      uNetId: `seed-${s.key}`,
-      uVenmoUsername: s.venmo,
-      uPhoneNumber: s.phone,
+      name: { first: s.first, last: s.last, display: `${s.first} ${s.last}` },
+      email: `seed-${s.key}@example.com`,
+      contact: { venmo: s.venmo, phone: s.phone },
     }));
     const users = ifEmpty
       ? await Promise.all(

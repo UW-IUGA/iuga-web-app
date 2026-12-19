@@ -45,7 +45,7 @@ run("shop purchase review on a replica set", () => {
       User: connection.model("Users", schemas.User),
     };
     await models.Order.init();
-    const officer = await models.User.create({ uFirstName: "Olive", uLastName: "Officer", uType: "Admin" });
+    const officer = await models.User.create({ name: { first: "Olive", last: "Officer" } });
     officerId = officer._id;
   });
 
@@ -65,11 +65,9 @@ run("shop purchase review on a replica set", () => {
 
   async function buyer(fields = {}) {
     return models.User.create({
-      uFirstName: "Example",
-      uLastName: "Student",
-      uEmail: `${new mongoose.Types.ObjectId().toHexString()}@uw.edu`,
-      uPhoneNumber: "2065550100",
-      uVenmoUsername: "private-profile-name",
+      name: { first: "Example", last: "Student" },
+      email: `${new mongoose.Types.ObjectId().toHexString()}@uw.edu`,
+      contact: { phone: "2065550100", venmo: "private-profile-name" },
       ...fields,
     });
   }
@@ -133,7 +131,7 @@ run("shop purchase review on a replica set", () => {
   describe("listing", () => {
     it("lists pending orders oldest first in bounded pages with every saved line", async () => {
       const catalogId = testDrop();
-      const student = await buyer({ uFirstName: "Paging", uLastName: "Tester" });
+      const student = await buyer({ name: { first: "Paging", last: "Tester" } });
       const sameTime = new Date("2030-01-01T10:00:00Z");
       const ids = [];
       for (let i = 0; i < 3; i += 1) {
@@ -162,7 +160,7 @@ run("shop purchase review on a replica set", () => {
 
     it("finds a buyer by name, email, or saved Venmo username across the whole list, case-insensitively", async () => {
       const catalogId = testDrop();
-      const target = await buyer({ uFirstName: "Quinn", uLastName: "Searchable", uEmail: "quinn.searchable@uw.edu" });
+      const target = await buyer({ name: { first: "Quinn", last: "Searchable" }, email: "quinn.searchable@uw.edu" });
       const other = await buyer();
       for (let i = 0; i < 4; i += 1) {
         await legacyPurchase({ userId: other._id, catalogId, lines: [line("info-hoodie")], confirmedAt: new Date(`2020-01-0${i + 1}T00:00:00Z`) });
@@ -182,13 +180,13 @@ run("shop purchase review on a replica set", () => {
 
     it("returns the buyer's name and email only, and keeps orders whose buyer no longer exists", async () => {
       const catalogId = testDrop();
-      const student = await buyer({ uFirstName: "Private", uLastName: "Fields" });
+      const student = await buyer({ name: { first: "Private", last: "Fields" } });
       const goneUserId = new mongoose.Types.ObjectId();
       await legacyPurchase({ userId: student._id, catalogId, lines: [line("info-hoodie")], venmoUsername: "fields-check" });
       const orphan = await legacyPurchase({ userId: goneUserId, catalogId, lines: [line("info-hoodie")], venmoUsername: "orphan-check" });
 
       const [withBuyer] = (await listPurchases(models, { status: "all", followUp: "all", q: "fields-check", limit: 5 })).purchases;
-      assert.deepEqual(withBuyer.buyer, { id: String(student._id), name: "Private Fields", email: student.uEmail, firstName: "Private", lastName: "Fields", preferredName: null });
+      assert.deepEqual(withBuyer.buyer, { id: String(student._id), name: "Private Fields", email: student.email, firstName: "Private", lastName: "Fields", preferredName: null });
 
       const [withoutBuyer] = (await listPurchases(models, { status: "all", followUp: "all", q: "orphan-check", limit: 5 })).purchases;
       assert.equal(String(withoutBuyer._id), String(orphan));
@@ -197,7 +195,7 @@ run("shop purchase review on a replica set", () => {
 
     it("filters by follow-up and rejects a cursor from a different search", async () => {
       const catalogId = testDrop();
-      const student = await buyer({ uFirstName: "Follow", uLastName: "Filter" });
+      const student = await buyer({ name: { first: "Follow", last: "Filter" } });
       const waiting = await legacyPurchase({ userId: student._id, catalogId, lines: [line("info-hoodie")] });
       await legacyPurchase({ userId: student._id, catalogId, lines: [line("info-hoodie")] });
       await setFollowUp(models, { purchaseId: waiting, followUpStatus: "contacted", expectedRevision: 0, changedBy: officerId, nowMs: Date.now() });
@@ -222,15 +220,15 @@ run("shop purchase review on a replica set", () => {
 
     it("gives one order the buyer's phone number for follow-up, which the list never includes", async () => {
       const catalogId = testDrop();
-      const student = await buyer({ uFirstName: "Phone", uLastName: "Contact" });
-      const noPhone = await buyer({ uFirstName: "Phone", uLastName: "Missing", uPhoneNumber: null });
+      const student = await buyer({ name: { first: "Phone", last: "Contact" } });
+      const noPhone = await buyer({ name: { first: "Phone", last: "Missing" }, contact: { phone: null } });
       const withPhoneId = await legacyPurchase({ userId: student._id, catalogId, lines: [line("info-hoodie")], venmoUsername: "phone-contact" });
       const noPhoneId = await legacyPurchase({ userId: noPhone._id, catalogId, lines: [line("info-hoodie")] });
 
       assert.deepEqual((await getPurchase(models, withPhoneId)).buyer, {
         id: String(student._id),
         name: "Phone Contact",
-        email: student.uEmail,
+        email: student.email,
         firstName: "Phone",
         lastName: "Contact",
         preferredName: null,
@@ -286,7 +284,7 @@ run("shop purchase review on a replica set", () => {
 
     it("splits paid orders into ready for pickup and picked up, in pages that keep the pickup filter", async () => {
       const catalogId = testDrop();
-      const student = await buyer({ uFirstName: "Pickup", uLastName: "Filter" });
+      const student = await buyer({ name: { first: "Pickup", last: "Filter" } });
       const order = (status = "paid") => legacyPurchase({ userId: student._id, catalogId, lines: [line("info-hoodie")], status });
       const firstReady = await order();
       const pickedUp = await order();
@@ -307,7 +305,7 @@ run("shop purchase review on a replica set", () => {
 
     it("finds Unpaid and Dropped orders paid short, not refunded ones, in pages that keep the short filter", async () => {
       const catalogId = testDrop();
-      const student = await buyer({ uFirstName: "Short", uLastName: "Payer" });
+      const student = await buyer({ name: { first: "Short", last: "Payer" } });
       const order = (status = "pending") => legacyPurchase({ userId: student._id, catalogId, lines: [line("info-hoodie")], status });
       const firstShort = await order();
       const secondShort = await order("not_paid");
@@ -962,7 +960,7 @@ run("shop purchase review on a replica set", () => {
     });
 
     it("reads an order marked awaiting a reply before follow-up statuses existed as contacted", async () => {
-      const student = await buyer({ uFirstName: "Legacy", uLastName: "Awaiting" });
+      const student = await buyer({ name: { first: "Legacy", last: "Awaiting" } });
       const id = await legacyPurchase({ userId: student._id, catalogId: testDrop(), lines: [line("info-hoodie")] });
       await models.Order.collection.updateOne(
         { _id: id },
@@ -1061,7 +1059,7 @@ run("shop purchase review on a replica set", () => {
     });
 
     it("lets exactly one of two officers mark the same order picked up at the same revision", async () => {
-      const jordan = await models.User.create({ uFirstName: "Jordan", uLastName: "Lee", uType: "Admin" });
+      const jordan = await models.User.create({ name: { first: "Jordan", last: "Lee" } });
       const student = await buyer();
       const id = await legacyPurchase({ userId: student._id, catalogId: testDrop(), lines: [line("info-hoodie")], status: "paid" });
 
@@ -1140,8 +1138,8 @@ run("shop purchase review on a replica set", () => {
     it("lists paid orders not yet picked up, oldest first, with the buyer's names, and counts the board", async () => {
       const before = await listReadyForPickup(models, { limit: 1000 });
       const catalogId = testDrop();
-      const student = await buyer({ uFirstName: "Board", uLastName: "Alpha", uDisplayName: "Bee" });
-      const later = await buyer({ uFirstName: "Board", uLastName: "Omega" });
+      const student = await buyer({ name: { first: "Board", last: "Alpha", display: "Bee" } });
+      const later = await buyer({ name: { first: "Board", last: "Omega" } });
       const newer = await legacyPurchase({ userId: later._id, catalogId, lines: [line("info-hoodie")], status: "paid", confirmedAt: new Date("2030-03-02T10:00:00Z") });
       const older = await legacyPurchase({ userId: student._id, catalogId, lines: [line("info-hoodie")], status: "paid", confirmedAt: new Date("2030-03-01T10:00:00Z") });
       const unpaid = await legacyPurchase({ userId: student._id, catalogId, lines: [line("info-hoodie")], status: "pending", confirmedAt: new Date("2030-03-01T09:00:00Z") });
@@ -1157,7 +1155,7 @@ run("shop purchase review on a replica set", () => {
       assert.deepEqual(alpha.buyer, {
         id: String(student._id),
         name: "Bee",
-        email: student.uEmail,
+        email: student.email,
         firstName: "Board",
         lastName: "Alpha",
         preferredName: "Bee",

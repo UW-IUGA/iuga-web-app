@@ -543,7 +543,7 @@ run("shop manual Venmo checkout against the real backend", () => {
     const second = await login(primary, student);
     expectResponse(second, 200);
     assert.equal(second.body._id, first.body._id, "a second login with the same token must resolve to the same user");
-    assert.equal(await models.User.countDocuments({ uEmail: student.email }), 1);
+    assert.equal(await models.User.countDocuments({ email: student.email }), 1);
 
     student.cookie = sessionCookieOf(second);
     student.userId = second.body._id;
@@ -605,7 +605,7 @@ run("shop manual Venmo checkout against the real backend", () => {
     assert.equal(purchases.length, 1);
     assert.equal(String(purchases[0].holdId), hold.id);
     assert.deepEqual(lineFields(purchases[0].lines), lineFields(confirmedHold.lines));
-    assert.equal((await models.User.findById(student.userId).select("+uVenmoUsername").lean()).uVenmoUsername, "jane.doe");
+    assert.equal((await models.User.findById(student.userId).select("+contact.venmo").lean()).contact.venmo, "jane.doe");
 
     assert.equal(await reservedUnits(TIER_1), 1);
     assert.equal(await reservedUnits(TIER_2), 1);

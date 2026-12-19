@@ -11,7 +11,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import AdminBar from "./AdminBar";
 
 const auth = vi.hoisted(() => {
-    const auth = { isAuthenticated: true, user: { uFirstName: "Olive" }, permissions: [], signOut: vi.fn() };
+    const auth = { isAuthenticated: true, user: { name: { first: "Olive" } }, permissions: [], signOut: vi.fn() };
     auth.can = (permission) => auth.permissions.includes(permission);
     return auth;
 });

@@ -22,7 +22,7 @@ import ShopOrdersPage from "./ShopOrders";
 const auth = vi.hoisted(() => ({
   isAuthenticated: true,
   authLoading: false,
-  user: { _id: "officer-1", uFirstName: "Olive" },
+  user: { _id: "officer-1", name: { first: "Olive" } },
   signIn: vi.fn(),
   signOut: vi.fn(),
   can: () => true,
@@ -250,7 +250,7 @@ function gmailDraft(field) {
 beforeEach(() => {
   auth.isAuthenticated = true;
   auth.authLoading = false;
-  auth.user = { _id: "officer-1", uFirstName: "Olive" };
+  auth.user = { _id: "officer-1", name: { first: "Olive" } };
 });
 
 afterEach(() => {

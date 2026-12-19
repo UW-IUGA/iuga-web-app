@@ -10,7 +10,7 @@ import { MemoryRouter } from "react-router-dom";
 import Navbar from "./Navbar";
 
 const auth = vi.hoisted(() => {
-    const auth = { isAuthenticated: true, user: { uFirstName: "Yonie", uType: "Member" }, permissions: [] };
+    const auth = { isAuthenticated: true, user: { name: { first: "Yonie" } }, permissions: [] };
     auth.can = (permission) => auth.permissions.includes(permission);
     return auth;
 });

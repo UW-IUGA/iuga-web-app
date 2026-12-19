@@ -106,7 +106,7 @@ run("seed-shop-orders against a replica set", () => {
 
     const buyers = new Map();
     for (const order of orders) buyers.set(String(order.userId), order.userId);
-    for (const user of await users().find({ uNetId: /^seed-/ }).toArray()) buyers.set(String(user._id), user._id);
+    for (const user of await users().find({ email: /^seed-/ }).toArray()) buyers.set(String(user._id), user._id);
     for (const [buyerKey, userId] of buyers) {
       for (const sku of SKUS) {
         const row = await studentUnits().findOne({ userId, sku });
@@ -142,8 +142,8 @@ run("seed-shop-orders against a replica set", () => {
   it("gives the officer contact details and a short payment to follow up on", async () => {
     const result = runSeed([]);
     assert.equal(result.status, 0, result.stderr);
-    const students = await connection.collection("users").find({ uNetId: /^seed-/ }).toArray();
-    assert.ok(students.every((student) => /^206555\d{4}$/.test(student.uPhoneNumber)), "fictional 555 numbers");
+    const students = await connection.collection("users").find({ email: /^seed-/ }).toArray();
+    assert.ok(students.every((student) => /^206555\d{4}$/.test(student.contact.phone)), "fictional 555 numbers");
     const short = await purchases().find({ catalogVersion: "seed", status: "pending", amountReceivedCents: { $gt: 0 } }).toArray();
     assert.equal(short.length, 1);
     assert.ok(short[0].amountReceivedCents < short[0].totalCents);
@@ -152,7 +152,7 @@ run("seed-shop-orders against a replica set", () => {
   it("resumes an interrupted seed without duplicating fixtures or overwriting completed orders", async () => {
     const users = connection.collection("users");
     const holds = connection.collection("shopholds");
-    const nonseedUser = await users.insertOne({ uNetId: "qa-user" });
+    const nonseedUser = await users.insertOne({ email: "qa-user@uw.edu" });
     const nonseedPurchase = await purchases().insertOne({ catalogVersion: "qa", status: "paid" });
 
     await connection.db.command({
@@ -177,7 +177,7 @@ run("seed-shop-orders against a replica set", () => {
     assert.equal(await count({ status: "refunded" }), 0);
     assert.equal(await holds.countDocuments({ catalogVersion: "seed" }), 11);
     assert.equal(await holds.countDocuments({ catalogVersion: "seed", purchaseId: null }), 0);
-    assert.equal(await users.countDocuments({ uNetId: /^seed-/ }), 5);
+    assert.equal(await users.countDocuments({ email: /^seed-/ }), 5);
     assert.ok(await users.findOne({ _id: nonseedUser.insertedId }));
     assert.ok(await purchases().findOne({ _id: nonseedPurchase.insertedId }));
   });
@@ -206,26 +206,26 @@ run("seed-shop-orders against a replica set", () => {
   it("resumes when an interrupted seed left only some students", async () => {
     await connection.db.command({
       collMod: "users",
-      validator: { uNetId: "seed-etran" },
+      validator: { email: "seed-etran@example.com" },
       validationLevel: "strict",
       validationAction: "error",
     });
     const interrupted = runSeed([]);
     assert.equal(interrupted.status, 1, interrupted.stderr);
-    assert.equal(await connection.collection("users").countDocuments({ uNetId: /^seed-/ }), 1);
+    assert.equal(await connection.collection("users").countDocuments({ email: /^seed-/ }), 1);
     assert.equal(await count({}), 0);
 
     await connection.db.command({ collMod: "users", validator: {} });
     await connection.collection("users").updateOne(
-      { uNetId: "seed-etran" },
-      { $set: { uDisplayName: "Edited seed student" } }
+      { email: "seed-etran@example.com" },
+      { $set: { "name.display": "Edited seed student" } }
     );
     const recovered = runSeed(["--if-empty"]);
     assert.equal(recovered.status, 0, recovered.stderr);
     assert.equal(await count({}), 11);
-    assert.equal(await connection.collection("users").countDocuments({ uNetId: /^seed-/ }), 5);
+    assert.equal(await connection.collection("users").countDocuments({ email: /^seed-/ }), 5);
     assert.equal(
-      (await connection.collection("users").findOne({ uNetId: "seed-etran" })).uDisplayName,
+      (await connection.collection("users").findOne({ email: "seed-etran@example.com" })).name.display,
       "Edited seed student"
     );
   });
@@ -233,7 +233,7 @@ run("seed-shop-orders against a replica set", () => {
   it("keeps concurrent partial --if-empty recoveries to one fixture set", async () => {
     const users = connection.collection("users");
     const holds = connection.collection("shopholds");
-    const nonseedUser = await users.insertOne({ uNetId: "concurrency-qa" });
+    const nonseedUser = await users.insertOne({ email: "concurrency-qa@uw.edu" });
     const nonseedPurchase = await purchases().insertOne({
       holdId: new mongoose.Types.ObjectId(),
       catalogVersion: "qa-concurrency",
@@ -280,7 +280,7 @@ run("seed-shop-orders against a replica set", () => {
       assert.equal(String(hold.purchaseId), String(purchase._id));
       assert.equal(String(hold.userId), String(purchase.userId));
     }
-    const hkim = await users.findOne({ uNetId: "seed-hkim" });
+    const hkim = await users.findOne({ email: "seed-hkim@example.com" });
     const hkimCrewnecks = seededPurchases.filter((purchase) =>
       String(purchase.userId) === String(hkim._id) && purchase.lines.some((line) => line.sku === "info-crewneck")
     );
@@ -294,7 +294,7 @@ run("seed-shop-orders against a replica set", () => {
     assert.equal(await count({ status: "paid" }), 2);
     assert.equal(await count({ status: "refunded" }), 0);
     await assertCountersMatchHoldingOrders();
-    assert.equal(await users.countDocuments({ uNetId: /^seed-/ }), 5);
+    assert.equal(await users.countDocuments({ email: /^seed-/ }), 5);
     assert.ok(await users.findOne({ _id: nonseedUser.insertedId }));
     assert.ok(await purchases().findOne({ _id: nonseedPurchase.insertedId }));
   });
@@ -333,7 +333,7 @@ run("seed-shop-orders against a replica set", () => {
     assert.equal(reset.status, 0, reset.stderr);
     await purchases().deleteMany({ catalogVersion: "seed" });
     await connection.collection("shopholds").deleteMany({ catalogVersion: "seed" });
-    await connection.collection("users").deleteMany({ uNetId: /^seed-/ });
+    await connection.collection("users").deleteMany({ email: /^seed-/ });
 
     await connection.db.command({
       collMod: "shoppurchases",
@@ -379,7 +379,7 @@ run("seed-shop-orders against a replica set", () => {
     const recovered = runSeed(["--if-empty"]);
     assert.equal(recovered.status, 0, recovered.stderr);
     assert.equal(await count({}), 11);
-    const hkim = await connection.collection("users").findOne({ uNetId: "seed-hkim" });
+    const hkim = await connection.collection("users").findOne({ email: "seed-hkim@example.com" });
     const crewnecks = await purchases().find({
       catalogVersion: "seed",
       userId: hkim._id,
@@ -467,7 +467,7 @@ run("seed-shop-orders against a replica set", () => {
     const reset = runSeed([]);
     assert.equal(reset.status, 0, reset.stderr);
     const oldBuyerIds = [
-      ...(await users().find({ uNetId: /^seed-/ }).project({ _id: 1 }).toArray()).map((user) => user._id),
+      ...(await users().find({ email: /^seed-/ }).project({ _id: 1 }).toArray()).map((user) => user._id),
       ...(await purchases().find({ catalogVersion: "seed" }).project({ userId: 1 }).toArray()).map((order) => order.userId),
     ];
     await shopCapacities().insertOne({ catalogId: SEED_DROP, sku: "retired-sku", reservedUnits: 3 });

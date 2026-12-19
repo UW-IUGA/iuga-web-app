@@ -233,7 +233,7 @@ run("shop checkout store on a replica set", () => {
   it("counts a confirmed purchase toward the student's limit", async () => {
     const { catalogId, catalogVersion } = testDrop();
     const userId = new mongoose.Types.ObjectId();
-    await models.User.create({ _id: userId, uNetId: `net-${userId.toHexString()}` });
+    await models.User.create({ _id: userId, email: `net-${userId.toHexString()}@uw.edu` });
     const nowMs = Date.now();
 
     const hold = await createHold(models, { userId, catalogId, catalogVersion, lines: [line("info-crewneck", 5)], nowMs });
@@ -411,7 +411,7 @@ run("shop checkout store on a replica set", () => {
   it("confirms before the deadline into a pending purchase with a snapshot and saves the username", async () => {
     const { catalogId, catalogVersion } = testDrop();
     const userId = new mongoose.Types.ObjectId();
-    await models.User.create({ _id: userId, uNetId: `net-${userId.toHexString()}` });
+    await models.User.create({ _id: userId, email: `net-${userId.toHexString()}@uw.edu` });
     const nowMs = Date.now();
     const hold = await createHold(models, {
       userId,
@@ -440,13 +440,13 @@ run("shop checkout store on a replica set", () => {
     assert.equal(saved.status, "confirmed");
     assert.equal(String(saved.purchaseId), String(purchase._id));
 
-    const user = await models.User.findById(userId).select("+uVenmoUsername +uPhoneNumber").lean();
-    assert.equal(user.uVenmoUsername, "jane.doe");
-    assert.equal(user.uPhoneNumber, "2065550123");
+    const user = await models.User.findById(userId).select("+contact.venmo +contact.phone").lean();
+    assert.equal(user.contact.venmo, "jane.doe");
+    assert.equal(user.contact.phone, "2065550123");
 
     const ordinaryUser = await models.User.findById(userId).lean();
-    assert.ok(!Object.hasOwn(ordinaryUser, "uVenmoUsername"), "ordinary user queries must omit payment details");
-    assert.ok(!Object.hasOwn(ordinaryUser, "uPhoneNumber"), "ordinary user queries must omit contact details");
+    assert.ok(!Object.hasOwn(ordinaryUser.contact ?? {}, "venmo"), "ordinary user queries must omit payment details");
+    assert.ok(!Object.hasOwn(ordinaryUser.contact ?? {}, "phone"), "ordinary user queries must omit contact details");
 
     assert.equal(await counter(catalogId, "info-hoodie"), 1, "confirmed units stay consumed");
     assert.equal(await studentUnits(userId, "info-hoodie"), 1);
@@ -455,7 +455,7 @@ run("shop checkout store on a replica set", () => {
   it("rejects a different Venmo username than the saved one and keeps the hold active", async () => {
     const { catalogId, catalogVersion } = testDrop();
     const userId = new mongoose.Types.ObjectId();
-    await models.User.create({ _id: userId, uNetId: `net-${userId.toHexString()}`, uVenmoUsername: "Jane.Doe" });
+    await models.User.create({ _id: userId, email: `net-${userId.toHexString()}@uw.edu`, contact: { venmo: "Jane.Doe" } });
     const nowMs = Date.now();
     const hold = await createHold(models, { userId, catalogId, catalogVersion, lines: [line("info-hoodie")], nowMs });
 
@@ -474,8 +474,8 @@ run("shop checkout store on a replica set", () => {
 
     assert.equal((await models.InventoryHold.findById(hold._id).lean()).status, "active");
     assert.equal(await models.Order.countDocuments({ userId }), 0);
-    const user = await models.User.findById(userId).select("+uVenmoUsername").lean();
-    assert.equal(user.uVenmoUsername, "Jane.Doe");
+    const user = await models.User.findById(userId).select("+contact.venmo").lean();
+    assert.equal(user.contact.venmo, "Jane.Doe");
 
     // The saved username matches regardless of letter case.
     const purchase = await confirmHold(models, {

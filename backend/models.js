@@ -1,6 +1,5 @@
 import mongoose from "mongoose";
 import * as schemas from "./schemas/index.js";
-import { committeeRecruitmentSchema } from "./committeeRecruitment.js";
 import { discordSubmissionsSchema } from "./discord/events/submissions.js";
 import { discordEventDraftsSchema } from "./discord/events/drafts.js";
 import { discordRsosSchema } from "./discord/rsos/rsos.js";
@@ -37,7 +36,6 @@ async function connectToDatabase(){
 
   models.Committee = mongoose.model("Committees", schemas.Committee);
 
-  models.CommitteeRecruitment = mongoose.model("CommitteeRecruitment", committeeRecruitmentSchema);
   models.DiscordEventSubmissions = mongoose.model("DiscordEventSubmissions", discordSubmissionsSchema);
   models.DiscordEventDrafts = mongoose.model("DiscordEventDrafts", discordEventDraftsSchema);
   models.DiscordRsos = mongoose.model("DiscordRsos", discordRsosSchema);

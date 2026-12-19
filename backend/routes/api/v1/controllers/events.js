@@ -3,14 +3,11 @@ Refer to the "IUGA Website Backend Doc" for more information.
 
 Schemas addressed in events.js:
 - Event
-- Participant
 */
 
 import express from "express";
 import mongoose from "mongoose";
 import { sendError } from "../helpers/sendError.js";
-import { sendSuccess } from "../helpers/sendSuccess.js";
-import { requireAuth, isOwnerOrPermitted } from "../utils/auth.js";
 
 var router = express.Router();
 function validId(value) {
@@ -21,31 +18,6 @@ function validId(value) {
   );
 }
 
-function readRsvpAnswers(value) {
-  if (!Array.isArray(value)) return "rsvpAnswers must be an array";
-
-  for (const answer of value) {
-    if (!answer || typeof answer !== "object" || Array.isArray(answer)) {
-      return "Each RSVP answer must be an object";
-    }
-    if (
-      typeof answer.qId !== "string" ||
-      answer.qId.trim() === "" ||
-      answer.qId.trim().length > 100
-    ) {
-      return "Each RSVP answer qId must be a non-empty string of 100 characters or fewer";
-    }
-    if (
-      typeof answer.aString !== "string" ||
-      answer.aString.length > 2000
-    ) {
-      return "Each RSVP answer aString must be a string of 2000 characters or fewer";
-    }
-  }
-
-  return null;
-}
-
 //-------------------------------Event Endpoints----------------------------------------------
 
 // An event's outside link with only the fields visitors need, or nothing when it has no url.
@@ -54,8 +26,8 @@ const publicLink = (event) =>
     ? { eAltLink: { title: event.eAltLink.title, url: event.eAltLink.url } }
     : {};
 
-// One event as the list endpoint returns it, for signed-in and signed-out visitors alike.
-const toEventSummary = (event, hasRSVPd) => ({
+// One event as visitors see it, signed in or not.
+const toEventSummary = (event) => ({
   eId: event._id,
   eName: event.eName,
   eStartDate: event.eStartDate,
@@ -66,7 +38,6 @@ const toEventSummary = (event, hasRSVPd) => ({
   eLabels: event.eLabels,
   eThumbnailPath: event.eThumbnailPath,
   ...publicLink(event),
-  hasRSVPd,
 });
 
 /*
@@ -83,28 +54,13 @@ Expected Response Information:
             eDescription: String event description,
             eLabels: Array of String event category label(s),
             eThumbnailPath: String event thumbnail URL, when the event has one,
-            eAltLink: { title, url } the event's outside link, when it has one,
-            hasRSVPd: Boolean whether the signed-in user has RSVPd (false when signed out)
+            eAltLink: { title, url } the event's outside link, when it has one
         }]
 */
 router.get("/", async function (req, res) {
   try {
-    if (req.session.isAuthenticated) {
-      const events = await req.models.Event.find({ eUnpublishedAt: null })
-        .populate("eParticipants")
-        .exec();
-      const userObjectId = new mongoose.Types.ObjectId(req.session.userId);
-      const hasRSVPd = (event) =>
-        event.eParticipants.some((participant) =>
-          participant.pUID.equals(userObjectId),
-        );
-
-      res.json(events.map((event) => toEventSummary(event, hasRSVPd(event))));
-    } else {
-      const events = await req.models.Event.find({ eUnpublishedAt: null });
-
-      res.json(events.map((event) => toEventSummary(event, false)));
-    }
+    const events = await req.models.Event.find({ eUnpublishedAt: null });
+    res.json(events.map(toEventSummary));
   } catch (error) {
     console.log(error);
     return sendError(res, 500);
@@ -112,23 +68,14 @@ router.get("/", async function (req, res) {
 });
 
 /*
-Purpose: Get one event's details and, when signed in, the user's RSVP.
+Purpose: Get one published event's details.
 
 Expected Request Information (<r> indicates a required field to include in the call):
 - Parameters: <r> eId
 
 Expected Response Information:
-- 400 when eId is not a valid id, 404 when no event has it
-- return {
-            eId, eName, eOrganizers, eStartDate, eEndDate, eLocation, eDescription,
-            eLabels, eThumbnailPath, eAltLink (title and url, when it has one),
-            rsvpQuestions: Array of { qId, qString },
-            rsvpAnswers: Array of { qId, aString }, the signed-in user's answers or [],
-            participants: Number of RSVPs, or null when showParticipants is false,
-            showParticipants: Boolean,
-            rsvpEnabled: Boolean,
-            hasRSVPd: Boolean whether the signed-in user has RSVPd
-        }
+- 400 when eId is not a valid id, 404 when no published event has it
+- return the same fields as one event in the list
 */
 router.get("/id/:eId", async function (req, res) {
   try {
@@ -137,51 +84,12 @@ router.get("/id/:eId", async function (req, res) {
       return sendError(res, 400, "Invalid event ID");
     }
 
-    const event = await req.models.Event.findById(eId)
-      .populate("eParticipants", "pUID")
-      .exec();
+    const event = await req.models.Event.findById(eId);
     if (!event || event.eUnpublishedAt) {
       return sendError(res, 404, "Event not found");
     }
 
-    let hasRSVPd = false;
-    let rsvpAnswers = [];
-    if (req.session.isAuthenticated) {
-      const userObjectId = new mongoose.Types.ObjectId(req.session.userId);
-      const participant = await req.models.Participant.findOne({
-        pUID: userObjectId,
-        eID: eId,
-      }).exec();
-      if (participant) {
-        hasRSVPd = true;
-        rsvpAnswers = participant.rsvpAnswers.map((answer) => ({
-          qId: answer.qId,
-          aString: answer.aString,
-        }));
-      }
-    }
-
-    const eventData = {
-      eId: event._id,
-      eName: event.eName,
-      eOrganizers: event.eOrganizers,
-      eStartDate: event.eStartDate,
-      eEndDate: event.eEndDate,
-      eLocation: event.eLocation,
-      eDescription: event.eDescription,
-      ePics: event.ePics,
-      eLabels: event.eLabels,
-      rsvpQuestions: event.rsvpQuestions,
-      rsvpAnswers,
-      participants: event.eShowParticipants ? event.eParticipants.length : null,
-      showParticipants: event.eShowParticipants,
-      eThumbnailPath: event.eThumbnailPath,
-      rsvpEnabled: event.eRsvpEnabled,
-      ...publicLink(event),
-      hasRSVPd,
-    };
-
-    return res.json(eventData);
+    return res.json(toEventSummary(event));
   } catch (error) {
     console.log(error);
     return sendError(res, 500);
@@ -232,167 +140,6 @@ router.get("/upcoming", async function (req, res) {
     ]);
 
     res.json(events);
-  } catch (error) {
-    console.log(error);
-    return sendError(res, 500);
-  }
-});
-
-/*
-Purpose: RSVP the signed-in user to an event. RSVP closes when the event starts.
-Authentication/Authorization Requirements: Logged in
-
-Expected Request Information (<r> indicates a required field to include in the call):
-- Body: {
-            <r> eId: the event's id,
-            <r> rsvpAnswers: Array of { qId, aString } answers to the event's RSVP questions
-        }
-
-Expected Response Information:
-- { status: "success", message: "RSVP successful!" }
-- 400 for an invalid eId or answers, RSVP turned off, an event that has started, or a repeat RSVP
-- 404 when the event does not exist
-*/
-router.post("/rsvp", requireAuth, async function (req, res) {
-  try {
-    const { eId, rsvpAnswers } = req.body ?? {};
-    if (!validId(eId)) {
-      return sendError(res, 400, "Invalid event ID");
-    }
-    const rsvpError = readRsvpAnswers(rsvpAnswers);
-    if (rsvpError) return sendError(res, 400, rsvpError);
-
-    const event = await req.models.Event.findById(eId)
-      .populate("eParticipants")
-      .exec();
-    const userObjectId = new mongoose.Types.ObjectId(req.session.userId);
-
-    if (!event || event.eUnpublishedAt) {
-      return sendError(res, 404, "Event not found");
-    }
-
-    // Check if RSVP is enabled for this event
-    if (!event.eRsvpEnabled) {
-      return sendError(res, 400, "RSVP is not enabled for this event");
-    }
-
-    // RSVP closes when the event starts.
-    const today = new Date();
-    const eventStartDate = new Date(event.eStartDate);
-    if (today >= eventStartDate) {
-      return sendError(res, 400, "The event has already started or passed.");
-    }
-
-    // Check if the user is already a participant
-    const userIsParticipant = event.eParticipants.some((participant) =>
-      participant.pUID.equals(userObjectId),
-    );
-    if (userIsParticipant) {
-      return sendError(res, 400, "You already RSVPd!");
-    }
-
-    const newParticipant = new req.models.Participant({
-      pUID: userObjectId,
-      eID: eId,
-      rsvpAnswers,
-    });
-
-    const savedParticipant = await newParticipant.save();
-
-    event.eParticipants.push(savedParticipant);
-
-    await event.save();
-
-    return sendSuccess(res, { message: "RSVP successful!" });
-  } catch (error) {
-    console.log(error);
-    return sendError(res, 500);
-  }
-});
-
-/*
-Purpose: User withdraws from an event
-Authentication/Authorization Requirements: Logged in, (optional) is admin
-
-Expected Request Information (<r> indicates a required field to include in the call):
-- Parameters: eId, pId
-- Queries: N/A
-- Body: N/A
-
-Expected Response Information:
-- {
-    status: "success"
-  }
-*/
-router.delete("/withdraw/:eId/:pId", requireAuth, async function (req, res) {
-  try {
-    const pId = req.params.pId;
-    const eId = req.params.eId;
-    if (!validId(eId)) {
-      return sendError(res, 400, "Invalid event ID");
-    }
-    if (!validId(pId)) {
-      return sendError(res, 400, "Invalid participant ID");
-    }
-
-    const event = await req.models.Event.findById(eId);
-    if (!event) {
-      return sendError(res, 404, "Event not found");
-    }
-
-    const participant = await req.models.Participant.findById(pId);
-    if (!participant || participant.eID?.toString() !== eId) {
-      return sendError(res, 404, "Participant not found");
-    }
-
-    if (!(await isOwnerOrPermitted(req, participant.pUID, "events.participants.manage"))) {
-      return sendError(
-        res,
-        403,
-        "You are not authorized to withdraw this participant",
-      );
-    }
-
-    event.eParticipants = event.eParticipants.filter(
-      (participant) => participant.toString() !== pId,
-    );
-    await event.save();
-
-    return sendSuccess(res);
-  } catch (error) {
-    console.log(error);
-    return sendError(res, 500);
-  }
-});
-
-//Given a participant's id, pull their answer list, user profile, and other info about them
-router.get("/:pId", requireAuth, async function (req, res) {
-  try {
-    const pId = req.params.pId;
-    if (!validId(pId)) {
-      return sendError(res, 400, "Invalid participant ID");
-    }
-
-    const participant = await req.models.Participant.findById(pId);
-    if (!participant) {
-      return sendError(res, 404, "Participant not found.");
-    }
-
-    if (!(await isOwnerOrPermitted(req, participant.pUID, "events.participants.manage"))) {
-      return sendError(
-        res,
-        403,
-        "You are not authorized to view this participant",
-      );
-    }
-
-    const participantData = {
-      id: pId,
-      userId: participant.pUID,
-      aList: participant.aList,
-      isAnon: participant.isAnon,
-    };
-    return sendSuccess(res, { participant: participantData });
   } catch (error) {
     console.log(error);
     return sendError(res, 500);

@@ -1,31 +1,12 @@
-import { useEffect } from "react";
 import { colorForLabels, formatEventDateTime } from "../../utils/calendar/calendar";
 import { primaryCategory } from "../../utils/eventCategory";
 import ContourCover from "../ContourCover";
 import EventRsvp from "./EventRsvp";
-import { useEventRsvp } from "./EventRsvpContext";
 
-// Displays an event's details, including optional location, organizer, attendance,
-// photo, and RSVP, in day overlays and popovers.
-function EventDetail({ event: listEvent, headingLevel = 3 }) {
+// Displays an event's details, including optional location, organizer, photo,
+// and sign-up link, in day overlays and popovers.
+function EventDetail({ event, headingLevel = 3 }) {
     const Heading = `h${headingLevel}`;
-    // Null outside EventRsvpProvider, where there is no RSVP to show and no details to load.
-    const rsvp = useEventRsvp();
-    const requestDetails = rsvp?.requestDetails;
-
-    useEffect(() => {
-        requestDetails?.(listEvent.id);
-    }, [requestDetails, listEvent.id]);
-
-    // The list leaves out attendance; fill it in once the details have loaded.
-    const loaded = rsvp?.detailsFor(listEvent.id).details;
-    const event = loaded
-        ? {
-              ...listEvent,
-              participants: typeof loaded.participants === "number" ? loaded.participants : null,
-              showParticipants: loaded.showParticipants ?? false,
-          }
-        : listEvent;
 
     return (
         <article className="detail">
@@ -69,16 +50,9 @@ function EventDetail({ event: listEvent, headingLevel = 3 }) {
                             <dd>{event.organizers}</dd>
                         </div>
                     )}
-
-                    {event.showParticipants && event.participants !== null && (
-                        <div className="detail__pair">
-                            <dt>Attending</dt>
-                            <dd>{event.participants}</dd>
-                        </div>
-                    )}
                 </dl>
 
-                {rsvp && <EventRsvp event={event} />}
+                <EventRsvp event={event} />
             </div>
         </article>
     );

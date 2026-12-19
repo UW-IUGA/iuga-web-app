@@ -162,7 +162,7 @@ describe("role assignment API", () => {
   });
 
   it("accepts the permissions that replaced the Admin account type", async () => {
-    const permissions = ["events.requests.manage", "events.participants.manage", "feedback.manage"];
+    const permissions = ["events.requests.manage", "feedback.manage"];
     const result = await api.request("POST", "/api/v1/roles", {
       roleName: "Officer",
       roleKey: "officer",
@@ -172,6 +172,19 @@ describe("role assignment API", () => {
     assert.equal(result.status, 201);
     assert.deepEqual(result.body.role.permissions, permissions);
   });
+
+  for (const retired of ["events.participants.manage"]) {
+    it(`refuses a role granting ${retired}, which belonged to a removed feature`, async () => {
+      const result = await api.request("POST", "/api/v1/roles", {
+        roleName: "Officer",
+        roleKey: "officer",
+        permissions: [retired],
+      });
+
+      assert.equal(result.status, 400);
+      assert.equal(result.body.message, "permissions contains an unknown permission");
+    });
+  }
 
   it("creates an assignment for an existing user and active role", async () => {
     const result = await api.request(

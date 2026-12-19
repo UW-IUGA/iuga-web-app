@@ -23,7 +23,6 @@ async function connectToDatabase(){
   publicEventsSchema.add({ eUnpublishedAt: Date });
   // Registered names determine collection selection and populate() targets.
   models.Event = mongoose.model("Events", publicEventsSchema);
-  models.Participant = mongoose.model("Participants", schemas.Participant);
   models.User = mongoose.model("Users", schemas.User);
   models.Feedback = mongoose.model("Feedback", schemas.Feedback);
   models.Role = mongoose.model("Roles", schemas.Role);

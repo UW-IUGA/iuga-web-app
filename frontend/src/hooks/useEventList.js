@@ -1,13 +1,10 @@
 /*
 Purpose: Load the public event list from the server or use sample events outside production.
 
-Expected Request Information:
-- refreshKey: optional. A change reloads the list without hiding records already on screen.
-
 Expected Response Information:
 - records: the list as the API returns it (eId, eName, eStartDate, eEndDate, eLabels, ...).
 - status: "loading" until the first list arrives, "ready" once it has, "failed" if it could not be fetched.
-  A list that is already showing stays "ready" while it is refreshed.
+  A list that is already showing stays "ready" while it is loaded again.
 - retry: asks for the list again, for a visitor's "Try again" after a failure.
 */
 
@@ -15,7 +12,7 @@ import { useCallback, useEffect, useState } from "react";
 import { SAMPLE_EVENTS } from "../assets/mock-data/eventData";
 import { isProduction } from "../runtime";
 
-export default function useEventList({ refreshKey } = {}) {
+export default function useEventList() {
     const [records, setRecords] = useState([]);
     const [status, setStatus] = useState("loading");
     // Bumped to ask for the list again.
@@ -50,7 +47,7 @@ export default function useEventList({ refreshKey } = {}) {
         return () => {
             isCurrent = false;
         };
-    }, [refreshKey, request]);
+    }, [request]);
 
     return { records, status, retry };
 }

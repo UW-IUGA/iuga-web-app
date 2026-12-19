@@ -29,7 +29,6 @@ const ROLES = [
       "events.leadership.approve",
       "events.finance.manage",
       "events.purchases.complete",
-      "events.participants.manage",
       "feedback.manage",
       "shop.purchases.review",
     ],
@@ -49,8 +48,8 @@ const ROLES = [
   {
     roleKey: "seed-events-chair",
     roleName: "Events Chair",
-    roleDescription: "Seeded role for event requests and attendees.",
-    permissions: ["events.requests.manage", "events.participants.manage"],
+    roleDescription: "Seeded role for event requests.",
+    permissions: ["events.requests.manage"],
   },
   {
     roleKey: "seed-retired",

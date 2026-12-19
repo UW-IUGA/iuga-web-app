@@ -5,7 +5,6 @@ Middlewares and helpers addressed in auth.js:
 - requireAuth
 - requirePermission
 - permissionsOf
-- isOwnerOrPermitted
 - isKnownPermission
 
 Purpose: Decide who may use protected endpoints. Signing in proves who a user
@@ -25,7 +24,6 @@ const knownPermissions = new Set([
   "events.leadership.approve",
   "events.finance.manage",
   "events.purchases.complete",
-  "events.participants.manage",
   "feedback.manage",
   "shop.purchases.review",
 ]);
@@ -144,22 +142,4 @@ export function requirePermission(permission) {
       return sendError(res, 500);
     }
   };
-}
-
-/*
-    @helper: isOwnerOrPermitted
-    @description: Whether the session user owns a record or holds `permission`
-                  over records like it. The owner is allowed without a
-                  database read; a record with no owner belongs to no one.
-
-    Expected Return Information:
-    - Promise<boolean>; database errors reject rather than grant access
-*/
-export async function isOwnerOrPermitted(req, ownerId, permission) {
-  assertKnownPermission(permission);
-  const sessionUserId = req.session.userId?.toString();
-  if (ownerId != null && sessionUserId && ownerId.toString() === sessionUserId) {
-    return true;
-  }
-  return (await permissionsOf(req)).has(permission);
 }

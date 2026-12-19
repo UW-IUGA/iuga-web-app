@@ -48,10 +48,6 @@ const rich = () =>
         eOrganizers: "IUGA x HCDEsa",
         eLabels: ["Career"],
         eAltLink: { title: "Event page", url: "https://example.com/panel" },
-        participants: 42,
-        showParticipants: true,
-        rsvpEnabled: true,
-        rsvpQuestions: [{ qId: "q1", qString: "Any dietary restrictions?" }],
     });
 
 function renderDay({ events = [] } = {}) {
@@ -236,7 +232,6 @@ describe("DayView", () => {
             expect(within(dialog).getByText(/TikTok and Expedia/)).toBeTruthy();
             expect(within(dialog).getByText("HUB332")).toBeTruthy();
             expect(within(dialog).getByText("IUGA x HCDEsa")).toBeTruthy();
-            expect(within(dialog).getByText("42")).toBeTruthy();
         });
 
         it("leaves out the meta rows the source did not fill in", () => {

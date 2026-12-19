@@ -11,14 +11,12 @@ Expected Response Information: The controls and the chosen view, with the mini m
 import { useEffect, useMemo, useRef, useState } from "react";
 import CalendarControls from "../components/eventsCalendar/CalendarControls";
 import DayView from "../components/eventsCalendar/DayView";
-import { EventRsvpProvider } from "../components/eventsCalendar/EventRsvpContext";
 import Legend from "../components/eventsCalendar/Legend";
 import MiniMonth from "../components/eventsCalendar/MiniMonth";
 import MonthCard from "../components/eventsCalendar/MonthCard";
 import PastEvents from "../components/eventsCalendar/PastEvents";
 import WeekView from "../components/eventsCalendar/WeekView";
 import YearView from "../components/eventsCalendar/YearView";
-import { useAuthContext } from "../context/AuthContext";
 import useCalendarView from "../hooks/useCalendarView";
 import useEventList from "../hooks/useEventList";
 import useSwipeStep from "../hooks/useSwipeStep";
@@ -60,10 +58,7 @@ function ListStatus({ status, onRetry }) {
 function EventsPage() {
   const { mode, selectedDate, goToDay, goToDate, goToToday, step, setMode } =
     useCalendarView();
-  const { isAuthenticated } = useAuthContext();
-  const { records, status, retry } = useEventList({
-    refreshKey: isAuthenticated,
-  });
+  const { records, status, retry } = useEventList();
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -141,7 +136,7 @@ function EventsPage() {
     );
   }
 
-  const calendar = (
+  return (
     <div className="eventsCalendar eventsCalendar--page">
       <section className="page page--events">
         <h1 className="page__title">Events</h1>
@@ -187,8 +182,6 @@ function EventsPage() {
       </section>
     </div>
   );
-
-  return <EventRsvpProvider>{calendar}</EventRsvpProvider>;
 }
 
 export default EventsPage;

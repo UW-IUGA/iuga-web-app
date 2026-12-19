@@ -120,7 +120,7 @@ describe("calendar styles", () => {
         );
     });
 
-    it("draw Today, View Photos and View day as the same strong pill as Sign in to RSVP", () => {
+    it("draw Today, View Photos and View day as the same strong pill as an event's sign-up link", () => {
         const rsvp = style(".eventRsvp__button");
         const today = style(".calendar-controls__today");
         const viewPhotos = style(".pastEvents__viewPhotos");
@@ -132,7 +132,7 @@ describe("calendar styles", () => {
             }
         }
         expect(rsvp["background-color"]).toBe("var(--calendar-copy-bg)");
-        // View Photos sits at RSVP's height.
+        // View Photos sits at the sign-up link's height.
         expect(viewPhotos["min-height"]).toBe(rsvp["min-height"]);
         // Today keeps the view dropdown's height, so the two ends of the phone's line match.
         expect(today.height).toBe(style(".view-select__input").height);

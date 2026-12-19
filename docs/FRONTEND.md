@@ -32,7 +32,7 @@ frontend/src/
 │   ├── Dropdown.jsx
 │   ├── ElectionFAQCard.jsx
 │   ├── EmailContactDialog.jsx ← Mail-provider compose dialog for committee and shop contact
-│   ├── eventsCalendar/        ← The events calendar's views and controls, event RSVP, and previous events (see EVENTS.md)
+│   ├── eventsCalendar/        ← The events calendar's views and controls, event details, and previous events (see EVENTS.md)
 │   ├── EventCategoryPills.jsx ← Category labels on homepage event rows
 │   ├── EventThumbnail.jsx     ← Event photo or contour cover on homepage event rows
 │   ├── GradientLine.jsx
@@ -232,7 +232,7 @@ Defined in `src/App.jsx`:
 | Path | Page Component | Data Source |
 |---|---|---|
 | `/` | `HomePage` | Mock data or `GET /api/v1/events/`, loaded by the `HomeEvents` section |
-| `/events` | `EventsPage` | Mock data or `GET /api/v1/events`; an event's details use `GET /api/v1/events/id/{eId}`, and its RSVP posts to `POST /api/v1/events/rsvp`. See [EVENTS.md](./EVENTS.md) |
+| `/events` | `EventsPage` | Mock data or `GET /api/v1/events`. See [EVENTS.md](./EVENTS.md) |
 | `/resources` | `ResourcesPage` | Static data from `assets/data/ResourcesData.js` |
 | `/student-voice` | `StudentVoicePage` | Archived from navigation and homepage; direct URL still requires UW sign-in. Existing forms come from `assets/data/StudentVoiceData.js`. See [STUDENT_VOICE.md](./STUDENT_VOICE.md). |
 | `/shop` | `ShopPage` | Static past-drop products from `assets/data/ShopData.js`; checkout return notices from `ShopCartContext`. No purchase controls between sales. |
@@ -252,8 +252,8 @@ The backend also serves `index.html` for each of these paths to enable deep link
 ### Events page
 
 `/events` is IUGA's public calendar. It has year, month, week, and day views,
-kept in the URL, and loads event records from the backend. Event details load
-when opened and include RSVP when the event supports it.
+kept in the URL, and loads event records from the backend. An event's details
+show its outside sign-up link until it starts.
 The homepage shows up to three upcoming events, or the most recent past events
 when none are scheduled, and links to the calendar. See [EVENTS.md](./EVENTS.md)
 for the visitor flow, data sources, and code map.
@@ -308,7 +308,6 @@ In Vite dev mode, the frontend uses **mock data**:
 - **Homepage and calendar events**: `useEventList` uses `MockCalendarData.js`
   and `MockUpcomingEvents.js` without fetching. The latter includes samples dated
   relative to today, so the calendar always has something upcoming.
-- **Single event details**: the listed mock event, with `mockEvent` from `MockCalendarData.js` supplying any RSVP fields it lacks. The calendar's RSVP answers locally after a short wait and sends no request, but it still needs a signed-in student
 
 No backend is required for frontend development. The exception is the shop: it reads its catalog and prices from the API in both dev and production, because prices and sizes must never be duplicated in the frontend — in dev the Vite `/api` proxy to the backend must be running for live prices and sizes. Without it, `/shop` shows the read-only preview described in the routing table.
 
@@ -318,8 +317,6 @@ In production, the frontend fetches from same-origin API routes:
 
 - `GET /api/v1/events/upcoming` → homepage
 - `GET /api/v1/events` → calendar
-- `GET /api/v1/events/id/{eId}` → event details
-- `POST /api/v1/events/rsvp` → RSVP from an event's details, signed in only
 
 MSAL returns to the origin serving the frontend. `VITE_API_URL` is the backend address for development readiness checks, not the sign-in callback address.
 

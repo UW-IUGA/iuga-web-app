@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import eventsRouter from "../routes/api/v1/controllers/events.js";
 import feedbackRouter from "../routes/api/v1/controllers/feedback.js";
 import { makeTestApi, roleAssignmentsGranting } from "./testApi.js";
 const validId = "507f1f77bcf86cd799439011";
@@ -17,18 +16,8 @@ function unusedModel() {
 }
 
 describe("request validation", () => {
-  let eventsApi;
   let feedbackApi;
   before(async () => {
-    eventsApi = await makeTestApi({
-      router: eventsRouter,
-      mountPath: "/api/v1/events",
-      models: {
-        Event: unusedModel(),
-        Participant: unusedModel(),
-      },
-      session: { isAuthenticated: true, userId: validId },
-    });
     feedbackApi = await makeTestApi({
       router: feedbackRouter,
       mountPath: "/api/v1/feedback",
@@ -41,40 +30,8 @@ describe("request validation", () => {
   });
 
   after(async () => {
-    await Promise.all([
-      eventsApi.close(),
-      feedbackApi.close(),
-    ]);
+    await feedbackApi.close();
   });
-  it("rejects malformed event and participant identifiers", async () => {
-    for (const path of [
-      "/api/v1/events/id/not-an-object-id",
-      "/api/v1/events/not-an-object-id",
-      "/api/v1/events/withdraw/not-an-object-id/" + validId,
-      "/api/v1/events/withdraw/" + validId + "/not-an-object-id",
-    ]) {
-      const response = await eventsApi.request(
-        path.includes("/withdraw/") ? "DELETE" : "GET",
-        path,
-      );
-      assert.equal(response.status, 400, path);
-      assert.equal(response.body.status, "error", path);
-    }
-  });
-
-  it("rejects malformed RSVP bodies before database access", async () => {
-    const response = await eventsApi.request("POST", "/api/v1/events/rsvp", {
-      eId: validId,
-      rsvpAnswers: { qId: "question", aString: "answer" },
-    });
-
-    assert.equal(response.status, 400);
-    assert.deepEqual(response.body, {
-      status: "error",
-      message: "rsvpAnswers must be an array",
-    });
-  });
-
   it("refuses feedback deletion without the feedback permission, even for an Admin account", async () => {
     const response = await feedbackApi.request("DELETE", `/api/v1/feedback/?fID=${validId}`, undefined, {
       models: { Feedback: unusedModel(), RoleAssignment: roleAssignmentsGranting([]) },

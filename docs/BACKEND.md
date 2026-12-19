@@ -40,7 +40,7 @@ backend/
 │       ├── apiv1.js         ← API router (mounts controller modules)
 │       ├── controllers/
 │       │   ├── user.js           ← Login, logout, user info
-│       │   ├── events.js         ← Event browsing and RSVP
+│       │   ├── events.js         ← Public event browsing
 │       │   ├── feedback.js       ← Feedback form CRUD
 │       │   ├── roles.js           ← Role catalog and role assignments
 │       │   ├── recruitment.js     ← Public committee recruitment campaign status
@@ -85,12 +85,11 @@ Express also serves:
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| `GET` | `/` | No | All events for the calendar, each with its outside link (`eAltLink`) when it has one. Authenticated callers also receive `hasRSVPd`; anonymous callers receive `false`. |
+| `GET` | `/` | No | All published events for the calendar, each with its outside link (`eAltLink`) when it has one. Every visitor gets the same list. |
 | `GET` | `/upcoming` | No | Nearest 3 future events (ascending start time). Used by the homepage. |
-| `GET` | `/id/:eId` | No | Single event details. Includes RSVP questions, participant count, thumbnail, and the caller's RSVP answers when authenticated. |
-| `POST` | `/rsvp` | Yes | RSVP to an event. Requires a valid event ID and an array of string answers; also checks event state and duplicate participation. |
-| `DELETE` | `/withdraw/:eId/:pId` | Yes | Withdraw only the caller's participant from the matching event. Admins may withdraw any participant. |
-| `GET` | `/:pId` | Yes | Return protected participant details only to the participant owner or an admin. |
+| `GET` | `/id/:eId` | No | One published event, with the same fields as the list. |
+
+The site has no built-in RSVP. Visitors sign up through each event's outside link (Luma, a form, and so on).
 
 #### Publishing an event
 
@@ -225,8 +224,6 @@ on the user's next request without signing in again.
 - `requirePermission(name)` — requires the permission. Building it with a name
   that is not in the permission list throws when routes load, so a typo fails
   loudly instead of refusing everyone.
-- `isOwnerOrPermitted(req, ownerId, name)` — for records a student owns: the
-  owner, or a user with the permission.
 - `permissionsOf(req)` — the session user's permissions; `GET /api/v1/user/permissions`
   returns them so the frontend can offer the matching officer tools.
 
@@ -245,7 +242,6 @@ Attach them in the route chain, e.g. `router.post("/", requireAuth, handler)` or
 | `events.leadership.approve` | Retired: no route checks it. Kept so existing roles stay valid. |
 | `events.finance.manage` | Retired: no route checks it. Kept so existing roles stay valid. |
 | `events.purchases.complete` | Retired: no route checks it. Kept so existing roles stay valid. |
-| `events.participants.manage` | Viewing or withdrawing another student's RSVP |
 | `feedback.manage` | Deleting feedback |
 | `shop.purchases.review` | The shop Orders dashboard and its order changes |
 
@@ -304,7 +300,6 @@ Use `models.Order` for queries and `schemas.Order` for the definition. `backend/
 | App key | Mongoose registration | Collection |
 |---|---|---|
 | `Event` | `Events` | `events` |
-| `Participant` | `Participants` | `participants` |
 | `User` | `Users` | `users` |
 | `Feedback` | `Feedback` | `feedbacks` |
 | `Role` | `Roles` | `roles` |
@@ -321,15 +316,13 @@ Use `models.Order` for queries and `schemas.Order` for the definition. `backend/
 | `Committee` | `Committees` | `committees` |
 | `CommitteeRecruitment` | `CommitteeRecruitment` | `committeerecruitments` |
 
-Discord and committee recruitment define their schemas separately. The app no longer registers the website event request and review models. Historical collections remain untouched.
+Discord and committee recruitment define their schemas separately. The app no longer registers the website event request and review models, or the native RSVP model (`Participants`). Its collection remains untouched.
 
 ### Schema details
 
 Based on controller usage, the schemas include these fields:
 
-**Event**: `eName`, `eStartDate`, `eEndDate`, `eLocation`, `eOrganizers`, `eDescription`, `eLabels`, `eHost`, `eParticipants` (ref → Participants), `eThumbnailPath`, `eRsvpEnabled`, `rsvpQuestions`, `eAltLink`, `eShowParticipants`. The registered model adds `eUnpublishedAt` to a clone of the schema.
-
-**Participant**: `pUID` (ref → Users), `eID` (ref → Events), `rsvpAnswers` (array of `{ qId, aString }`), `confirmationEmailSent`, `reminderEmailSent`
+**Event**: `eName`, `eStartDate`, `eEndDate`, `eLocation`, `eOrganizers`, `eDescription`, `eLabels`, `eHost`, `eThumbnailPath`, `eAltLink`. The registered model adds `eUnpublishedAt` to a clone of the schema.
 
 **User**: `uFirstName`, `uLastName`, `uDisplayName`, `uEmail`, `uNetId`, `uType` (a label such as "Member"; grants no access)
 

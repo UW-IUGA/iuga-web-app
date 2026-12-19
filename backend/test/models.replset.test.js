@@ -25,7 +25,7 @@ run("model registry", () => {
   it("exposes only domain keys for existing Mongoose registrations", () => {
     for (const [name, registered] of Object.entries({
       User: "Users", Role: "Roles", RoleAssignment: "RoleAssignments", Committee: "Committees",
-      Event: "Events", Participant: "Participants",
+      Event: "Events",
       InventoryHold: "ShopHolds",
       Order: "ShopPurchases", DropInventory: "ShopCapacity",
       UserProductCount: "ShopStudentUnits",
@@ -41,8 +41,8 @@ run("model registry", () => {
     assert.ok(models.Event.schema.path("eUnpublishedAt"));
   });
 
-  it("does not register retired website request or review models", () => {
-    for (const name of ["EventRequests", "EventReviews"]) {
+  it("does not register retired models", () => {
+    for (const name of ["EventRequests", "EventReviews", "Participants"]) {
       assert.equal(mongoose.modelNames().includes(name), false);
     }
   });

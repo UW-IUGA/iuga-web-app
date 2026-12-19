@@ -20,11 +20,21 @@ export const User = new mongoose.Schema({
 // Sign-in finds the user by email, so each email belongs to one user.
 User.index({ email: 1 }, { unique: true, partialFilterExpression: { email: { $type: "string" } } })
 
+const Recruitment = new mongoose.Schema({
+    formUrl: { type: String, required: true },
+    closesAt: { type: Date, required: true }
+}, { _id: false })
+
 /* Committees Schema:
     Members with officer access are role assignments that point at the committee.
+    recruitment is the committee's application campaign, or null when it has none.
 */
 export const Committee = new mongoose.Schema({
-    cmeName: { type: String, required: true },
-    cmeDescription: { type: String, required: true },
-    cmeYear: { type: Number, required: true }
+    name: { type: String, required: true, trim: true },
+    desc: { type: String, default: "" },
+    isActive: { type: Boolean, default: true },
+    recruitment: { type: Recruitment, default: null }
 })
+
+// Recruitment and the site look committees up by name, so each name belongs to one committee.
+Committee.index({ name: 1 }, { unique: true })

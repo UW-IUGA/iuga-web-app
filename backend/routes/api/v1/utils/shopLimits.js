@@ -13,7 +13,6 @@
 import { DEFAULT_PER_STUDENT_LIMIT } from "./shopHolds.js";
 
 const DEFAULT_CACHE_SECONDS = 60;
-const DEFAULT_LIMIT_KEY = "default";
 
 /*
  * @behavior Converts SHOP_LIMIT_CACHE_SECONDS into the cache window. Unset means 60 seconds. 0 turns caching off,
@@ -40,7 +39,7 @@ let generation = 0;
 /*
  * @behavior The limits in effect now. Reads the database when the cached snapshot is missing or older than the
  *           window. A read that started before invalidateLimits() is not cached, so a change is never hidden.
- * @param models — database models with DefaultProductLimit and ProductLimit
+ * @param models — database models with StoreSettings
  * @param nowMs — current time in milliseconds
  * @returns Promise<{ defaultLimit: number, perSku: Map<string, number> }>
  */
@@ -49,13 +48,10 @@ export async function currentLimits(models, nowMs = Date.now()) {
     return cache.limits;
   }
   const loadGeneration = generation;
-  const [settings, products] = await Promise.all([
-    models.DefaultProductLimit.findOne({ key: DEFAULT_LIMIT_KEY }, { _id: 0, perStudentLimit: 1 }).lean(),
-    models.ProductLimit.find({}, { _id: 0, sku: 1, perStudentLimit: 1 }).lean(),
-  ]);
+  const settings = await models.StoreSettings.findOne({ key: "shop" }, { _id: 0, limits: 1 }).lean();
   const limits = {
-    defaultLimit: settings?.perStudentLimit ?? DEFAULT_PER_STUDENT_LIMIT,
-    perSku: new Map(products.map((product) => [product.sku, product.perStudentLimit])),
+    defaultLimit: settings?.limits?.defaultPerStudent ?? DEFAULT_PER_STUDENT_LIMIT,
+    perSku: new Map(Object.entries(settings?.limits?.bySku ?? {})),
   };
   if (loadGeneration === generation) {
     cache = { loadedAt: nowMs, limits };
@@ -72,7 +68,7 @@ export function invalidateLimits() {
 }
 
 /*
- * @behavior A product's limit: its own document when it has one, otherwise the default.
+ * @behavior A product's limit: its own limit when it has one, otherwise the default.
  * @param limits — a snapshot from currentLimits
  * @param sku — product SKU
  * @returns integer limit

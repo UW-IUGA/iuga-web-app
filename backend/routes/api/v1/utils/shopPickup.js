@@ -42,7 +42,7 @@ function bySlotTime(a, b) {
 
 /**
  * @behavior Checks an officer's pickup schedule. Slots come back sorted by day and time.
- * @returns {{ fields: { pickupLocation, pickupRoom, pickupSlots } } | { error: string }}
+ * @returns {{ fields: { location, room, slots } } | { error: string }}
  */
 export function readPickupSchedule(body, nowMs) {
   const location = readText(body?.location);
@@ -73,30 +73,28 @@ export function readPickupSchedule(body, nowMs) {
       return { error: "Two pickup times on the same day overlap." };
     }
   }
-  return { fields: { pickupLocation: location, pickupRoom: room, pickupSlots: slots } };
+  return { fields: { location, room, slots } };
 }
 
 /**
  * @behavior The schedule buyers see: the location and the pickup days from today on, soonest first.
  * @returns {{ location: string, room: string, slots: Array<{ date, startMinute, endMinute }> }}
  */
-export function upcomingPickup(settings, nowMs) {
+export function upcomingPickup(pickup, nowMs) {
   const today = pacificDate(nowMs);
-  const slots = (settings?.pickupSlots ?? [])
+  const slots = (pickup?.slots ?? [])
     .filter((slot) => slot.date >= today)
     .map(({ date, startMinute, endMinute }) => ({ date, startMinute, endMinute }))
     .sort(bySlotTime);
-  return { location: settings?.pickupLocation ?? "", room: settings?.pickupRoom ?? "", slots };
+  return { location: pickup?.location ?? "", room: pickup?.room ?? "", slots };
 }
 
 export async function findPickupSchedule(models) {
-  return models.StoreSettings.findOne(
-    { key: "shop" },
-    { _id: 0, pickupLocation: 1, pickupRoom: 1, pickupSlots: 1 },
-  ).lean();
+  const settings = await models.StoreSettings.findOne({ key: "shop" }, { _id: 0, pickup: 1 }).lean();
+  return settings?.pickup ?? null;
 }
 
 export async function savePickupSchedule(models, fields) {
-  await models.StoreSettings.updateOne({ key: "shop" }, { $set: fields }, { upsert: true, runValidators: true });
+  await models.StoreSettings.updateOne({ key: "shop" }, { $set: { pickup: fields } }, { upsert: true, runValidators: true });
   return fields;
 }

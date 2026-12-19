@@ -12,14 +12,16 @@ const T0 = Date.parse("2026-10-12T21:00:00Z");
 
 function fakeModels({ defaultDoc = null, products = [] } = {}) {
   return {
-    DefaultProductLimit: {
+    StoreSettings: {
       findOne() {
-        return { lean: async () => defaultDoc };
-      },
-    },
-    ProductLimit: {
-      find() {
-        return { lean: async () => products };
+        return {
+          lean: async () => ({
+            limits: {
+              defaultPerStudent: defaultDoc?.perStudentLimit ?? null,
+              bySku: Object.fromEntries(products.map((product) => [product.sku, product.perStudentLimit])),
+            },
+          }),
+        };
       },
     },
   };
@@ -42,7 +44,7 @@ describe("shop limits", () => {
     assert.equal(limitFor(limits, "info-tote-bag"), 4);
   });
 
-  it("falls back to the code default when the database has no default document", async () => {
+  it("falls back to the code default when the settings hold no default", async () => {
     const limits = await currentLimits(fakeModels(), T0);
 
     assert.equal(limitFor(limits, "info-tote-bag"), 5);
@@ -83,9 +85,9 @@ describe("shop limits", () => {
   it("does not cache a read that started before invalidateLimits, so a change is never hidden", async () => {
     let releaseDefault;
     const models = fakeModels();
-    models.DefaultProductLimit.findOne = () => ({
+    models.StoreSettings.findOne = () => ({
       lean: () => new Promise((resolve) => {
-        releaseDefault = () => resolve({ perStudentLimit: 3 });
+        releaseDefault = () => resolve({ limits: { defaultPerStudent: 3 } });
       }),
     });
     const pending = currentLimits(models, T0);
@@ -94,7 +96,7 @@ describe("shop limits", () => {
     releaseDefault();
     await pending;
 
-    models.DefaultProductLimit.findOne = () => ({ lean: async () => ({ perStudentLimit: 6 }) });
+    models.StoreSettings.findOne = () => ({ lean: async () => ({ limits: { defaultPerStudent: 6 } }) });
     const limits = await currentLimits(models, T0 + 1000);
     assert.equal(limits.defaultLimit, 6);
   });

@@ -209,8 +209,8 @@ The first role manager (or a replacement if every manager has lost access) has t
 
 ```js
 db.users.find({ email: "<officer>@uw.edu" }, { name: 1 })
-db.roles.insertOne({ roleName: "Role manager", roleKey: "role_manager", permissions: ["users.roles.manage"], isActive: true })
-db.roleassignments.insertOne({ userId: ObjectId("<user id>"), roleId: ObjectId("<role id>"), isActive: true, expiresAt: null, assignedAt: new Date() })
+db.roles.insertOne({ name: "Role manager", desc: "", permissions: ["users.roles.manage"], isActive: true, createdAt: new Date(), updatedAt: new Date() })
+db.roleassignments.insertOne({ userId: ObjectId("<user id>"), roleId: ObjectId("<role id>"), committeeId: null, assignedBy: null, expiresAt: null, deactivated: null, createdAt: new Date(), updatedAt: new Date() })
 ```
 
 For production, use the outgoing officer's term-end date for the bootstrap assignment instead of `expiresAt: null`. If the catalog is empty, use the role API to create the board's job-specific roles before assigning them in Members → Roles. The page assigns existing roles; it does not edit the catalog.

@@ -113,15 +113,15 @@ These endpoints require the `users.roles.manage` permission. They manage role de
 |---|---|---|
 | `GET` | `/` | List active and inactive role definitions |
 | `POST` | `/` | Create a role using backend-approved permission keys |
-| `PATCH` | `/:id` | Update role details without changing `roleKey` |
-| `GET` | `/users?search=` | Search users by display name, email, or NetID |
+| `PATCH` | `/:id` | Update role details |
+| `GET` | `/users?search=` | Search users by name or email |
 | `GET` | `/users/:id/assignments` | Read a user's active role assignments |
-| `POST` | `/users/:id/assignments` | Assign an active role to a user. Body: `{ roleId, committeeId?, reportsToUserId?, expiresAt? }` |
+| `POST` | `/users/:id/assignments` | Assign an active role to a user. Body: `{ roleId, committeeId?, expiresAt? }` |
 | `DELETE` | `/users/:id/assignments/:assignmentId` | Deactivate an assignment without deleting its history |
 
-`roleName` is the display name. `roleKey` is the stable internal identifier, such as `finance_director`. The API validates role keys, field lengths, booleans, and recognized permissions. It returns only deliberate user identity fields during search.
+`name` is what officers see; two roles cannot share a name, ignoring case. Assignments point at a role by its `_id`. The API validates field lengths, booleans, and recognized permissions. It returns only deliberate user identity fields during search.
 
-Assignment creation validates the target user, role, optional committee, optional reporting user, expiration date, duplicate active assignments, inactive roles, and self-reporting. Assignment creation records `assignedBy` from the authenticated session. Deactivation records `deactivatedBy` and `deactivatedAt` while preserving the assignment record.
+Assignment creation validates the target user, role, optional committee, expiration date, duplicate active assignments, and inactive roles. Assignment creation records `assignedBy` from the authenticated session. Deactivation sets `deactivated: { by, at }` while preserving the assignment record; an assignment is active while `deactivated` is null.
 
 ### Recruitment (`/api/v1/recruitment`)
 
@@ -311,9 +311,9 @@ Based on controller usage, the schemas include these fields:
 
 **User**: `name` (`first`, `last`, `display`), `email` (unique; sign-in looks users up by it), `contact` (`venmo`, `phone`; left out of queries unless selected)
 
-**Role**: `roleName`, `roleKey`, `roleDescription`, `permissions`, `isActive`, `createdBy`, `updatedBy`
+**Role**: `name` (unique, ignoring case), `desc`, `permissions`, `isActive`, `createdBy`, `updatedBy`
 
-**RoleAssignment**: `userId`, `roleId`, optional `committeeId`, optional `reportsToUserId`, `assignedBy`, `assignedAt`, optional `expiresAt`, `deactivatedBy`, `deactivatedAt`, `isActive`
+**RoleAssignment**: `userId`, `roleId`, optional `committeeId`, `assignedBy`, optional `expiresAt`, `deactivated` (`{ by, at }`, or null while active). `createdAt` records when it was assigned.
 
 **Committee**: `cmeName`, `cmeDescription`, `cmeYear`
 

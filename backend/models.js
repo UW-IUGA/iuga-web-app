@@ -33,9 +33,7 @@ async function connectToDatabase(){
   models.DropInventory = mongoose.model("ShopCapacity", schemas.DropInventory);
   models.UserProductCount = mongoose.model("ShopStudentUnits", schemas.UserProductCount);
   models.CheckoutRevision = mongoose.model("ShopStudentCheckouts", schemas.CheckoutRevision);
-  models.ProductLimit = mongoose.model("ShopProductLimits", schemas.ProductLimit);
-  models.DefaultProductLimit = mongoose.model("ShopLimitDefault", schemas.DefaultProductLimit);
-  models.StoreSettings = mongoose.model("ShopSettings", schemas.StoreSettings);
+  models.StoreSettings = mongoose.model("StoreSettings", schemas.StoreSettings, "storesettings");
 
   models.Committee = mongoose.model("Committees", schemas.Committee);
 

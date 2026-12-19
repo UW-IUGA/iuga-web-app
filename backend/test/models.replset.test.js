@@ -30,15 +30,21 @@ run("model registry", () => {
       Order: "ShopPurchases", DropInventory: "ShopCapacity",
       UserProductCount: "ShopStudentUnits",
       CheckoutRevision: "ShopStudentCheckouts",
-      ProductLimit: "ShopProductLimits",
-      DefaultProductLimit: "ShopLimitDefault",
-      StoreSettings: "ShopSettings",
     })) {
       assert.ok(models[name] === mongoose.model(registered), name);
       assert.equal(Object.hasOwn(models, registered), false, registered);
       assert.equal(mongoose.modelNames().includes(name), false);
     }
     assert.ok(models.Event.schema.path("eUnpublishedAt"));
+  });
+
+  it("registers store settings under its own name in the storesettings collection", () => {
+    assert.ok(models.StoreSettings === mongoose.model("StoreSettings"));
+    assert.equal(models.StoreSettings.collection.collectionName, "storesettings");
+    for (const name of ["ShopSettings", "ShopLimitDefault", "ShopProductLimits", "ProductLimit", "DefaultProductLimit"]) {
+      assert.equal(mongoose.modelNames().includes(name), false, name);
+      assert.equal(Object.hasOwn(models, name), false, name);
+    }
   });
 
   it("does not register retired models", () => {

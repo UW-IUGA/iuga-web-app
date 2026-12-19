@@ -104,6 +104,8 @@ export const resources = {
   [resourceTags.COMMUNITY]: [
     {
       "rName": "Black in Informatics (Binfo)",
+      "rShortName": "BINFO",
+      "rAliases": ["Black in Informatics"],
       "rDescription": "Black in Informatics is a community-driven organization dedicated to fostering the professional, academic, and personal development of Black students within the Informatics program. Its mission is to amplify the presence and successes of Black students in Informatics, guiding them throughout their journey at UW with resources, mentorship, and specialized learning experiences.",
       "rLink": "https://linktr.ee/binfouw",
       "rImage": binfo_logo,
@@ -128,6 +130,8 @@ export const resources = {
     },
     {
       "rName": "Women in Informatics (Winfo)",
+      "rShortName": "WINFO",
+      "rAliases": ["Women in Informatics"],
       "rDescription": "Women in Informatics supports ways to empower women to thrive as producers of technology. Winfo is a supportive network of women in technology fields who provide students with mentorship, resources and support toward career development and academic pursuits.",
       "rLink": "http://winfo.ischool.uw.edu/",
       "rImage": winfo_logo,
@@ -201,9 +205,26 @@ export const resources = {
     },
     {
       "rName": "Technology Consulting Association @ UW",
+      "rShortName": "TCA",
+      "rAliases": ["Technology Consulting Association"],
       "rDescription": "The premier technology consultancy.",
       "rLink": "https://linktr.ee/tca_uw?utm_source=ig&utm_medium=social&utm_content=link_in_bio",
       "rImage": tca_logo,
     },
   ],
 }
+
+// Organizations that host events but are not listed on the Resources page.
+// Same fields as a resource; rPage is the site page their name links to.
+// rImageWordmark marks a wide logo drawn in the page's text colour, shown
+// as-is like the navbar logo rather than on a disc.
+export const unlistedOrganizations = [
+  {
+    "rName": "Informatics Undergraduate Association",
+    "rShortName": "IUGA",
+    "rDescription": "The student association for Informatics undergraduates at the UW iSchool.",
+    "rPage": "/about",
+    "rImage": "/iuga-logo.png",
+    "rImageWordmark": true,
+  },
+]

@@ -1,9 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render as renderUi, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 import { MOBILE_QUERY } from "../../utils/calendar/breakpoints";
 import { normalizeEvent } from "../../utils/calendar/calendar";
 import DayView from "./DayView";
+
+// Organizer names in the details link to other pages.
+const render = (ui) => renderUi(ui, { wrapper: MemoryRouter });
 
 // Tweens finish the moment they start, so the popover's open and close run to
 // completion synchronously. A test can hold them back with `tweens.defer`, then
@@ -231,7 +235,8 @@ describe("DayView", () => {
             expect(within(dialog).getByText("Thursday, October 22, 2026")).toBeTruthy();
             expect(within(dialog).getByText(/TikTok and Expedia/)).toBeTruthy();
             expect(within(dialog).getByText("HUB332")).toBeTruthy();
-            expect(within(dialog).getByText("IUGA x HCDEsa")).toBeTruthy();
+            expect(within(dialog).getByRole("link", { name: "IUGA" })).toBeTruthy();
+            expect(within(dialog).getByText("HCDEsa")).toBeTruthy();
         });
 
         it("leaves out the meta rows the source did not fill in", () => {

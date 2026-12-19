@@ -22,8 +22,7 @@ const USER_SEARCH_MAX_LENGTH = 120;
 const router = express.Router();
 
 const ROLE_NAME_MAX_LENGTH = 80;
-const ROLE_KEY_MAX_LENGTH = 80;
-const ROLE_DESCRIPTION_MAX_LENGTH = 500;
+const ROLE_DESC_MAX_LENGTH = 500;
 
 function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -36,22 +35,11 @@ function isProvided(value) {
 function normalizeRoleFields(body, partial) {
   const source = body ?? {};
   const fields = {};
-  const roleName =
-    typeof source.roleName === "string" ? source.roleName.trim() : undefined;
-  const roleKey =
-    typeof source.roleKey === "string"
-      ? source.roleKey.trim().toLowerCase()
-      : undefined;
-  const roleDescription =
-    typeof source.roleDescription === "string"
-      ? source.roleDescription.trim()
-      : undefined;
+  const name = typeof source.name === "string" ? source.name.trim() : undefined;
+  const desc = typeof source.desc === "string" ? source.desc.trim() : undefined;
 
-  if (!partial || roleName !== undefined) fields.roleName = roleName;
-  if (!partial || roleKey !== undefined) fields.roleKey = roleKey;
-  if (!partial || roleDescription !== undefined) {
-    fields.roleDescription = roleDescription ?? "";
-  }
+  if (!partial || name !== undefined) fields.name = name;
+  if (!partial || desc !== undefined) fields.desc = desc ?? "";
   if (!partial || source.permissions !== undefined) {
     fields.permissions = source.permissions;
   }
@@ -61,14 +49,16 @@ function normalizeRoleFields(body, partial) {
 }
 
 function validateRoleFields(fields, partial) {
-  if (!partial && (!fields.roleName || !fields.roleKey)) {
-    return "roleName and roleKey are required";
+  if (!partial && !fields.name) {
+    return "name is required";
+  }
+  if (partial && fields.name !== undefined && !fields.name) {
+    return "name cannot be empty";
   }
 
   const maxLengths = {
-    roleName: ROLE_NAME_MAX_LENGTH,
-    roleKey: ROLE_KEY_MAX_LENGTH,
-    roleDescription: ROLE_DESCRIPTION_MAX_LENGTH,
+    name: ROLE_NAME_MAX_LENGTH,
+    desc: ROLE_DESC_MAX_LENGTH,
   };
   for (const [field, maxLength] of Object.entries(maxLengths)) {
     if (fields[field] && fields[field].length > maxLength) {
@@ -76,9 +66,6 @@ function validateRoleFields(fields, partial) {
     }
   }
 
-  if (fields.roleKey && !/^[a-z][a-z0-9_]*$/.test(fields.roleKey)) {
-    return "roleKey must use lowercase letters, numbers, and underscores";
-  }
   if (
     fields.permissions !== undefined &&
     (!Array.isArray(fields.permissions) ||
@@ -107,7 +94,7 @@ Authentication/Authorization Requirements: users.roles.manage
 */
 router.get("/", requirePermission("users.roles.manage"), async (req, res) => {
   try {
-    const roles = await req.models.Role.find().sort({ roleName: 1 }).lean();
+    const roles = await req.models.Role.find().collation({ locale: "en", strength: 2 }).sort({ name: 1 }).lean();
     return sendSuccess(res, { roles });
   } catch (error) {
     console.error(error);
@@ -131,14 +118,14 @@ router.post("/", requirePermission("users.roles.manage"), async (req, res) => {
     });
     return res.status(201).json({ status: "success", role });
   } catch (err) {
-    if (err.code === 11000) return sendError(res, 409, "Duplicate key error");
+    if (err.code === 11000) return sendError(res, 409, "A role with that name already exists");
     console.error(err);
     return sendError(res, 500);
   }
 });
 
 /*
-Purpose: Update a role definition without changing its stable roleKey.
+Purpose: Update a role definition.
 Authentication/Authorization Requirements: users.roles.manage
 */
 router.patch(
@@ -151,7 +138,6 @@ router.patch(
 
     const { fields, error } = readRoleFields(req.body, true);
     if (error) return sendError(res, 400, error);
-    delete fields.roleKey;
     fields.updatedBy = req.session.userId;
 
     try {
@@ -163,6 +149,7 @@ router.patch(
       if (!role) return sendError(res, 404, "Role not found");
       return sendSuccess(res, { role });
     } catch (err) {
+      if (err.code === 11000) return sendError(res, 409, "A role with that name already exists");
       console.error(err);
       return sendError(res, 500);
     }
@@ -232,11 +219,10 @@ router.get(
     try {
       const assignments = await req.models.RoleAssignment.find({
         userId: req.params.id,
-        isActive: true,
+        deactivated: null,
       })
         .populate("roleId")
         .populate("committeeId")
-        .populate("reportsToUserId", "name email")
         .lean();
 
       return sendSuccess(res, { assignments });
@@ -259,7 +245,7 @@ router.post(
       return sendError(res, 400, "Invalid user ID");
     }
 
-    const { roleId, committeeId, reportsToUserId, expiresAt } = req.body ?? {};
+    const { roleId, committeeId, expiresAt } = req.body ?? {};
 
     if (!roleId || !mongoose.isValidObjectId(roleId)) {
       return sendError(res, 400, "Invalid role ID");
@@ -267,13 +253,6 @@ router.post(
 
     if (isProvided(committeeId) && !mongoose.isValidObjectId(committeeId)) {
       return sendError(res, 400, "Invalid committee ID");
-    }
-
-    if (
-      isProvided(reportsToUserId) &&
-      !mongoose.isValidObjectId(reportsToUserId)
-    ) {
-      return sendError(res, 400, "Invalid reporting user ID");
     }
 
     let expiration = null;
@@ -305,20 +284,10 @@ router.post(
         }
       }
 
-      if (isProvided(reportsToUserId)) {
-        if (reportsToUserId === req.params.id) {
-          return sendError(res, 400, "User cannot report to themselves");
-        }
-        const reportingUser = await req.models.User.findById(reportsToUserId);
-        if (!reportingUser) {
-          return sendError(res, 404, "Reporting user not found");
-        }
-      }
-
       const existingAssignment = await req.models.RoleAssignment.findOne({
         userId: req.params.id,
         roleId,
-        isActive: true,
+        deactivated: null,
       });
       if (existingAssignment) {
         return sendError(res, 409, "Role already assigned");
@@ -328,11 +297,8 @@ router.post(
         userId: req.params.id,
         roleId,
         committeeId: committeeId ?? null,
-        reportsToUserId: reportsToUserId ?? null,
         assignedBy: req.session.userId,
-        assignedAt: new Date(),
         expiresAt: expiration,
-        isActive: true,
       });
 
       return res.status(201).json({ status: "success", assignment });
@@ -363,13 +329,11 @@ router.delete(
         {
           _id: req.params.assignmentId,
           userId: req.params.id,
-          isActive: true,
+          deactivated: null,
         },
         {
           $set: {
-            isActive: false,
-            deactivatedBy: req.session.userId,
-            deactivatedAt: new Date(),
+            deactivated: { by: req.session.userId, at: new Date() },
           },
         },
         { returnDocument: "after", runValidators: true },

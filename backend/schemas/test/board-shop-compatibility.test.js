@@ -43,7 +43,7 @@ function checkoutPurchase() {
 
 test("board roles retain permissions and assignment lifecycle data", async () => {
   const permissions = ["users.roles.manage", "events.requests.manage", "shop.purchases.review"];
-  const role = new Role({ roleName: "Board officer", roleKey: "board-officer", permissions });
+  const role = new Role({ name: "Board officer", permissions });
   await role.validate();
   assert.deepEqual(role.toObject().permissions, permissions);
   assert.equal(role.isActive, true);
@@ -53,12 +53,8 @@ test("board roles retain permissions and assignment lifecycle data", async () =>
     roleId: role._id,
     assignedBy: officerId,
     committeeId: new mongoose.Types.ObjectId(),
-    reportsToUserId: officerId,
-    assignedAt: confirmedAt,
     expiresAt: new Date("2027-06-30T00:00:00Z"),
-    isActive: false,
-    deactivatedBy: officerId,
-    deactivatedAt: new Date("2026-11-06T18:00:00Z"),
+    deactivated: { by: officerId, at: new Date("2026-11-06T18:00:00Z") },
   };
   const assignment = new RoleAssignment(lifecycle);
   await assignment.validate();

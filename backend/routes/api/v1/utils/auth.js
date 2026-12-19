@@ -96,7 +96,7 @@ export async function permissionsOf(req) {
   }
   const assignments = await req.models.RoleAssignment.find({
     userId: req.session.userId,
-    isActive: true,
+    deactivated: null,
     $or: [{ expiresAt: null }, { expiresAt: { $gt: new Date() } }],
   }).populate("roleId");
 

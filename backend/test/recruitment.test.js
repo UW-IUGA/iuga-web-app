@@ -6,7 +6,7 @@ import { makeTestApi } from "./testApi.js";
 async function requestCreativeRecruitment(application, error) {
     let queryFilter;
     const models = {
-        CommitteeRecruitment: {
+        Committee: {
             findOne(filter) {
                 queryFilter = filter;
 
@@ -15,9 +15,9 @@ async function requestCreativeRecruitment(application, error) {
                 }
 
                 const isOpen =
-                    application?.committee === filter.committee &&
-                    application.closesAt > filter.closesAt.$gt;
-                const result = isOpen ? application : null;
+                    application?.committee === filter.name &&
+                    application.closesAt > filter["recruitment.closesAt"].$gt;
+                const result = isOpen ? { recruitment: application } : null;
 
                 return {
                     lean: () => ({ exec: async () => result }),
@@ -59,8 +59,8 @@ test("GET /creative returns the form and deadline while recruitment is open", as
             closesAt: application.closesAt.toISOString(),
         },
     });
-    assert.equal(queryFilter.committee, "Creative");
-    assert.ok(queryFilter.closesAt.$gt instanceof Date);
+    assert.equal(queryFilter.name, "Creative");
+    assert.ok(queryFilter["recruitment.closesAt"].$gt instanceof Date);
 });
 
 test("GET /creative reports closed when the deadline has passed or no campaign exists", async (t) => {

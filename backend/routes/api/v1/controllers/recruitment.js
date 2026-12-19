@@ -34,12 +34,13 @@ router.get("/creative", async (req, res) => {
     res.set("Cache-Control", "no-store");
 
     try {
-        const application = await req.models.CommitteeRecruitment.findOne({
-            committee: CREATIVE_COMMITTEE,
-            closesAt: { $gt: new Date() },
-        })
+        const committee = await req.models.Committee.findOne(
+            { name: CREATIVE_COMMITTEE, "recruitment.closesAt": { $gt: new Date() } },
+            { recruitment: 1 },
+        )
             .lean()
             .exec();
+        const application = committee?.recruitment;
 
         if (!application) {
             return sendSuccess(res, { application: { isOpen: false } });

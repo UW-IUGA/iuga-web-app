@@ -24,7 +24,6 @@ const knownPermissions = new Set([
   "events.leadership.approve",
   "events.finance.manage",
   "events.purchases.complete",
-  "feedback.manage",
   "shop.purchases.review",
 ]);
 

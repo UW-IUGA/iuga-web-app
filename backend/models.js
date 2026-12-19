@@ -24,7 +24,6 @@ async function connectToDatabase(){
   // Registered names determine collection selection and populate() targets.
   models.Event = mongoose.model("Events", publicEventsSchema);
   models.User = mongoose.model("Users", schemas.User);
-  models.Feedback = mongoose.model("Feedback", schemas.Feedback);
   models.Role = mongoose.model("Roles", schemas.Role);
   models.RoleAssignment = mongoose.model("RoleAssignments", schemas.RoleAssignment);
 

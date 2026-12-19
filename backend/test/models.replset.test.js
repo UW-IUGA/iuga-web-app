@@ -42,7 +42,7 @@ run("model registry", () => {
   });
 
   it("does not register retired models", () => {
-    for (const name of ["EventRequests", "EventReviews", "Participants"]) {
+    for (const name of ["EventRequests", "EventReviews", "Participants", "Feedback"]) {
       assert.equal(mongoose.modelNames().includes(name), false);
     }
   });

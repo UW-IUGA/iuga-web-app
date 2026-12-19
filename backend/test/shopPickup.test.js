@@ -29,9 +29,9 @@ describe("pickup schedule rules", () => {
       NOW_MS,
     );
     assert.deepEqual(fields, {
-      pickupLocation: "MGH 4th floor",
-      pickupRoom: "iLounge (416)",
-      pickupSlots: [
+      location: "MGH 4th floor",
+      room: "iLounge (416)",
+      slots: [
         { date: "2026-12-07", startMinute: NOON, endMinute: FOUR_PM },
         { date: "2026-12-10", startMinute: NOON, endMinute: FOUR_PM },
       ],
@@ -39,7 +39,7 @@ describe("pickup schedule rules", () => {
   });
 
   it("allows clearing the schedule", () => {
-    assert.deepEqual(readPickupSchedule({ location: "", slots: [] }, NOW_MS).fields.pickupSlots, []);
+    assert.deepEqual(readPickupSchedule({ location: "", slots: [] }, NOW_MS).fields.slots, []);
   });
 
   for (const [name, body] of [
@@ -69,9 +69,9 @@ describe("pickup schedule rules", () => {
   it("shows buyers only today and later", () => {
     const pickup = upcomingPickup(
       {
-        pickupLocation: "MGH 4th floor",
-        pickupRoom: "",
-        pickupSlots: [
+        location: "MGH 4th floor",
+        room: "",
+        slots: [
           { date: "2026-12-10", startMinute: NOON, endMinute: FOUR_PM },
           { date: "2026-12-01", startMinute: NOON, endMinute: FOUR_PM },
           { date: "2026-12-04", startMinute: NOON, endMinute: FOUR_PM },

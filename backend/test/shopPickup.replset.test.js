@@ -25,7 +25,7 @@ run("pickup schedule on a replica set", () => {
 
   before(async () => {
     connection = await mongoose.createConnection(uri, { dbName: `shop_pickup_${Date.now()}` }).asPromise();
-    models = { StoreSettings: connection.model("ShopSettings", schemas.StoreSettings) };
+    models = { StoreSettings: connection.model("StoreSettings", schemas.StoreSettings, "storesettings") };
     await models.StoreSettings.init();
   });
 
@@ -58,7 +58,7 @@ run("pickup schedule on a replica set", () => {
 
   it("keeps the checkout pause and maintenance switches when the schedule changes", async () => {
     const maintenanceAt = new Date("2026-12-06T08:00:00Z");
-    await models.StoreSettings.create({ key: "shop", newCheckoutsPaused: true, maintenanceAt });
+    await models.StoreSettings.create({ key: "shop", checkout: { paused: true, pausesAt: maintenanceAt } });
     await savePickupSchedule(models, readPickupSchedule({ location: "MGH", slots: [slot("2026-12-07")] }, NOW_MS).fields);
     assert.deepEqual(await findCheckoutSettings(models), {
       newCheckoutsPaused: true,
@@ -68,8 +68,8 @@ run("pickup schedule on a replica set", () => {
 
   it("leaves the pickup schedule alone when checkout is paused", async () => {
     await savePickupSchedule(models, readPickupSchedule({ location: "MGH", slots: [slot("2026-12-07")] }, NOW_MS).fields);
-    await models.StoreSettings.updateOne({ key: "shop" }, { $set: { newCheckoutsPaused: true } });
-    assert.equal((await findPickupSchedule(models)).pickupSlots.length, 1);
+    await models.StoreSettings.updateOne({ key: "shop" }, { $set: { "checkout.paused": true } });
+    assert.equal((await findPickupSchedule(models)).slots.length, 1);
   });
 
   it("keeps one settings document and one whole schedule when two officers save at once", async () => {
@@ -79,7 +79,7 @@ run("pickup schedule on a replica set", () => {
 
     assert.equal(await models.StoreSettings.countDocuments(), 1);
     const saved = await findPickupSchedule(models);
-    const stored = { pickupLocation: saved.pickupLocation, pickupRoom: saved.pickupRoom, pickupSlots: saved.pickupSlots };
+    const stored = { location: saved.location, room: saved.room, slots: saved.slots };
     // Last write wins, and never a mix of the two saves.
     assert.ok(
       [first, second].some((fields) => JSON.stringify(fields) === JSON.stringify(stored)),
@@ -89,7 +89,7 @@ run("pickup schedule on a replica set", () => {
 
   it("refuses a malformed slot at the database even if the route check is skipped", async () => {
     await assert.rejects(
-      savePickupSchedule(models, { pickupLocation: "MGH", pickupRoom: "", pickupSlots: [{ date: "Dec 7", startMinute: 720, endMinute: 960 }] }),
+      savePickupSchedule(models, { location: "MGH", room: "", slots: [{ date: "Dec 7", startMinute: 720, endMinute: 960 }] }),
       /validation|date/i,
     );
   });

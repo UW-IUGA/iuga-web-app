@@ -219,6 +219,21 @@ For production, use the outgoing officer's term-end date for the bootstrap assig
 
 ---
 
+### 2.8 Run a data migration
+
+Scripts in `backend/scripts/migrations/` move stored data into a new shape. Run each one once per database, before or together with the deploy whose code expects that shape. Each one is a dry run unless you pass `--apply`, never deletes or drops anything, and changes nothing on a second run. Pass the connection string in `DB_URI` (no database name needed) and the database with `--db`:
+
+```sh
+DB_URI="<connection string>" node backend/scripts/migrations/store-settings.mjs --db staging            # dry run
+DB_URI="<connection string>" node backend/scripts/migrations/store-settings.mjs --db staging --apply    # write
+```
+
+Run it from the repository root after `npm install`. Read the dry run first. `outcome: would-insert` means it is ready to apply. `conflict` or `invalid` means stop: it wrote nothing, and the printed problem says why. `already-migrated` means there is nothing left to do.
+
+| Script | Moves | Old collections kept for cleanup |
+|---|---|---|
+| `store-settings.mjs` | Checkout pause, pickup schedule and per-student limits into `storesettings` | `shopsettings`, `shoplimitdefaults`, `shopproductlimits` |
+
 ## 3. Observation Points (what to watch for)
 
 | Symptom | Possible cause | Action |

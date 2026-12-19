@@ -301,7 +301,7 @@ Use `models.Order` for queries and `schemas.Order` for the definition. `backend/
 | `Committee` | `Committees` | `committees` |
 | `CommitteeRecruitment` | `CommitteeRecruitment` | `committeerecruitments` |
 
-Discord and committee recruitment define their schemas separately. The app no longer registers the website event request and review models, or the native RSVP (`Participants`) and feedback models. Their collections remain untouched.
+Discord and committee recruitment define their schemas separately. The app no longer registers the website event request and review models, or the native RSVP (`Participants`) and feedback models. Their collections remain untouched. Store settings moved from `shopsettings`, `shoplimitdefaults` and `shopproductlimits` into `storesettings`; run `backend/scripts/migrations/store-settings.mjs` once per database (see `docs/MAINTAINERS.md`). The old collections stay until a separate, approved cleanup.
 
 ### Schema details
 

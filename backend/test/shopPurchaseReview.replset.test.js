@@ -34,8 +34,8 @@ run("shop purchase review on a replica set", () => {
       dbName: `shop_review_${Date.now()}`,
     }).asPromise();
     models = {
-      InventoryHold: connection.model("ShopHolds", schemas.InventoryHold),
-      Order: connection.model("ShopPurchases", schemas.Order),
+      InventoryHold: connection.model("InventoryHolds", schemas.InventoryHold),
+      Order: connection.model("Orders", schemas.Order),
       DropInventory: connection.model("ShopCapacity", schemas.DropInventory),
       UserProductCount: connection.model("ShopStudentUnits", schemas.UserProductCount),
       CheckoutRevision: connection.model("ShopStudentCheckouts", schemas.CheckoutRevision),
@@ -77,12 +77,10 @@ run("shop purchase review on a replica set", () => {
       _id,
       holdId: new mongoose.Types.ObjectId(),
       userId,
-      catalogId,
-      catalogVersion: "test-v1",
-      venmoUsername,
+      catalog: { id: catalogId, version: "test-v1" },
+      payment: { status, venmoUsername },
       lines,
       totalCents: lines.reduce((sum, l) => sum + l.quantity * l.unitPriceCents, 0),
-      status,
       confirmedAt,
     });
     return _id;
@@ -254,9 +252,9 @@ run("shop purchase review on a replica set", () => {
       await order("refunded");
       // A refund recorded on a partly paid order keeps the amount, but nothing is owed, so it is not short.
       const refundedPartly = await order("refunded");
-      await models.Order.collection.updateOne({ _id: refundedPartly }, { $set: { amountReceivedCents: 1000 } });
+      await models.Order.collection.updateOne({ _id: refundedPartly }, { $set: { "payment.receivedCents": 1000 } });
       // Confirmed counts what arrived, so an overpaid order adds its full amount, not its total.
-      await models.Order.collection.updateOne({ _id: overpaid }, { $set: { amountReceivedCents: 4000 } });
+      await models.Order.collection.updateOne({ _id: overpaid }, { $set: { "payment.receivedCents": 4000 } });
       await receive(short, 1200, 0);
       await receive(dropped, 1000, 0);
       await setFollowUp(models, { purchaseId: waiting, followUpStatus: "contacted", expectedRevision: 0, changedBy: officerId, nowMs: Date.now() });
@@ -313,7 +311,7 @@ run("shop purchase review on a replica set", () => {
       await receive(secondShort, 3100, 0);
       await receive(covered, 3200, 0);
       const refundedPartly = await order("refunded");
-      await models.Order.collection.updateOne({ _id: refundedPartly }, { $set: { amountReceivedCents: 1000 } });
+      await models.Order.collection.updateOne({ _id: refundedPartly }, { $set: { "payment.receivedCents": 1000 } });
 
       const query = { status: "all", balance: "short", followUp: "all", q: "short payer" };
       const first = await listPurchases(models, { ...query, limit: 1 });
@@ -807,7 +805,7 @@ run("shop purchase review on a replica set", () => {
       const coveredBefore = await legacyPurchase({ userId: student._id, catalogId, lines: [line("info-hoodie")], status: "paid" });
       await models.Order.collection.updateOne(
         { _id: coveredBefore },
-        { $set: { amountReceivedCents: 3200, reviewRevision: 1, reviewHistory: [{ changedBy: officerId, at: new Date(), kind: "amount_received", from: "3500", to: "3200" }] } },
+        { $set: { "payment.receivedCents": 3200, "review.revision": 1, "review.history": [{ changedBy: officerId, at: new Date(), kind: "amount_received", from: "3500", to: "3200" }] } },
       );
       assert.equal((await pay(coveredBefore, "pending", 1)).amountReceivedCents, null);
     });
@@ -939,9 +937,13 @@ run("shop purchase review on a replica set", () => {
       assert.equal(again.reviewRevision, 2);
       assert.equal(again.recentHistory.length, 2);
 
-      const cleared = await logFollowUp(id, "none", 2, { note: "Sorted out in person." });
+      const closedAt = Date.parse("2030-02-01T12:00:00Z");
+      const cleared = await logFollowUp(id, "none", 2, { note: "Sorted out in person.", nowMs: closedAt });
       assert.equal(cleared.followUpStatus, null);
       assert.equal(cleared.awaitingStudentReply, false);
+      assert.equal(String(cleared.followUpUpdatedBy), String(officerId));
+      assert.equal(cleared.followUpUpdatedByName, "Olive Officer");
+      assert.equal(new Date(cleared.followUpUpdatedAt).getTime(), closedAt);
       assert.deepEqual(cleared.recentHistory.at(-1).note, "Sorted out in person.");
 
       const unchanged = await logFollowUp(id, "none", 3);
@@ -957,12 +959,12 @@ run("shop purchase review on a replica set", () => {
       await assertReviewError(logFollowUp(new mongoose.Types.ObjectId(), "contacted", 0), 404);
     });
 
-    it("reads an order marked awaiting a reply before follow-up statuses existed as contacted", async () => {
+    it("shows legacy awaiting history as contacted on a migrated order", async () => {
       const student = await buyer({ name: { first: "Legacy", last: "Awaiting" } });
       const id = await legacyPurchase({ userId: student._id, catalogId: testDrop(), lines: [line("info-hoodie")] });
       await models.Order.collection.updateOne(
         { _id: id },
-        { $set: { awaitingStudentReply: true, reviewRevision: 1, reviewHistory: [{ changedBy: officerId, at: new Date(), kind: "follow_up", from: "none", to: "awaiting" }] } },
+        { $set: { "followUp.status": "contacted", "review.revision": 1, "review.history": [{ changedBy: officerId, at: new Date(), kind: "follow_up", from: "none", to: "awaiting" }] } },
       );
 
       const legacy = await getPurchase(models, id);

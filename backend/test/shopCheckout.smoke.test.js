@@ -207,8 +207,8 @@ run("shop manual Venmo checkout against the real backend", () => {
       .createConnection(uri, { dbName, autoIndex: false, autoCreate: false })
       .asPromise();
     models = {
-      InventoryHold: connection.model("ShopHolds", schemas.InventoryHold),
-      Order: connection.model("ShopPurchases", schemas.Order),
+      InventoryHold: connection.model("InventoryHolds", schemas.InventoryHold),
+      Order: connection.model("Orders", schemas.Order),
       DropInventory: connection.model("ShopCapacity", schemas.DropInventory),
       UserProductCount: connection.model("ShopStudentUnits", schemas.UserProductCount),
       CheckoutRevision: connection.model("ShopStudentCheckouts", schemas.CheckoutRevision),
@@ -603,7 +603,7 @@ run("shop manual Venmo checkout against the real backend", () => {
 
     const confirmedHold = await holdDocument(hold.id);
     assert.equal(confirmedHold.status, "confirmed");
-    assert.equal(String(confirmedHold.purchaseId), purchase.id);
+    assert.equal(String(confirmedHold.orderId), purchase.id);
     const purchases = await models.Order.find({}).lean();
     assert.equal(purchases.length, 1);
     assert.equal(String(purchases[0].holdId), hold.id);
@@ -889,8 +889,7 @@ run("shop manual Venmo checkout against the real backend", () => {
   it("refuses to confirm a legacy drop hold and does not change it", async () => {
     const student = await signIn();
     const legacy = await models.InventoryHold.create({
-      catalogId: "fall-2026",
-      catalogVersion: "fall-2026-v1",
+      catalog: { id: "fall-2026", version: "fall-2026-v1" },
       userId: student.userId,
       status: "active",
       expiresAt: new Date(Date.now() + MINUTE_MS),

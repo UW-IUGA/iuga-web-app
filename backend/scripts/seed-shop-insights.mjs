@@ -212,16 +212,16 @@ async function main() {
   const ifEmpty = process.argv.includes("--if-empty");
   await mongoose.connect(uri);
   const User = mongoose.model("Users", schemas.User);
-  const Order = mongoose.model("ShopPurchases", schemas.Order);
+  const Order = mongoose.model("Orders", schemas.Order);
   const PromotionalPost = mongoose.model("ShopPosts", schemas.PromotionalPost);
 
   try {
     await Promise.all([User.init(), Order.init(), PromotionalPost.init()]);
-    if (ifEmpty && (await Order.exists({ catalogId: CATALOG_ID }))) {
+    if (ifEmpty && (await Order.exists({ "catalog.id": CATALOG_ID }))) {
       console.log(`[seed] seeded insights orders already exist in ${mongoose.connection.name}; skipping. Run npm run seed:insights to reset them and move them up to today.`);
       return;
     }
-    await Order.deleteMany({ catalogId: CATALOG_ID });
+    await Order.deleteMany({ "catalog.id": CATALOG_ID });
     await PromotionalPost.deleteMany({ refCode: /^seed-/ });
 
     const buyers = [];
@@ -260,18 +260,17 @@ async function main() {
         return {
           holdId: new mongoose.Types.ObjectId(),
           userId: buyer._id,
-          catalogId: CATALOG_ID,
-          catalogVersion: CATALOG_VERSION,
-          venmoUsername: `${buyer.email.split("@")[0]}-venmo`,
+          catalog: { id: CATALOG_ID, version: CATALOG_VERSION },
+          payment: {
+            status: order.status,
+            venmoUsername: `${buyer.email.split("@")[0]}-venmo`,
+            receivedCents: order.status === "paid" ? totalCents : null,
+          },
           lines: order.lines,
           totalCents,
-          status: order.status,
-          amountReceivedCents: order.status === "paid" ? totalCents : null,
           confirmedAt: new Date(order.ms),
-          pickedUpAt: order.pickedUp ? new Date(order.ms + 3 * 24 * HOUR_MS) : null,
-          pickedUpBy: order.pickedUp ? buyers[0]._id : null,
-          referral: order.referral,
-          heardFrom: order.heardFrom,
+          pickup: order.pickedUp ? { at: new Date(order.ms + 3 * 24 * HOUR_MS), by: buyers[0]._id } : null,
+          attribution: { refCode: order.referral, heardFrom: order.heardFrom },
         };
       }),
     );

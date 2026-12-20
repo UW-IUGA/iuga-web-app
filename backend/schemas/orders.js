@@ -11,6 +11,11 @@ export const LineItem = new mongoose.Schema({
     unitPriceCents: { type: Number, required: true, min: 0 }
 }, { _id: false })
 
+const CatalogSnapshot = new mongoose.Schema({
+    id: { type: String, required: true },
+    version: { type: String, required: true }
+}, { _id: false });
+
 /* Inventory hold:
     A timed, all-or-none reservation of a student's cart lines. Lines count toward
     capacity and the per-student limit while the hold is active.
@@ -18,12 +23,11 @@ export const LineItem = new mongoose.Schema({
 */
 export const InventoryHold = new mongoose.Schema({
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', required: true },
-    catalogId: { type: String, required: true },
-    catalogVersion: { type: String, required: true },
+    catalog: { type: CatalogSnapshot, required: true },
     lines: { type: [LineItem], default: [] },
     status: { type: String, enum: ['active', 'confirmed', 'cancelled', 'expired'], default: 'active', required: true },
     expiresAt: { type: Date, required: true },
-    purchaseId: { type: mongoose.Schema.Types.ObjectId, ref: 'ShopPurchases', default: null }
+    orderId: { type: mongoose.Schema.Types.ObjectId, ref: 'Orders', default: null }
 }, { timestamps: true })
 
 InventoryHold.index({ userId: 1, status: 1 })
@@ -50,51 +54,55 @@ export const OrderHistoryEntry = new mongoose.Schema({
     afterPickup: { type: Boolean }
 }, { _id: false })
 
+const FollowUp = new mongoose.Schema({
+    status: { type: String, enum: ['contacted', 'will_pay', 'says_paid', null], default: null },
+    updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', default: null },
+    updatedAt: { type: Date, default: null }
+}, { _id: false });
+
+const Pickup = new mongoose.Schema({
+    at: { type: Date, default: null },
+    by: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', default: null }
+}, { _id: false });
+
 /* Order:
     An accepted manual Venmo purchase, created when a hold is confirmed. lines and totalCents
     are an immutable snapshot taken at confirmation.
-    status: pending | paid | not_paid | refunded.
-    Review fields are changed only by officer review. reviewRevision increases with every review
-    change so a stale decision is refused. Purchases saved before review existed lack these fields
-    and read as revision 0, not awaiting a reply, and no history.
-    amountReceivedCents: what the officer saw arrive in Venmo, or null before anything was recorded.
-    followUpStatus: where follow-up with the student stands (contacted, will_pay: the student promised
-    to pay, says_paid: the student says they already paid), or null with none open.
-    awaitingStudentReply is true exactly while a follow-up is open; orders saved before
-    followUpStatus existed have only awaitingStudentReply, which reads as contacted.
-    pickedUpAt and pickedUpBy: when and by which officer a paid order was handed over at pickup,
-    or null while it has not been (or the mark was cleared). Purchases saved before pickup existed read as null.
-    referral: the tracked-link code (a shop post's refCode) the shop page was opened with, or null.
-    heardFrom: the buyer's answer to "How did you hear about this sale?" (HEARD_FROM in utils/shopInsights.js),
-    or null when they skipped it. Purchases saved before either existed read as null.
+    review.revision increases with every officer change so stale decisions are refused.
+    payment.receivedCents is what the officer saw arrive in Venmo, or null if unrecorded.
+    followUp.status is null after closing a follow-up; the updater and timestamp stay on the object.
+    followUp itself is null when there is no status or updater metadata to preserve.
+    pickup is null until an officer marks the order picked up, or after they clear the mark.
+    attribution records the tracked link and the buyer's optional answer about how they heard of the sale.
 */
 export const Order = new mongoose.Schema({
-    holdId: { type: mongoose.Schema.Types.ObjectId, ref: 'ShopHolds', required: true, unique: true },
+    holdId: { type: mongoose.Schema.Types.ObjectId, ref: 'InventoryHolds', required: true, unique: true },
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', required: true },
-    catalogId: { type: String, required: true },
-    catalogVersion: { type: String, required: true },
-    venmoUsername: { type: String, required: true, trim: true },
+    catalog: { type: CatalogSnapshot, required: true },
     lines: { type: [LineItem], required: true },
     totalCents: { type: Number, required: true, min: 0 },
-    status: { type: String, enum: ['pending', 'paid', 'not_paid', 'refunded'], default: 'pending', required: true },
     confirmedAt: { type: Date, required: true },
-    reviewRevision: { type: Number, default: 0, min: 0 },
-    amountReceivedCents: { type: Number, default: null, min: 0 },
-    awaitingStudentReply: { type: Boolean, default: false },
-    followUpStatus: { type: String, enum: ['contacted', 'will_pay', 'says_paid', null], default: null },
-    followUpUpdatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', default: null },
-    followUpUpdatedAt: { type: Date, default: null },
-    pickedUpAt: { type: Date, default: null },
-    pickedUpBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', default: null },
-    reviewHistory: { type: [OrderHistoryEntry], default: [] },
-    referral: { type: String, default: null, maxlength: 40 },
-    heardFrom: { type: String, enum: ['instagram', 'discord', 'friend', 'class', 'email', 'other', null], default: null }
+    payment: {
+        status: { type: String, enum: ['pending', 'paid', 'not_paid', 'refunded'], default: 'pending', required: true },
+        venmoUsername: { type: String, required: true, trim: true },
+        receivedCents: { type: Number, default: null, min: 0 }
+    },
+    followUp: { type: FollowUp, default: null },
+    pickup: { type: Pickup, default: null },
+    attribution: {
+        refCode: { type: String, default: null, maxlength: 40 },
+        heardFrom: { type: String, enum: ['instagram', 'discord', 'friend', 'class', 'email', 'other', null], default: null }
+    },
+    review: {
+        revision: { type: Number, default: 0, min: 0 },
+        history: { type: [OrderHistoryEntry], default: [] }
+    }
 }, { timestamps: true })
 
 Order.index({ userId: 1 })
-Order.index({ status: 1, confirmedAt: 1 })
+Order.index({ 'payment.status': 1, confirmedAt: 1 })
 // Officer review lists oldest first, with _id breaking ties, within one status or across all.
-Order.index({ status: 1, confirmedAt: 1, _id: 1 })
+Order.index({ 'payment.status': 1, confirmedAt: 1, _id: 1 })
 Order.index({ confirmedAt: 1, _id: 1 })
 // Shop insights count the orders that came through each post's tracked link.
-Order.index({ referral: 1 })
+Order.index({ 'attribution.refCode': 1 })

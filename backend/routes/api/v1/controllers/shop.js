@@ -66,8 +66,8 @@ function publicHold(hold) {
 function publicPurchase(purchase) {
   return {
     id: String(purchase._id),
-    status: purchase.status,
-    venmoUsername: purchase.venmoUsername,
+    status: purchase.payment.status,
+    venmoUsername: purchase.payment.venmoUsername,
     totalCents: purchase.totalCents,
     confirmedAt: new Date(purchase.confirmedAt).toISOString(),
   };

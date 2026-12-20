@@ -29,8 +29,7 @@ function storedHold(overrides = {}) {
 function storedPurchase(overrides = {}) {
   return {
     _id: PURCHASE_ID,
-    status: "pending",
-    venmoUsername: "jane.doe",
+    payment: { status: "pending", venmoUsername: "jane.doe" },
     totalCents: 6400,
     confirmedAt: new Date(OPEN_MS),
     ...overrides,

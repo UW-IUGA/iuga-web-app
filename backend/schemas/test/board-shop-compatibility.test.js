@@ -21,8 +21,8 @@ test("the domain index exposes active schemas without retired definitions", () =
 
 const Role = mongoose.model("Roles", schemas.Role);
 const RoleAssignment = mongoose.model("RoleAssignments", schemas.RoleAssignment);
-const InventoryHold = mongoose.model("ShopHolds", schemas.InventoryHold);
-const Order = mongoose.model("ShopPurchases", schemas.Order);
+const InventoryHold = mongoose.model("InventoryHolds", schemas.InventoryHold);
+const Order = mongoose.model("Orders", schemas.Order);
 const studentId = new mongoose.Types.ObjectId();
 const officerId = new mongoose.Types.ObjectId();
 const confirmedAt = new Date("2026-11-05T18:00:00Z");
@@ -31,12 +31,10 @@ function checkoutPurchase() {
   return {
     holdId: new mongoose.Types.ObjectId(),
     userId: studentId,
-    catalogId: "fall-merch",
-    catalogVersion: "v1",
-    venmoUsername: "example-student",
+    catalog: { id: "fall-merch", version: "v1" },
+    payment: { status: "paid", venmoUsername: "example-student", receivedCents: null },
     lines: [{ sku: "crewneck", name: "Crewneck", size: "M", quantity: 1, unitPriceCents: 3200 }],
     totalCents: 3200,
-    status: "paid",
     confirmedAt,
   };
 }
@@ -72,25 +70,21 @@ test("existing purchases keep checkout data and receive safe review defaults", a
   for (const field of Object.keys(existing)) {
     assert.deepEqual(stored[field], existing[field], field);
   }
-  assert.equal(stored.reviewRevision, 0);
-  assert.equal(stored.amountReceivedCents, null);
-  assert.equal(stored.awaitingStudentReply, false);
-  assert.equal(stored.followUpStatus, null);
-  assert.equal(stored.pickedUpAt, null);
-  assert.equal(stored.pickedUpBy, null);
-  assert.deepEqual(stored.reviewHistory, []);
+  assert.deepEqual(stored.review, { revision: 0, history: [] });
+  assert.equal(stored.payment.receivedCents, null);
+  assert.equal(stored.followUp, null);
+  assert.equal(stored.pickup, null);
 });
 
 test("shop holds retain the reservation needed to confirm a purchase", async () => {
   const purchase = checkoutPurchase();
   const reservation = {
     userId: purchase.userId,
-    catalogId: purchase.catalogId,
-    catalogVersion: purchase.catalogVersion,
+    catalog: purchase.catalog,
     lines: purchase.lines,
     status: "confirmed",
     expiresAt: new Date("2026-11-05T18:15:00Z"),
-    purchaseId: new mongoose.Types.ObjectId(),
+    orderId: new mongoose.Types.ObjectId(),
   };
   const hold = new InventoryHold(reservation);
   await hold.validate();
@@ -109,15 +103,10 @@ test("purchase reviews retain payment, follow-up, pickup, and officer history", 
     { kind: "note", title: "Receipt checked", note: "Confirmed in Venmo", changedBy: officerId, at: confirmedAt },
   ];
   const review = {
-    reviewRevision: 5,
-    amountReceivedCents: 3200,
-    awaitingStudentReply: true,
-    followUpStatus: "contacted",
-    followUpUpdatedBy: officerId,
-    followUpUpdatedAt: confirmedAt,
-    pickedUpAt: confirmedAt,
-    pickedUpBy: officerId,
-    reviewHistory: history,
+    payment: { ...checkoutPurchase().payment, receivedCents: 3200 },
+    followUp: { status: null, updatedBy: officerId, updatedAt: confirmedAt },
+    pickup: { at: confirmedAt, by: officerId },
+    review: { revision: 5, history },
   };
   const purchase = new Order({ ...checkoutPurchase(), ...review });
   await purchase.validate();
@@ -130,12 +119,12 @@ test("purchase reviews retain payment, follow-up, pickup, and officer history", 
 test("invalid review amounts and unattributed history are rejected", async () => {
   const purchase = new Order({
     ...checkoutPurchase(),
-    amountReceivedCents: -1,
-    reviewHistory: [{ kind: "payment", from: "pending", to: "paid", at: confirmedAt }],
+    payment: { ...checkoutPurchase().payment, receivedCents: -1 },
+    review: { history: [{ kind: "payment", from: "pending", to: "paid", at: confirmedAt }] },
   });
   await assert.rejects(purchase.validate(), (error) => {
-    assert.ok(error.errors.amountReceivedCents);
-    assert.ok(error.errors["reviewHistory.0.changedBy"]);
+    assert.ok(error.errors["payment.receivedCents"]);
+    assert.ok(error.errors["review.history.0.changedBy"]);
     return true;
   });
 });

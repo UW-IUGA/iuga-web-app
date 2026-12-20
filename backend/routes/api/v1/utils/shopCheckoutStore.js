@@ -82,7 +82,7 @@ async function reserveLine(models, session, { userId, catalogId, line }) {
   }
 }
 
-async function releaseLines(models, session, { userId, catalogId, lines }) {
+async function releaseLines(models, session, { userId, catalog: { id: catalogId }, lines }) {
   for (const line of lines) {
     await models.DropInventory.updateOne(
       { catalogId, sku: line.sku },
@@ -112,7 +112,7 @@ async function loadOwnedHold(models, session, { holdId, userId, catalogId }) {
   if (typeof catalogId !== "string" || !catalogId) {
     throw new TypeError("The active catalog ID is required to open a hold.");
   }
-  return models.InventoryHold.findOne({ _id: holdId, userId, catalogId }, null, { session }).lean();
+  return models.InventoryHold.findOne({ _id: holdId, userId, "catalog.id": catalogId }, null, { session }).lean();
 }
 
 // Releases an active hold whose deadline has passed. Must be called inside a transaction that commits.
@@ -182,7 +182,7 @@ export async function createHold(models, { userId, catalogId, catalogVersion, li
   return withTransaction(models, async (session) => {
     // Write before reading active holds: disjoint carts must still conflict for the same student.
     await models.CheckoutRevision.updateOne({ _id: userId }, { $inc: { revision: 1 } }, { session });
-    const earlierHolds = await models.InventoryHold.find({ userId, catalogId, status: "active" }, { _id: 1 }, { session }).lean();
+    const earlierHolds = await models.InventoryHold.find({ userId, "catalog.id": catalogId, status: "active" }, { _id: 1 }, { session }).lean();
     for (const { _id } of earlierHolds) {
       const closed = await closeActiveHold(models, session, _id, "cancelled");
       if (closed) {
@@ -195,8 +195,7 @@ export async function createHold(models, { userId, catalogId, catalogVersion, li
     const [hold] = await models.InventoryHold.create(
       [{
         userId,
-        catalogId,
-        catalogVersion,
+        catalog: { id: catalogId, version: catalogVersion },
         lines,
         status: "active",
         expiresAt: new Date(holdExpiresAtMs(nowMs, maintenanceAtMs)),
@@ -268,7 +267,7 @@ export async function removeLineFromHold(models, { holdId, userId, catalogId, sk
 
     await releaseLines(models, session, {
       userId: hold.userId,
-      catalogId: hold.catalogId,
+      catalog: hold.catalog,
       lines: [removed],
     });
 
@@ -325,19 +324,16 @@ export async function confirmHold(models, { holdId, userId, catalogId, venmoUser
       [{
         holdId,
         userId,
-        catalogId: hold.catalogId,
-        catalogVersion: hold.catalogVersion,
-        venmoUsername,
+        catalog: hold.catalog,
+        payment: { status: "pending", venmoUsername },
         lines: hold.lines,
         totalCents: holdTotalCents(hold.lines),
-        status: "pending",
         confirmedAt: new Date(nowMs),
-        referral,
-        heardFrom,
+        attribution: { refCode: referral, heardFrom },
       }],
       { session },
     );
-    await models.InventoryHold.updateOne({ _id: holdId }, { $set: { purchaseId: purchase._id } }, { session });
+    await models.InventoryHold.updateOne({ _id: holdId }, { $set: { orderId: purchase._id } }, { session });
     await models.User.updateOne(
       { _id: userId },
       { $set: { "contact.venmo": venmoUsername, "contact.phone": phoneNumber } },

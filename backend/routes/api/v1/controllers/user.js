@@ -18,6 +18,7 @@ const loginRateLimiter = createRateLimiter({
 });
 const GRAPH_PROFILE_URL = "https://graph.microsoft.com/v1.0/me";
 const GRAPH_REQUEST_TIMEOUT_MS = 5000;
+const DUPLICATE_KEY_ERROR = 11000;
 const INVALID_AUTHORIZATION_MESSAGE = "Invalid access token";
 const GRAPH_UNAVAILABLE_MESSAGE = "Authentication provider unavailable";
 const INCOMPLETE_PROFILE_MESSAGE = "Authentication provider returned incomplete identity";
@@ -120,7 +121,13 @@ router.post("/login", loginRateLimiter, async function (req, res) {
     let user = await req.models.User.findOne({ email: profile.email });
     const name = { first: profile.firstName, last: profile.lastName, display: profile.displayName };
     if (!user) {
-      user = await new req.models.User({ name, email: profile.email }).save();
+      try {
+        user = await new req.models.User({ name, email: profile.email }).save();
+      } catch (error) {
+        // Another first sign-in for this email inserted the user between our lookup and insert.
+        if (error?.code !== DUPLICATE_KEY_ERROR) throw error;
+        user = await req.models.User.findOne({ email: profile.email });
+      }
     } else {
       let changed = false;
       for (const [field, value] of Object.entries(name)) {

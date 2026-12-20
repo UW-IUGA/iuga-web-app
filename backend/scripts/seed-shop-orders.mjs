@@ -23,6 +23,8 @@ import * as schemas from "../schemas/index.js";
 import { HOLDS_STOCK } from "../routes/api/v1/utils/shopPurchaseReview.js";
 
 const SEED_CATALOG_ID = "seed-fall-2026";
+// Seed users only: a real account can also start with "seed-", so match the seed domain too.
+const SEED_EMAIL = /^seed-.*@example\.com$/;
 // Seeds written before the seed had its own drop id counted their orders on the checkout drop.
 const CHECKOUT_CATALOG_ID = "fall-2026";
 const CATALOG_VERSION = "seed";
@@ -208,7 +210,7 @@ async function seedStockCounterTargets({ Order, User, DropInventory, UserProduct
   const holding = holdingUnitsByBuyerAndSku(orders);
   const buyers = new Map();
   for (const order of orders) buyers.set(String(order.userId), order.userId);
-  for (const user of await User.find({ email: /^seed-/ }).select("_id").lean()) {
+  for (const user of await User.find({ email: SEED_EMAIL }).select("_id").lean()) {
     buyers.set(String(user._id), user._id);
   }
 
@@ -319,7 +321,7 @@ async function main() {
     }
 
     if (!ifEmpty) {
-      const old = await User.find({ email: /^seed-/ }).select("_id").lean();
+      const old = await User.find({ email: SEED_EMAIL }).select("_id").lean();
       const oldBuyerIds = [
         ...old.map((u) => u._id),
         ...(await Order.distinct("userId", { catalogVersion: CATALOG_VERSION })),

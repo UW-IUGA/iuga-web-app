@@ -139,6 +139,14 @@ run("seed-shop-orders against a replica set", () => {
     assert.equal(await count({ status: "refunded" }), 1);
   });
 
+  it("a plain run keeps a real account whose email starts with seed-", async () => {
+    const real = await connection.collection("users").insertOne({ email: "seed-jo@uw.edu" });
+    const result = runSeed([]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.ok(await connection.collection("users").findOne({ _id: real.insertedId }));
+    await connection.collection("users").deleteOne({ _id: real.insertedId });
+  });
+
   it("gives the officer contact details and a short payment to follow up on", async () => {
     const result = runSeed([]);
     assert.equal(result.status, 0, result.stderr);

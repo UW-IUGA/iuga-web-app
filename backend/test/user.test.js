@@ -214,6 +214,38 @@ describe("POST /user/login", () => {
     }
   });
 
+  test("signs in with the account a concurrent first sign-in just created", async (t) => {
+    const winner = makeUserDoc({ _id: "user-winner" });
+    const models = makeModels();
+    // The first lookup misses; by the time this request inserts, the other request's insert has won.
+    let lookups = 0;
+    models.User.findOne = async () => (lookups++ === 0 ? null : winner);
+    const NewUser = models.User;
+    models.User = Object.assign(function User(data) {
+      const doc = NewUser(data);
+      doc.save = async () => {
+        throw Object.assign(new Error("E11000 duplicate key error"), { code: 11000 });
+      };
+      return doc;
+    }, NewUser);
+    mockGraph(t, { data: graphProfile() });
+    const api = await makeTestApi({
+      router: usersRouter,
+      mountPath: "/user",
+      models,
+      session: {},
+    });
+
+    try {
+      const result = await login(api);
+
+      assert.equal(result.status, 200);
+      assert.equal(String(result.session.userId), "user-winner");
+    } finally {
+      await api.close();
+    }
+  });
+
   test("syncs profile drift without duplicating an existing user", async (t) => {
     const existing = makeUserDoc({ name: { first: "Old", last: "Doe", display: "Jane Doe" } });
     const models = makeModels([existing]);

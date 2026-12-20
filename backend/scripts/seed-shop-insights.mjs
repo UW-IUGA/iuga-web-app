@@ -126,7 +126,7 @@ function randomLines() {
     const product = PRODUCTS.find((candidate) => (roll -= candidate.weight) < 0) ?? PRODUCTS[0];
     const size = pick(product.sizes);
     if (lines.some((line) => line.sku === product.sku && line.size === size)) continue;
-    lines.push({ sku: product.sku, name: product.name, size, quantity: random() < 0.85 ? 1 : 2, unitPriceCents: product.unitPriceCents });
+    lines.push({ sku: product.sku, name: product.name, size, qty: random() < 0.85 ? 1 : 2, unitPriceCents: product.unitPriceCents });
   }
   return lines;
 }
@@ -135,10 +135,10 @@ function bulkLines() {
   return PRODUCTS.flatMap((product, index) =>
     index === 0
       ? [
-        { sku: product.sku, name: product.name, size: "M", quantity: 2, unitPriceCents: product.unitPriceCents },
-        { sku: product.sku, name: product.name, size: "L", quantity: 1, unitPriceCents: product.unitPriceCents },
+        { sku: product.sku, name: product.name, size: "M", qty: 2, unitPriceCents: product.unitPriceCents },
+        { sku: product.sku, name: product.name, size: "L", qty: 1, unitPriceCents: product.unitPriceCents },
       ]
-      : [{ sku: product.sku, name: product.name, size: product.sizes[0], quantity: 1, unitPriceCents: product.unitPriceCents }],
+      : [{ sku: product.sku, name: product.name, size: product.sizes[0], qty: 1, unitPriceCents: product.unitPriceCents }],
   );
 }
 
@@ -256,7 +256,7 @@ async function main() {
     await Order.insertMany(
       plan.map((order, index) => {
         const buyer = buyers[index % buyers.length];
-        const totalCents = order.lines.reduce((sum, line) => sum + line.quantity * line.unitPriceCents, 0);
+        const totalCents = order.lines.reduce((sum, line) => sum + line.qty * line.unitPriceCents, 0);
         return {
           holdId: new mongoose.Types.ObjectId(),
           userId: buyer._id,

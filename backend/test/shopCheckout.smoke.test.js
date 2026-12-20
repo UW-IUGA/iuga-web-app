@@ -186,7 +186,7 @@ function item(sku, size, quantity = 1) {
 }
 
 function lineFields(lines) {
-  return lines.map(({ sku, name, size, quantity, unitPriceCents }) => ({ sku, name, size, quantity, unitPriceCents }));
+  return lines.map(({ sku, name, size, qty, unitPriceCents }) => ({ sku, name, size, qty, unitPriceCents }));
 }
 
 run("shop manual Venmo checkout against the real backend", () => {
@@ -495,9 +495,9 @@ run("shop manual Venmo checkout against the real backend", () => {
     const expectedByStudent = new Map();
     for (const hold of countingHolds) {
       for (const line of hold.lines) {
-        expectedStock.set(line.sku, (expectedStock.get(line.sku) ?? 0) + line.quantity);
+        expectedStock.set(line.sku, (expectedStock.get(line.sku) ?? 0) + line.qty);
         const key = studentSkuKey(hold.userId, line.sku);
-        expectedByStudent.set(key, (expectedByStudent.get(key) ?? 0) + line.quantity);
+        expectedByStudent.set(key, (expectedByStudent.get(key) ?? 0) + line.qty);
       }
     }
 
@@ -893,7 +893,7 @@ run("shop manual Venmo checkout against the real backend", () => {
       userId: student.userId,
       status: "active",
       expiresAt: new Date(Date.now() + MINUTE_MS),
-      lines: [{ sku: "info-hoodie", name: "Hoodie", size: "M", quantity: 1, unitPriceCents: 3200 }],
+      lines: [{ sku: "info-hoodie", name: "Hoodie", size: "M", qty: 1, unitPriceCents: 3200 }],
     });
 
     expectResponse(await requestConfirm(student, String(legacy._id), "care.bag"), 404, "Hold not found.");

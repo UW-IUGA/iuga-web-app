@@ -56,7 +56,7 @@ function publicHold(hold) {
       sku: line.sku,
       name: line.name,
       size: line.size,
-      quantity: line.quantity,
+      quantity: line.qty,
       unitPriceCents: line.unitPriceCents,
     })),
     totalCents: holdTotalCents(hold.lines),
@@ -249,7 +249,7 @@ export function createShopRouter({
           },
         },
       },
-      quantity: line.quantity,
+      quantity: line.qty,
     }));
 
     const sessionParams = {

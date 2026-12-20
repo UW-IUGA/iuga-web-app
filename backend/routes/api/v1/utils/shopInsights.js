@@ -66,7 +66,7 @@ export function dayKeys(nowMs, days) {
 }
 
 function units(purchase) {
-  return (purchase.lines ?? []).reduce((sum, line) => sum + (line.quantity ?? 0), 0);
+  return (purchase.lines ?? []).reduce((sum, line) => sum + (line.qty ?? 0), 0);
 }
 
 /*
@@ -98,7 +98,7 @@ export function summarizeInsights({ purchases, posts, linkOrders = {}, nowMs, da
       items: (purchase.lines ?? []).map((line) => ({
         name: line.name ?? null,
         size: line.size ?? null,
-        quantity: line.quantity ?? 0,
+        quantity: line.qty ?? 0,
       })),
       referral: purchase.referral ?? null,
       heardFrom: purchase.heardFrom ?? null,
@@ -161,7 +161,7 @@ export async function getInsights(models, { days, nowMs }) {
     confirmedAt: { $gte: new Date(nowMs - (days + POST_WINDOW_DAYS + 1) * DAY_MS) },
     "payment.status": { $ne: "not_paid" },
   })
-    .select("confirmedAt payment.status lines.name lines.size lines.quantity attribution")
+    .select("confirmedAt payment.status lines.name lines.size lines.qty attribution")
     .limit(MAX_PURCHASES)
     .lean();
   const posts = await models.PromotionalPost.find({

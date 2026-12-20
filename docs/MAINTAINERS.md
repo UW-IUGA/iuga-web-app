@@ -155,7 +155,7 @@ db.orders.aggregate([
       name: "$student.name.display",
       email: "$student.email",
       venmoUsername: "$payment.venmoUsername",
-      items: { $map: { input: "$lines", in: { $concat: [{ $toString: "$$this.quantity" }, " x ", "$$this.name", " (", "$$this.size", ")"] } } },
+      items: { $map: { input: "$lines", in: { $concat: [{ $toString: "$$this.qty" }, " x ", "$$this.name", " (", "$$this.size", ")"] } } },
       totalDollars: { $divide: ["$totalCents", 100] },
   } },
 ])

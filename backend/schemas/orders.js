@@ -1,13 +1,13 @@
 import mongoose from 'mongoose';
 
 /* Line item:
-    One product in one size with a quantity, copied from the catalog when the hold is created.
+    One product in one size with a quantity (qty), copied from the catalog when the hold is created.
 */
 export const LineItem = new mongoose.Schema({
     sku: { type: String, required: true },
     name: { type: String, required: true },
     size: { type: String, required: true },
-    quantity: { type: Number, required: true, min: 1 },
+    qty: { type: Number, required: true, min: 1 },
     unitPriceCents: { type: Number, required: true, min: 0 }
 }, { _id: false })
 

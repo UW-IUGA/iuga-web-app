@@ -21,7 +21,7 @@ function storedHold(overrides = {}) {
     catalogVersion: shopCatalog.catalogVersion,
     status: "active",
     expiresAt: new Date(DEADLINE_MS),
-    lines: [{ sku: "info-hoodie", name: "Hoodie", size: "M", quantity: 2, unitPriceCents: 3200 }],
+    lines: [{ sku: "info-hoodie", name: "Hoodie", size: "M", qty: 2, unitPriceCents: 3200 }],
     ...overrides,
   };
 }
@@ -275,7 +275,7 @@ describe("POST /api/v1/shop/holds", () => {
       assert.equal(store.calls[0].args.catalogVersion, shopCatalog.catalogVersion);
       assert.equal(store.calls[0].args.nowMs, OPEN_MS);
       assert.deepEqual(store.calls[0].args.lines, [
-        { sku: "info-hoodie", name: "Hoodie", size: "M", quantity: 2, unitPriceCents: 3200 },
+        { sku: "info-hoodie", name: "Hoodie", size: "M", qty: 2, unitPriceCents: 3200 },
       ]);
     } finally {
       await api.close();

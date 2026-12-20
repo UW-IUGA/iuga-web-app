@@ -33,7 +33,7 @@ function checkoutPurchase() {
     userId: studentId,
     catalog: { id: "fall-merch", version: "v1" },
     payment: { status: "paid", venmoUsername: "example-student", receivedCents: null },
-    lines: [{ sku: "crewneck", name: "Crewneck", size: "M", quantity: 1, unitPriceCents: 3200 }],
+    lines: [{ sku: "crewneck", name: "Crewneck", size: "M", qty: 1, unitPriceCents: 3200 }],
     totalCents: 3200,
     confirmedAt,
   };

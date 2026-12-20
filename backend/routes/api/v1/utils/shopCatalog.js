@@ -130,7 +130,8 @@ export function expiresAtSeconds(catalog, nowMs) {
  *           per-line and total amount limits.
  * @param catalog — catalog definition containing items list
  * @param items — raw cart items array from client request
- * @returns { ok: true, lines: [...] } | { ok: false, message: string }
+ *           Clients send `quantity`; resolved lines use the stored name `qty`.
+ * @returns { ok: true, lines: [{ sku, name, size, qty, unitPriceCents }] } | { ok: false, message: string }
  */
 export function resolveCartLines(catalog, items) {
   if (!Array.isArray(items) || items.length === 0 || items.length > 100) {
@@ -166,20 +167,20 @@ export function resolveCartLines(catalog, items) {
     const lineKey = `${entry.sku}:::${entry.size}`;
     const existing = consolidatedLines.get(lineKey);
     if (existing) {
-      const summedQuantity = existing.quantity + entry.quantity;
+      const summedQuantity = existing.qty + entry.quantity;
       if (!Number.isSafeInteger(summedQuantity) || summedQuantity < 1) {
         return {
           ok: false,
           message: `Consolidated quantity for ${item.name} (${entry.size}) exceeds safe limits.`,
         };
       }
-      existing.quantity = summedQuantity;
+      existing.qty = summedQuantity;
     } else {
       consolidatedLines.set(lineKey, {
         sku: item.sku,
         name: item.name,
         size: entry.size,
-        quantity: entry.quantity,
+        qty: entry.quantity,
         unitPriceCents: item.unitPriceCents,
       });
     }
@@ -190,7 +191,7 @@ export function resolveCartLines(catalog, items) {
   const MAX_AMOUNT_CENTS = 99999999;
   let cartTotalCents = 0;
   for (const line of lines) {
-    const lineTotal = line.unitPriceCents * line.quantity;
+    const lineTotal = line.unitPriceCents * line.qty;
     if (lineTotal > MAX_AMOUNT_CENTS) {
       return {
         ok: false,

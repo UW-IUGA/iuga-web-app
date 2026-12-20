@@ -95,7 +95,7 @@ function buildOrders(extra) {
 
 function linesMatch(holdLines, orderLines) {
   return holdLines.length === orderLines.length && orderLines.every(
-    (line, index) => holdLines[index].sku === line.sku && holdLines[index].quantity === line.quantity
+    (line, index) => holdLines[index].sku === line.sku && holdLines[index].qty === line.qty
   );
 }
 
@@ -197,7 +197,7 @@ export function holdingUnitsByBuyerAndSku(purchases) {
     for (const line of purchase.lines) {
       const key = `${purchase.userId}/${line.sku}`;
       const row = rows.get(key) ?? { userId: purchase.userId, sku: line.sku, units: 0 };
-      row.units += line.quantity;
+      row.units += line.qty;
       rows.set(key, row);
     }
   }
@@ -349,7 +349,7 @@ async function main() {
     const now = Date.now();
     for (const [index, order] of orders.entries()) {
       if (ifEmpty && index < existingPurchases.length) continue;
-      const lines = order.lines.map(([sku, quantity]) => ({ sku, quantity, ...PRODUCTS[sku] }));
+      const lines = order.lines.map(([sku, qty]) => ({ sku, qty, ...PRODUCTS[sku] }));
       const confirmedAt = new Date(now - order.daysAgo * DAY_MS);
       // A buyer with no user record shows how the dashboard handles a deleted account.
       const studentUserId = order.student ? userByKey.get(order.student)._id : null;
@@ -388,7 +388,7 @@ async function main() {
           receivedCents: order.amountReceivedCents ?? null,
         },
         lines,
-        totalCents: lines.reduce((sum, l) => sum + l.unitPriceCents * l.quantity, 0),
+        totalCents: lines.reduce((sum, l) => sum + l.unitPriceCents * l.qty, 0),
         confirmedAt,
         followUp: order.awaitingReply === true ? { status: "contacted" } : null,
       };

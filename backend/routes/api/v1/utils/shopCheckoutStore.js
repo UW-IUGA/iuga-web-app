@@ -61,10 +61,10 @@ async function ensureCounter(Model, filter, defaults) {
 }
 
 async function reserveLine(models, session, { userId, catalogId, line }) {
-  const { sku, quantity } = line;
+  const { sku, qty } = line;
   const stock = await models.DropInventory.updateOne(
-    { catalogId, sku, reservedUnits: { $lte: unitCapFor(sku) - quantity } },
-    { $inc: { reservedUnits: quantity } },
+    { catalogId, sku, reservedUnits: { $lte: unitCapFor(sku) - qty } },
+    { $inc: { reservedUnits: qty } },
     { session },
   );
   if (stock.matchedCount !== 1) {
@@ -73,8 +73,8 @@ async function reserveLine(models, session, { userId, catalogId, line }) {
 
   const limit = limitFor(await currentLimits(models), sku);
   const student = await models.UserProductCount.updateOne(
-    { userId, sku, units: { $lte: limit - quantity } },
-    { $inc: { units: quantity } },
+    { userId, sku, units: { $lte: limit - qty } },
+    { $inc: { units: qty } },
     { session },
   );
   if (student.matchedCount !== 1) {
@@ -86,12 +86,12 @@ async function releaseLines(models, session, { userId, catalog: { id: catalogId 
   for (const line of lines) {
     await models.DropInventory.updateOne(
       { catalogId, sku: line.sku },
-      { $inc: { reservedUnits: -line.quantity } },
+      { $inc: { reservedUnits: -line.qty } },
       { session },
     );
     await models.UserProductCount.updateOne(
       { userId, sku: line.sku },
-      { $inc: { units: -line.quantity } },
+      { $inc: { units: -line.qty } },
       { session },
     );
   }
@@ -164,7 +164,7 @@ export async function sweepExpiredHolds(models, nowMs) {
  * @param userId — signed-in student's user id
  * @param catalogId — the drop; stock is counted per drop, so it carries over a catalog version change
  * @param catalogVersion — current catalog version, recorded on the hold
- * @param lines — validated lines: { sku, name, size, quantity, unitPriceCents }
+ * @param lines — validated lines: { sku, name, size, qty, unitPriceCents }
  * @param nowMs — current timestamp in milliseconds
  * @param maintenanceAtMs — announced maintenance time, or null; the hold ends no later than it
  * @returns the created hold document

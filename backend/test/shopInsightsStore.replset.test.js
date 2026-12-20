@@ -90,7 +90,7 @@ run("shop insights posts on MongoDB", () => {
           sku: "hoodie",
           name: "Hoodie",
           size: "M",
-          quantity: 1,
+          qty: 1,
           unitPriceCents: 4000,
         },
       ],

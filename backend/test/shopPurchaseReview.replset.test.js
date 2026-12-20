@@ -57,8 +57,8 @@ run("shop purchase review on a replica set", () => {
     return `test-${new mongoose.Types.ObjectId().toHexString()}`;
   }
 
-  function line(sku, quantity = 1, size = "M", unitPriceCents = 3200) {
-    return { sku, name: sku, size, quantity, unitPriceCents };
+  function line(sku, qty = 1, size = "M", unitPriceCents = 3200) {
+    return { sku, name: sku, size, qty, unitPriceCents };
   }
 
   async function buyer(fields = {}) {
@@ -80,7 +80,7 @@ run("shop purchase review on a replica set", () => {
       catalog: { id: catalogId, version: "test-v1" },
       payment: { status, venmoUsername },
       lines,
-      totalCents: lines.reduce((sum, l) => sum + l.quantity * l.unitPriceCents, 0),
+      totalCents: lines.reduce((sum, l) => sum + l.qty * l.unitPriceCents, 0),
       confirmedAt,
     });
     return _id;
@@ -145,7 +145,7 @@ run("shop purchase review on a replica set", () => {
       assert.deepEqual(second.purchases.map((p) => String(p._id)), order.slice(2, 4));
       assert.equal(second.nextCursor, null);
       const shown = second.purchases[1];
-      assert.deepEqual(shown.lines.map((l) => [l.sku, l.size, l.quantity, l.unitPriceCents]), [
+      assert.deepEqual(shown.lines.map((l) => [l.sku, l.size, l.qty, l.unitPriceCents]), [
         ["info-hoodie", "M", 1, 3200],
         ["info-tote-bag", "One Size", 2, 2000],
       ]);

@@ -51,8 +51,8 @@ run("shop checkout store on a replica set", () => {
     return { catalogId: `test-${new mongoose.Types.ObjectId().toHexString()}`, catalogVersion: "test-v1" };
   }
 
-  function line(sku, quantity = 1, size = "M", unitPriceCents = 3200) {
-    return { sku, name: sku, size, quantity, unitPriceCents };
+  function line(sku, qty = 1, size = "M", unitPriceCents = 3200) {
+    return { sku, name: sku, size, qty, unitPriceCents };
   }
 
   async function seedCapacity(catalogId, sku, reservedUnits) {

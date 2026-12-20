@@ -78,9 +78,9 @@ function publicOrder(record) {
       sku: line.sku,
       name: line.name,
       size: line.size,
-      quantity: line.quantity,
+      quantity: line.qty,
       unitPriceCents: line.unitPriceCents,
-      lineTotalCents: line.quantity * line.unitPriceCents,
+      lineTotalCents: line.qty * line.unitPriceCents,
     })),
     totalCents: record.totalCents,
     amountReceivedCents: record.amountReceivedCents ?? null,
@@ -137,7 +137,7 @@ function pickupOrder(record) {
     status: record.status,
     venmoUsername: record.venmoUsername,
     buyer: record.buyer,
-    lines: record.lines.map((line) => ({ sku: line.sku, name: line.name, size: line.size, quantity: line.quantity })),
+    lines: record.lines.map((line) => ({ sku: line.sku, name: line.name, size: line.size, quantity: line.qty })),
   };
 }
 

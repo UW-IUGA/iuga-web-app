@@ -396,8 +396,8 @@ export async function listReadyForPickup(models, { limit }) {
               $group: {
                 _id: { sku: "$lines.sku", size: { $ifNull: ["$lines.size", null] } },
                 name: { $min: "$lines.name" },
-                sold: { $sum: "$lines.quantity" },
-                left: { $sum: { $cond: [{ $ifNull: ["$pickup.at", false] }, 0, "$lines.quantity"] } },
+                sold: { $sum: "$lines.qty" },
+                left: { $sum: { $cond: [{ $ifNull: ["$pickup.at", false] }, 0, "$lines.qty"] } },
               },
             },
             { $project: { _id: 0, sku: "$_id.sku", size: "$_id.size", name: 1, sold: 1, left: 1 } },
@@ -432,7 +432,7 @@ function quantitiesBySku(lines) {
   const totals = new Map();
   for (const line of lines) {
     const entry = totals.get(line.sku) ?? { name: line.name, quantity: 0 };
-    entry.quantity += line.quantity;
+    entry.quantity += line.qty;
     totals.set(line.sku, entry);
   }
   return totals;

@@ -90,9 +90,9 @@ run("seed-shop-orders against a replica set", () => {
     const buyerTotals = new Map();
     for (const order of orders.filter((o) => HOLDING.includes(o.payment.status))) {
       for (const line of order.lines) {
-        skuTotals.set(line.sku, (skuTotals.get(line.sku) ?? 0) + line.quantity);
+        skuTotals.set(line.sku, (skuTotals.get(line.sku) ?? 0) + line.qty);
         const key = `${order.userId}/${line.sku}`;
-        buyerTotals.set(key, (buyerTotals.get(key) ?? 0) + line.quantity);
+        buyerTotals.set(key, (buyerTotals.get(key) ?? 0) + line.qty);
       }
     }
 
@@ -348,7 +348,7 @@ run("seed-shop-orders against a replica set", () => {
         $nor: [{
           "payment.status": "pending",
           "payment.venmoUsername": "hannah.kim.22",
-          lines: { $elemMatch: { sku: "info-crewneck", quantity: 1 } },
+          lines: { $elemMatch: { sku: "info-crewneck", qty: 1 } },
         }],
       },
       validationLevel: "strict",
@@ -439,7 +439,7 @@ run("seed-shop-orders against a replica set", () => {
     await setStatus(order._id, "not_paid");
     for (const line of order.lines) {
       const row = await shopCapacities().findOne({ catalogId: SEED_DROP, sku: line.sku });
-      assert.equal(row.reservedUnits, reservedBySku.get(line.sku) - line.quantity, `${line.sku} released`);
+      assert.equal(row.reservedUnits, reservedBySku.get(line.sku) - line.qty, `${line.sku} released`);
     }
 
     await setStatus(order._id, "pending");

@@ -8,7 +8,7 @@ Usage:   DB_URI=<local uri> node backend/scripts/seed-shop-orders.mjs [--extra N
           purchases and their edits. Without it, the script always resets the seeded rows.
          npm start runs it with --if-empty on every local start.
 Marks:   Seed users have an email of the form "seed-*@example.com". Seed holds and purchases have
-         catalogVersion "seed" and catalogId "seed-fall-2026".
+         catalog.version "seed" and catalog.id "seed-fall-2026".
 Stock:   Writes only the stock counters for the seed drop ("seed-fall-2026") and for seed buyers. Each
          counter is set from the seeded orders that hold stock (pending and paid), so a seeded order the
          officer drops or refunds stops counting. The checkout drop "fall-2026" is never read or written.

@@ -6,8 +6,8 @@ Usage:   DB_URI=<local uri> node backend/scripts/seed-shop-insights.mjs [--if-em
          Without it, the script always resets the seeded insights rows. Dates are relative to the run,
          so run it again (without --if-empty) to move the data up to today.
          npm start runs it with --if-empty on every local start.
-Marks:   Seed users have an email of the form "seed-*@example.com". Seeded orders have catalogId
-         "seed-insights" and catalogVersion "seed"; seeded posts have a refCode starting with "seed-".
+Marks:   Seed users have an email of the form "seed-*@example.com". Seeded orders have catalog.id
+         "seed-insights" and catalog.version "seed"; seeded posts have a refCode starting with "seed-".
 Stock:   Writes no stock counters: the "seed-insights" drop is never a checkout drop.
 Safety:  Refuses any DB_URI whose host is not loopback.
 

@@ -17,8 +17,7 @@ function storedHold(overrides = {}) {
   return {
     _id: HOLD_ID,
     userId: USER_ID,
-    catalogId: shopCatalog.catalogId,
-    catalogVersion: shopCatalog.catalogVersion,
+    catalog: { id: shopCatalog.catalogId, version: shopCatalog.catalogVersion },
     status: "active",
     expiresAt: new Date(DEADLINE_MS),
     lines: [{ sku: "info-hoodie", name: "Hoodie", size: "M", qty: 2, unitPriceCents: 3200 }],

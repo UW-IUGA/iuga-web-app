@@ -265,6 +265,30 @@ run("shop checkout store on a replica set", () => {
     assert.equal(await studentUnits(userId, "info-baseball-tee"), 2);
   });
 
+  it("reads the default per-student limit an officer sets in the store settings", async () => {
+    const { catalogId, catalogVersion } = testDrop();
+    const userId = new mongoose.Types.ObjectId();
+    await models.StoreSettings.updateOne(
+      { key: "shop" },
+      { $set: { "limits.defaultPerStudent": 3 } },
+      { upsert: true },
+    );
+    invalidateLimits();
+
+    try {
+      await assertRejected(
+        createHold(models, { userId, catalogId, catalogVersion, lines: [line("info-crewneck", 4)], nowMs: Date.now() }),
+        409,
+        /limited to 3 per student/,
+      );
+      await createHold(models, { userId, catalogId, catalogVersion, lines: [line("info-crewneck", 3)], nowMs: Date.now() });
+      assert.equal(await studentUnits(userId, "info-crewneck"), 3);
+    } finally {
+      await models.StoreSettings.updateOne({ key: "shop" }, { $unset: { "limits.defaultPerStudent": "" } });
+      invalidateLimits();
+    }
+  });
+
   it("replaces the student's active hold when they check out again", async () => {
     const { catalogId, catalogVersion } = testDrop();
     const userId = new mongoose.Types.ObjectId();

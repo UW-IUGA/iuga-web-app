@@ -44,7 +44,8 @@ const signedIn = { isAuthenticated: true, userId: "user-1" };
 const role = (permissions, isActive = true) => ({ roleId: { isActive, permissions } });
 
 // A request from `session` whose role assignments are `assignments`. The fake applies the
-// expiry filter the module sends, so expired assignments drop out as they would in MongoDB.
+// deactivation and expiry filters the module sends, so removed and expired assignments drop
+// out as they would in MongoDB.
 function requestWith(session, assignments = []) {
   let queried = false;
   return {
@@ -57,6 +58,7 @@ function requestWith(session, assignments = []) {
         find(filter = {}) {
           queried = true;
           const current = assignments.filter((assignment) =>
+            (!("deactivated" in filter) || (assignment.deactivated ?? null) === filter.deactivated) &&
             (filter.$or ?? [{ expiresAt: null }]).some((condition) =>
               condition.expiresAt === null
                 ? assignment.expiresAt == null
@@ -97,6 +99,14 @@ describe("permissionsOf", () => {
       [...(await permissionsOf(req))].sort(),
       ["events.finance.manage", "shop.purchases.review"],
     );
+  });
+
+  it("ignores a removed assignment", async () => {
+    const req = requestWith(signedIn, [
+      role(["shop.purchases.review"]),
+      { deactivated: { by: null, at: new Date() }, ...role(["users.roles.manage"]) },
+    ]);
+    assert.deepStrictEqual([...(await permissionsOf(req))], ["shop.purchases.review"]);
   });
 
   it("ignores names the site does not define", async () => {

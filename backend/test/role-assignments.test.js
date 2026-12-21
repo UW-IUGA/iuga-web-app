@@ -16,7 +16,7 @@ function makeModels({
   updatedAssignment = null,
   permissions = ["users.roles.manage"],
 } = {}) {
-  calls = { find: [], sort: null, select: null };
+  calls = { find: [], sort: null, select: null, findOne: [], findOneAndUpdate: [] };
   return {
     User: {
       find(filter) {
@@ -52,13 +52,15 @@ function makeModels({
           },
         };
       },
-      async findOne() {
+      async findOne(filter) {
+        calls.findOne.push(filter);
         return existingAssignment;
       },
       async create(fields) {
         return { _id: assignmentId, ...fields };
       },
-      async findOneAndUpdate() {
+      async findOneAndUpdate(filter, update) {
+        calls.findOneAndUpdate.push({ filter, update });
         return updatedAssignment;
       },
     },
@@ -229,6 +231,7 @@ describe("role assignment API", () => {
 
     assert.equal(result.status, 409);
     assert.equal(result.body.message, "Role already assigned");
+    assert.deepEqual(calls.findOne.at(-1), { userId, roleId, deactivated: null });
   });
 
   it("rejects an inactive role", async () => {
@@ -261,5 +264,9 @@ describe("role assignment API", () => {
     assert.equal(result.status, 200);
     assert.equal(result.body.status, "success");
     assert.deepEqual(result.body.assignment.deactivated, { by: "507f1f77bcf86cd799439014", at: revokedAt });
+    const { filter, update } = calls.findOneAndUpdate.at(-1);
+    assert.deepEqual(filter, { _id: assignmentId, userId, deactivated: null });
+    assert.equal(update.$set.deactivated.by, "507f1f77bcf86cd799439014");
+    assert.ok(update.$set.deactivated.at instanceof Date);
   });
 });

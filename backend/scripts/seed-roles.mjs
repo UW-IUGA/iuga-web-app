@@ -107,6 +107,16 @@ async function main() {
       return;
     }
 
+    // Role names are unique ignoring case, so a real role with a seed name would stop the insert halfway.
+    const clashes = await Role.find({ seed: { $ne: true }, name: { $in: ROLES.map((role) => role.name) } })
+      .collation({ locale: "en", strength: 2 })
+      .select("name")
+      .lean();
+    if (clashes.length > 0) {
+      const names = clashes.map((role) => `"${role.name}"`).join(", ");
+      throw new Error(`Not seeding roles: ${names} already exists and is not a seed role. Rename it, then run npm run seed:roles.`);
+    }
+
     await RoleAssignment.deleteMany({ roleId: { $in: existing.map((role) => role._id) } });
     await Role.deleteMany({ seed: true });
 

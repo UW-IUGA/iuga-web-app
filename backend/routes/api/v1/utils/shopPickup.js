@@ -77,7 +77,7 @@ export function readPickupSchedule(body, nowMs) {
 }
 
 /**
- * @behavior The schedule buyers see: the location and the pickup days from today on, soonest first.
+ * @behavior What buyers see about pickup: the location, the room, and the pickup days from today on, soonest first.
  * @returns {{ location: string, room: string, slots: Array<{ date, startMinute, endMinute }> }}
  */
 export function upcomingPickup(pickup, nowMs) {

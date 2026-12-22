@@ -84,7 +84,7 @@ run("shop insights posts on MongoDB", () => {
       holdId: new mongoose.Types.ObjectId(),
       userId: new mongoose.Types.ObjectId(),
       catalog: { id: "fall-merch", version: "v1" },
-      payment: { status, venmoUsername: "example-student" },
+      payment: { status, venmo: "example-student" },
       lines: [
         {
           sku: "hoodie",

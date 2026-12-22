@@ -104,7 +104,7 @@ function buyerLookup(models) {
   ];
 }
 
-const PAYMENT_PROJECTION = { status: "$payment.status", venmoUsername: "$payment.venmoUsername", reviewRevision: "$review.revision" };
+const PAYMENT_PROJECTION = { status: "$payment.status", venmoUsername: "$payment.venmo", reviewRevision: "$review.revision" };
 const REVIEW_PROJECTION = {
   ...PAYMENT_PROJECTION,
   userId: 1, lines: 1, totalCents: 1, confirmedAt: 1, buyerProfile: 1, recentHistory: 1, amountHistory: 1,
@@ -239,7 +239,7 @@ export async function listPurchases(models, { status, balance = "all", followUp,
       {
         $match: {
           $or: [
-            { "payment.venmoUsername": pattern },
+            { "payment.venmo": pattern },
             { "buyerProfile.email": pattern },
             { "buyerProfile.name.display": pattern },
             { buyerFullName: pattern },

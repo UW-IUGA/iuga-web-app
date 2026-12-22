@@ -67,7 +67,7 @@ function publicPurchase(purchase) {
   return {
     id: String(purchase._id),
     status: purchase.payment.status,
-    venmoUsername: purchase.payment.venmoUsername,
+    venmoUsername: purchase.payment.venmo,
     totalCents: purchase.totalCents,
     confirmedAt: new Date(purchase.confirmedAt).toISOString(),
   };

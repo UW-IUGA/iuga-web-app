@@ -69,6 +69,7 @@ const Pickup = new mongoose.Schema({
     An accepted manual Venmo purchase, created when a hold is confirmed. lines and totalCents
     are an immutable snapshot taken at confirmation.
     review.revision increases with every officer change so stale decisions are refused.
+    payment.venmo is the username the buyer confirmed with; it stays as given if their saved one changes.
     payment.receivedCents is what the officer saw arrive in Venmo, or null if unrecorded.
     followUp.status is null after closing a follow-up; the updater and timestamp stay on the object.
     followUp itself is null when there is no status or updater metadata to preserve.
@@ -84,7 +85,7 @@ export const Order = new mongoose.Schema({
     confirmedAt: { type: Date, required: true },
     payment: {
         status: { type: String, enum: ['pending', 'paid', 'not_paid', 'refunded'], default: 'pending', required: true },
-        venmoUsername: { type: String, required: true, trim: true },
+        venmo: { type: String, required: true, trim: true },
         receivedCents: { type: Number, default: null, min: 0 }
     },
     followUp: { type: FollowUp, default: null },

@@ -263,7 +263,7 @@ async function main() {
           catalog: { id: CATALOG_ID, version: CATALOG_VERSION },
           payment: {
             status: order.status,
-            venmoUsername: `${buyer.email.split("@")[0]}-venmo`,
+            venmo: `${buyer.email.split("@")[0]}-venmo`,
             receivedCents: order.status === "paid" ? totalCents : null,
           },
           lines: order.lines,

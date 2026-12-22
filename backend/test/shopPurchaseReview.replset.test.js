@@ -78,7 +78,7 @@ run("shop purchase review on a replica set", () => {
       holdId: new mongoose.Types.ObjectId(),
       userId,
       catalog: { id: catalogId, version: "test-v1" },
-      payment: { status, venmoUsername },
+      payment: { status, venmo: venmoUsername },
       lines,
       totalCents: lines.reduce((sum, l) => sum + l.qty * l.unitPriceCents, 0),
       confirmedAt,

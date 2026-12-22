@@ -325,7 +325,7 @@ export async function confirmHold(models, { holdId, userId, catalogId, venmoUser
         holdId,
         userId,
         catalog: hold.catalog,
-        payment: { status: "pending", venmoUsername },
+        payment: { status: "pending", venmo: venmoUsername },
         lines: hold.lines,
         totalCents: holdTotalCents(hold.lines),
         confirmedAt: new Date(nowMs),

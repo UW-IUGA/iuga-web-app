@@ -32,7 +32,7 @@ function checkoutPurchase() {
     holdId: new mongoose.Types.ObjectId(),
     userId: studentId,
     catalog: { id: "fall-merch", version: "v1" },
-    payment: { status: "paid", venmoUsername: "example-student", receivedCents: null },
+    payment: { status: "paid", venmo: "example-student", receivedCents: null },
     lines: [{ sku: "crewneck", name: "Crewneck", size: "M", qty: 1, unitPriceCents: 3200 }],
     totalCents: 3200,
     confirmedAt,

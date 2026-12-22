@@ -458,7 +458,7 @@ run("shop checkout store on a replica set", () => {
 
     assert.equal(purchase.payment.status, "pending");
     assert.equal(purchase.totalCents, 3200);
-    assert.equal(purchase.payment.venmoUsername, "jane.doe");
+    assert.equal(purchase.payment.venmo, "jane.doe");
     assert.equal(purchase.lines[0].sku, "info-hoodie");
     assert.equal(purchase.lines[0].unitPriceCents, 3200);
 

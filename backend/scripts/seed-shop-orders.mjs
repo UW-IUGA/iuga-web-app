@@ -130,7 +130,7 @@ function purchaseMatchesOrder(purchase, purchaseData, order) {
     String(purchase.userId) === String(purchaseData.userId) &&
     purchase.catalog.id === purchaseData.catalog.id &&
     purchase.catalog.version === purchaseData.catalog.version &&
-    purchase.payment.venmoUsername === purchaseData.payment.venmoUsername &&
+    purchase.payment.venmo === purchaseData.payment.venmo &&
     purchase.totalCents === purchaseData.totalCents &&
     lineSnapshotsMatch(purchase.lines, purchaseData.lines) &&
     ageMatchesOrder(purchase.createdAt, purchase.confirmedAt, order.daysAgo);
@@ -384,7 +384,7 @@ async function main() {
         holdId: savedHold._id, userId, catalog: holdData.catalog,
         payment: {
           status: order.status,
-          venmoUsername: order.venmo ?? venmoByKey.get(order.student),
+          venmo: order.venmo ?? venmoByKey.get(order.student),
           receivedCents: order.amountReceivedCents ?? null,
         },
         lines,

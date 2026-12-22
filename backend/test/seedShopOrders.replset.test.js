@@ -347,7 +347,7 @@ run("seed-shop-orders against a replica set", () => {
       validator: {
         $nor: [{
           "payment.status": "pending",
-          "payment.venmoUsername": "hannah.kim.22",
+          "payment.venmo": "hannah.kim.22",
           lines: { $elemMatch: { sku: "info-crewneck", qty: 1 } },
         }],
       },
@@ -420,7 +420,7 @@ run("seed-shop-orders against a replica set", () => {
     }
     await assertCountersMatchHoldingOrders();
 
-    const noAccount = await purchases().findOne({ "catalog.version": "seed", "payment.venmoUsername": "tnguyen_01" });
+    const noAccount = await purchases().findOne({ "catalog.version": "seed", "payment.venmo": "tnguyen_01" });
     assert.ok(noAccount);
     assert.equal(await users().countDocuments({ _id: noAccount.userId }), 0, "this buyer has no user record");
     const taken = await setStatus(noAccount._id, "pending");
@@ -431,7 +431,7 @@ run("seed-shop-orders against a replica set", () => {
   it("dropping and taking back a seeded order moves the counters by its quantities", async () => {
     const reset = runSeed([]);
     assert.equal(reset.status, 0, reset.stderr);
-    const order = await holdingOrder({ "payment.venmoUsername": "etran-22", "payment.status": "pending" });
+    const order = await holdingOrder({ "payment.venmo": "etran-22", "payment.status": "pending" });
     assert.ok(order);
     const reservedBefore = await shopCapacities().find({ catalogId: SEED_DROP }).toArray();
     const reservedBySku = new Map(reservedBefore.map((row) => [row.sku, row.reservedUnits]));
@@ -489,11 +489,11 @@ run("seed-shop-orders against a replica set", () => {
   it("--if-empty after an officer dropped a seeded order keeps the counters consistent", async () => {
     const reset = runSeed([]);
     assert.equal(reset.status, 0, reset.stderr);
-    const dropped = await holdingOrder({ "payment.venmoUsername": "etran-22", "lines.sku": "info-hoodie" });
+    const dropped = await holdingOrder({ "payment.venmo": "etran-22", "lines.sku": "info-hoodie" });
     await setStatus(dropped._id, "not_paid");
 
     // Remove the last seeded order, so the next --if-empty run has to write it again.
-    const last = await purchases().findOne({ "catalog.version": "seed", "payment.venmoUsername": "etran-22", "lines.sku": "info-baseball-tee" });
+    const last = await purchases().findOne({ "catalog.version": "seed", "payment.venmo": "etran-22", "lines.sku": "info-baseball-tee" });
     await connection.collection("inventoryholds").deleteOne({ _id: last.holdId });
     await purchases().deleteOne({ _id: last._id });
 

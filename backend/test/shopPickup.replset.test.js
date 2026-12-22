@@ -58,7 +58,7 @@ run("pickup schedule on a replica set", () => {
 
   it("keeps the checkout pause and maintenance switches when the schedule changes", async () => {
     const maintenanceAt = new Date("2026-12-06T08:00:00Z");
-    await models.StoreSettings.create({ key: "shop", checkout: { paused: true, pausesAt: maintenanceAt } });
+    await models.StoreSettings.create({ _id: "shop", checkout: { paused: true, pausesAt: maintenanceAt } });
     await savePickupSchedule(models, readPickupSchedule({ location: "MGH", slots: [slot("2026-12-07")] }, NOW_MS).fields);
     assert.deepEqual(await findCheckoutSettings(models), {
       newCheckoutsPaused: true,
@@ -68,7 +68,7 @@ run("pickup schedule on a replica set", () => {
 
   it("leaves the pickup schedule alone when checkout is paused", async () => {
     await savePickupSchedule(models, readPickupSchedule({ location: "MGH", slots: [slot("2026-12-07")] }, NOW_MS).fields);
-    await models.StoreSettings.updateOne({ key: "shop" }, { $set: { "checkout.paused": true } });
+    await models.StoreSettings.updateOne({ _id: "shop" }, { $set: { "checkout.paused": true } });
     assert.equal((await findPickupSchedule(models)).slots.length, 1);
   });
 

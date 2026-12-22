@@ -48,7 +48,7 @@ export async function currentLimits(models, nowMs = Date.now()) {
     return cache.limits;
   }
   const loadGeneration = generation;
-  const settings = await models.StoreSettings.findOne({ key: "shop" }, { _id: 0, limits: 1 }).lean();
+  const settings = await models.StoreSettings.findOne({ _id: "shop" }, { _id: 0, limits: 1 }).lean();
   const limits = {
     defaultLimit: settings?.limits?.defaultPerStudent ?? DEFAULT_PER_STUDENT_LIMIT,
     perSku: new Map(Object.entries(settings?.limits?.bySku ?? {})),

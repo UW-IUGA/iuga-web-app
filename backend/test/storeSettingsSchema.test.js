@@ -9,7 +9,7 @@ describe("store settings schema", () => {
   it("defaults to open checkout, no pickup, and the code limit", () => {
     const settings = new StoreSettings({});
     assert.equal(settings.validateSync(), undefined);
-    assert.equal(settings.key, "shop");
+    assert.equal(settings._id, "shop");
     assert.equal(settings.checkout.paused, false);
     assert.equal(settings.checkout.pausesAt, null);
     assert.deepEqual(settings.pickup.slots.toObject(), []);

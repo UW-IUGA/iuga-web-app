@@ -188,7 +188,7 @@ run("shop checkout store on a replica set", () => {
 
     const maintenanceAt = new Date(Date.now() + 15 * 60 * 1000);
     await models.StoreSettings.updateOne(
-      { key: "shop" },
+      { _id: "shop" },
       { $set: { "checkout.paused": true, "checkout.pausesAt": maintenanceAt } },
       { upsert: true },
     );
@@ -197,7 +197,7 @@ run("shop checkout store on a replica set", () => {
       maintenanceAtMs: maintenanceAt.getTime(),
     });
 
-    await models.StoreSettings.updateOne({ key: "shop" }, { $set: { "checkout.paused": false, "checkout.pausesAt": null } });
+    await models.StoreSettings.updateOne({ _id: "shop" }, { $set: { "checkout.paused": false, "checkout.pausesAt": null } });
     assert.deepEqual(await findCheckoutSettings(models), { newCheckoutsPaused: false, maintenanceAtMs: null });
   });
 
@@ -250,7 +250,7 @@ run("shop checkout store on a replica set", () => {
     const { catalogId, catalogVersion } = testDrop();
     const userId = new mongoose.Types.ObjectId();
     await models.StoreSettings.updateOne(
-      { key: "shop" },
+      { _id: "shop" },
       { $set: { "limits.bySku.info-baseball-tee": 2 } },
       { upsert: true },
     );
@@ -269,7 +269,7 @@ run("shop checkout store on a replica set", () => {
     const { catalogId, catalogVersion } = testDrop();
     const userId = new mongoose.Types.ObjectId();
     await models.StoreSettings.updateOne(
-      { key: "shop" },
+      { _id: "shop" },
       { $set: { "limits.defaultPerStudent": 3 } },
       { upsert: true },
     );
@@ -284,7 +284,7 @@ run("shop checkout store on a replica set", () => {
       await createHold(models, { userId, catalogId, catalogVersion, lines: [line("info-crewneck", 3)], nowMs: Date.now() });
       assert.equal(await studentUnits(userId, "info-crewneck"), 3);
     } finally {
-      await models.StoreSettings.updateOne({ key: "shop" }, { $unset: { "limits.defaultPerStudent": "" } });
+      await models.StoreSettings.updateOne({ _id: "shop" }, { $unset: { "limits.defaultPerStudent": "" } });
       invalidateLimits();
     }
   });

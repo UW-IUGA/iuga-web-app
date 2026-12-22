@@ -11,7 +11,7 @@ export const PickupSlot = new mongoose.Schema({
 }, { _id: false })
 
 /* Store settings:
-    The shop's switches, in one document with key "shop". Officers change them without a deploy.
+    The shop's switches, in one document with _id "shop". Officers change them without a deploy.
     checkout.paused: true stops new holds from starting; holds that already exist can still be confirmed.
     checkout.pausesAt: an announced pause. Until then checkout works and new holds end no later than that
     time; from then on new holds stop, as if paused. null means none is planned.
@@ -23,7 +23,7 @@ export const PickupSlot = new mongoose.Schema({
     product uses the code default.
 */
 export const StoreSettings = new mongoose.Schema({
-    key: { type: String, required: true, unique: true, default: "shop" },
+    _id: { type: String, default: "shop" },
     checkout: {
         paused: { type: Boolean, required: true, default: false },
         pausesAt: { type: Date, default: null }

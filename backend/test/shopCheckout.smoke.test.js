@@ -45,7 +45,6 @@ const SHOP_MODEL_NAMES = ["InventoryHold", "Order", "DropInventory", "UserProduc
 const REQUIRED_UNIQUE_INDEXES = [
   { model: "DropInventory", key: { catalogId: 1, sku: 1 } },
   { model: "UserProductCount", key: { userId: 1, sku: 1 } },
-  { model: "StoreSettings", key: { key: 1 } },
   { model: "Order", key: { holdId: 1 } },
 ];
 
@@ -409,7 +408,7 @@ run("shop manual Venmo checkout against the real backend", () => {
 
   async function seedPerStudentLimit(sku, perStudentLimit) {
     await models.StoreSettings.updateOne(
-      { key: "shop" },
+      { _id: "shop" },
       { $set: { [`limits.bySku.${sku}`]: perStudentLimit } },
       { upsert: true },
     );

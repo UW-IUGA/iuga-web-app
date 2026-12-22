@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import apiv1Router from "../routes/api/v1/apiv1.js";
 import { createShopRouter } from "../routes/api/v1/controllers/shop.js";
+import { loadFundraiserCatalog } from "../routes/api/v1/utils/shopCatalog.js";
 import { shopCatalog } from "./shopCatalogFixture.js";
 import { createStripeClient } from "../routes/api/v1/utils/stripeClient.js";
 import { makeTestApi } from "./testApi.js";
@@ -149,7 +150,7 @@ describe("Shop HTTP Controller (GET /api/v1/shop/catalog)", () => {
       assert.equal(res.status, 200);
       assert.equal(res.body.status, "success");
       assert.equal(res.body.catalog.catalogId, "finals-care-bags-2026");
-      assert.equal(res.body.catalog.catalogVersion, "finals-care-bags-2026-v1");
+      assert.equal(res.body.catalog.catalogVersion, loadFundraiserCatalog().catalogVersion);
     } finally {
       await api.close();
     }

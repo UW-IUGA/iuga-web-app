@@ -642,6 +642,7 @@ run("shop purchase review on a replica set", () => {
 
       assert.equal(paid.followUpStatus, null);
       assert.equal(paid.awaitingStudentReply, false);
+      assert.equal((await models.Order.findById(id).lean()).followUp, null);
       assert.equal(paid.reviewRevision, 2);
       assert.deepEqual(paid.recentHistory.map((h) => [h.kind, h.from, h.to]), [
         ["follow_up", "none", "contacted"],
@@ -941,10 +942,11 @@ run("shop purchase review on a replica set", () => {
       const cleared = await logFollowUp(id, "none", 2, { note: "Sorted out in person.", nowMs: closedAt });
       assert.equal(cleared.followUpStatus, null);
       assert.equal(cleared.awaitingStudentReply, false);
-      assert.equal(String(cleared.followUpUpdatedBy), String(officerId));
-      assert.equal(cleared.followUpUpdatedByName, "Olive Officer");
-      assert.equal(new Date(cleared.followUpUpdatedAt).getTime(), closedAt);
-      assert.deepEqual(cleared.recentHistory.at(-1).note, "Sorted out in person.");
+      assert.equal((await models.Order.findById(id).lean()).followUp, null);
+      const closing = cleared.recentHistory.at(-1);
+      assert.deepEqual([closing.kind, closing.from, closing.to, closing.note], ["follow_up", "contacted", "none", "Sorted out in person."]);
+      assert.equal(closing.actorName, "Olive Officer");
+      assert.equal(new Date(closing.at).getTime(), closedAt);
 
       const unchanged = await logFollowUp(id, "none", 3);
       assert.equal(unchanged.reviewRevision, 3, "clearing an order with no follow-up and no note records nothing");

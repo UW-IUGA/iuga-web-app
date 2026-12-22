@@ -584,7 +584,7 @@ async function paymentChange(models, session, purchase, status, changedBy, at, n
   const followUp = currentFollowUp(purchase);
   if (followUp) {
     history.push({ by: changedBy, at, kind: "follow_up", from: followUp, to: "none" });
-    changes.followUp = { status: null, by: changedBy, at };
+    changes.followUp = null;
   }
   return { changes, history };
 }
@@ -694,12 +694,11 @@ export async function setFollowUp(models, { purchaseId, followUpStatus, note, ex
     return getPurchase(models, purchaseId);
   }
   const at = new Date(nowMs);
-  const open = followUpStatus !== "none";
   const updated = await models.Order.updateOne(
     { _id: purchase._id, ...revisionFilter(expectedRevision) },
     {
       $set: {
-        followUp: { status: open ? followUpStatus : null, by: changedBy, at },
+        followUp: followUpStatus === "none" ? null : { status: followUpStatus, by: changedBy, at },
         "review.revision": expectedRevision + 1,
       },
       $push: {

@@ -316,7 +316,7 @@ Based on controller usage, the schemas include these fields:
 
 **Committee**: `name` (unique), `desc`, `isActive`, `recruitment` (`{ formUrl, closesAt }`, or null when the committee has no campaign)
 
-**Order**: `holdId`, `userId`, `lines`, `totalCents`, and `confirmedAt`, plus `catalog` (`id`, `version`), `payment` (`status`, `venmo`, `receivedCents`), `followUp` (`status`, `by`, `at`), `pickup` (`at`, `by`), `attribution` (`refCode`, `heardFrom`), and `review` (`revision`, `history`). Closing a follow-up clears its status but keeps the officer and time. The review revision starts at 0 and increases with each officer change. The shop API still returns its existing flat response fields.
+**Order**: `holdId`, `userId`, `lines`, `totalCents`, and `confirmedAt`, plus `catalog` (`id`, `version`), `payment` (`status`, `venmo`, `receivedCents`), `followUp` (`status`, `by`, `at`), `pickup` (`at`, `by`), `attribution` (`refCode`, `heardFrom`), and `review` (`revision`, `history`). `followUp` is `null` unless a follow-up is open; `review.history` records who closed one and when. The review revision starts at 0 and increases with each officer change. The shop API still returns its existing flat response fields.
 
 **InventoryHold**: `userId`, `catalog` (`id`, `version`), `lines`, `status`, and `expiresAt`. A confirmed hold's order points to it via `holdId`.
 

@@ -53,7 +53,7 @@ export const OrderHistoryEntry = new mongoose.Schema({
 }, { _id: false })
 
 const FollowUp = new mongoose.Schema({
-    status: { type: String, enum: ['contacted', 'will_pay', 'says_paid', null], default: null },
+    status: { type: String, enum: ['contacted', 'will_pay', 'says_paid'], required: true },
     by: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', default: null },
     at: { type: Date, default: null }
 }, { _id: false });
@@ -69,8 +69,7 @@ const Pickup = new mongoose.Schema({
     review.revision increases with every officer change so stale decisions are refused.
     payment.venmo is the username the buyer confirmed with; it stays as given if their saved one changes.
     payment.receivedCents is what the officer saw arrive in Venmo, or null if unrecorded.
-    followUp.status is null after closing a follow-up; by and at stay, naming who closed it and when.
-    followUp itself is null when no follow-up was ever recorded.
+    followUp is null unless a follow-up is open; review.history records who closed one and when.
     pickup is null until an officer marks the order picked up, or after they clear the mark.
     attribution records the tracked link and the buyer's optional answer about how they heard of the sale.
 */

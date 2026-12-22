@@ -464,7 +464,7 @@ run("shop checkout store on a replica set", () => {
 
     const saved = await models.InventoryHold.findById(hold._id).lean();
     assert.equal(saved.status, "confirmed");
-    assert.equal(String(saved.orderId), String(purchase._id));
+    assert.equal(String(purchase.holdId), String(hold._id));
 
     const user = await models.User.findById(userId).select("+contact.venmo +contact.phone").lean();
     assert.equal(user.contact.venmo, "jane.doe");

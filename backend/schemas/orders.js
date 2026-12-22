@@ -26,8 +26,7 @@ export const InventoryHold = new mongoose.Schema({
     catalog: { type: CatalogSnapshot, required: true },
     lines: { type: [LineItem], default: [] },
     status: { type: String, enum: ['active', 'confirmed', 'cancelled', 'expired'], default: 'active', required: true },
-    expiresAt: { type: Date, required: true },
-    orderId: { type: mongoose.Schema.Types.ObjectId, ref: 'Orders', default: null }
+    expiresAt: { type: Date, required: true }
 }, { timestamps: true })
 
 InventoryHold.index({ userId: 1, status: 1 })
@@ -35,8 +34,7 @@ InventoryHold.index({ status: 1, expiresAt: 1 })
 
 /* Order history entry:
     One officer change to a purchase: a payment status change (from/to are statuses), a
-    follow-up entry (from/to are a follow-up status or "none"; entries saved before follow-up
-    statuses existed use "awaiting" for contacted), or an amount received change (from/to are
+    follow-up entry (from/to are a follow-up status or "none"), or an amount received change (from/to are
     whole cents as text, or "none" before any amount was recorded), a pickup entry (from/to are
     not_picked_up or picked_up), or a note: an officer's own
     log entry with a title (its topic) and no from/to. note is the officer's optional reason on a
@@ -44,7 +42,7 @@ InventoryHold.index({ status: 1, expiresAt: 1 })
     afterPickup is true on a payment entry that moved a picked-up order away from Paid.
 */
 export const OrderHistoryEntry = new mongoose.Schema({
-    changedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', required: true },
+    by: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', required: true },
     at: { type: Date, required: true },
     kind: { type: String, enum: ['payment', 'follow_up', 'amount_received', 'pickup', 'note'], required: true },
     from: { type: String, required: function () { return this.kind !== 'note' } },
@@ -56,8 +54,8 @@ export const OrderHistoryEntry = new mongoose.Schema({
 
 const FollowUp = new mongoose.Schema({
     status: { type: String, enum: ['contacted', 'will_pay', 'says_paid', null], default: null },
-    updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', default: null },
-    updatedAt: { type: Date, default: null }
+    by: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', default: null },
+    at: { type: Date, default: null }
 }, { _id: false });
 
 const Pickup = new mongoose.Schema({
@@ -71,8 +69,8 @@ const Pickup = new mongoose.Schema({
     review.revision increases with every officer change so stale decisions are refused.
     payment.venmo is the username the buyer confirmed with; it stays as given if their saved one changes.
     payment.receivedCents is what the officer saw arrive in Venmo, or null if unrecorded.
-    followUp.status is null after closing a follow-up; the updater and timestamp stay on the object.
-    followUp itself is null when there is no status or updater metadata to preserve.
+    followUp.status is null after closing a follow-up; by and at stay, naming who closed it and when.
+    followUp itself is null when no follow-up was ever recorded.
     pickup is null until an officer marks the order picked up, or after they clear the mark.
     attribution records the tracked link and the buyer's optional answer about how they heard of the sale.
 */

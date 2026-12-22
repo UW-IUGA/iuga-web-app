@@ -112,18 +112,13 @@ const REVIEW_PROJECTION = {
   amountReceivedCents: "$payment.receivedCents",
   awaitingStudentReply: { $ne: [{ $ifNull: ["$followUp.status", null] }, null] },
   followUpStatus: "$followUp.status",
-  followUpUpdatedBy: "$followUp.updatedBy",
-  followUpUpdatedAt: "$followUp.updatedAt",
+  followUpUpdatedBy: "$followUp.by",
+  followUpUpdatedAt: "$followUp.at",
   pickedUpAt: "$pickup.at",
   pickedUpBy: "$pickup.by",
   referral: "$attribution.refCode",
   heardFrom: "$attribution.heardFrom",
 };
-
-// Orders saved before follow-up statuses existed only marked "awaiting a reply", which means contacted.
-function legacyFollowUp(value) {
-  return value === "awaiting" ? "contacted" : value;
-}
 
 function currentFollowUp(purchase) {
   return purchase.followUpStatus ?? (purchase.awaitingStudentReply === true ? "contacted" : null);
@@ -136,7 +131,7 @@ function currentFollowUp(purchase) {
 async function toReviewRecords(models, rows) {
   const actorIds = new Set();
   for (const row of rows) {
-    for (const entry of row.recentHistory ?? []) actorIds.add(String(entry.changedBy));
+    for (const entry of row.recentHistory ?? []) actorIds.add(String(entry.by));
     if (row.followUpUpdatedBy) actorIds.add(String(row.followUpUpdatedBy));
     if (row.pickedUpBy) actorIds.add(String(row.pickedUpBy));
   }
@@ -165,8 +160,7 @@ async function toReviewRecords(models, rows) {
     buyer: buyerProfile ? buyerView(buyerProfile) : null,
     recentHistory: (recentHistory ?? []).map((entry) => ({
       ...entry,
-      ...(entry.kind === "follow_up" && { from: legacyFollowUp(entry.from), to: legacyFollowUp(entry.to) }),
-      actorName: nameFor(entry.changedBy),
+      actorName: nameFor(entry.by),
     })),
   }));
 }
@@ -566,7 +560,7 @@ async function paymentChange(models, session, purchase, status, changedBy, at, n
   if (status === "paid" && (received ?? 0) < purchase.totalCents) {
     changes["payment.receivedCents"] = purchase.totalCents;
     history.push({
-      changedBy, at, kind: "amount_received", from: amountText(received), to: String(purchase.totalCents),
+      by: changedBy, at, kind: "amount_received", from: amountText(received), to: String(purchase.totalCents),
     });
   }
   if ((status === "pending" || status === "not_paid") && received != null && received >= purchase.totalCents) {
@@ -574,12 +568,12 @@ async function paymentChange(models, session, purchase, status, changedBy, at, n
     if (restored !== received) {
       changes["payment.receivedCents"] = restored;
       history.push({
-        changedBy, at, kind: "amount_received", from: amountText(purchase.amountReceivedCents), to: amountText(restored),
+        by: changedBy, at, kind: "amount_received", from: amountText(purchase.amountReceivedCents), to: amountText(restored),
       });
     }
   }
   history.push({
-    changedBy,
+    by: changedBy,
     at,
     kind: "payment",
     from: purchase.status,
@@ -589,8 +583,8 @@ async function paymentChange(models, session, purchase, status, changedBy, at, n
   });
   const followUp = currentFollowUp(purchase);
   if (followUp) {
-    history.push({ changedBy, at, kind: "follow_up", from: followUp, to: "none" });
-    changes.followUp = { status: null, updatedBy: changedBy, updatedAt: at };
+    history.push({ by: changedBy, at, kind: "follow_up", from: followUp, to: "none" });
+    changes.followUp = { status: null, by: changedBy, at };
   }
   return { changes, history };
 }
@@ -663,7 +657,7 @@ export async function setAmountReceived(models, { purchaseId, amountReceivedCent
     const at = new Date(nowMs);
     let changes = { "payment.receivedCents": amountReceivedCents };
     const history = [{
-      changedBy, at, kind: "amount_received", from: amountText(purchase.amountReceivedCents), to: String(amountReceivedCents),
+      by: changedBy, at, kind: "amount_received", from: amountText(purchase.amountReceivedCents), to: String(amountReceivedCents),
     }];
     if (amountReceivedCents >= purchase.totalCents) {
       const paid = await paymentChange(models, session, { ...purchase, amountReceivedCents }, "paid", changedBy, at);
@@ -705,11 +699,11 @@ export async function setFollowUp(models, { purchaseId, followUpStatus, note, ex
     { _id: purchase._id, ...revisionFilter(expectedRevision) },
     {
       $set: {
-        followUp: { status: open ? followUpStatus : null, updatedBy: changedBy, updatedAt: at },
+        followUp: { status: open ? followUpStatus : null, by: changedBy, at },
         "review.revision": expectedRevision + 1,
       },
       $push: {
-        "review.history": { changedBy, at, kind: "follow_up", from: current, to: followUpStatus, ...(note && { note }) },
+        "review.history": { by: changedBy, at, kind: "follow_up", from: current, to: followUpStatus, ...(note && { note }) },
       },
     },
   );
@@ -756,7 +750,7 @@ export async function setPickup(models, { purchaseId, pickedUp, expectedRevision
       },
       $push: {
         "review.history": {
-          changedBy,
+          by: changedBy,
           at,
           kind: "pickup",
           from: pickedUp ? "not_picked_up" : "picked_up",
@@ -788,7 +782,7 @@ export async function addNote(models, { purchaseId, title, note, expectedRevisio
     { _id: purchase._id, ...revisionFilter(expectedRevision) },
     {
       $set: { "review.revision": expectedRevision + 1 },
-      $push: { "review.history": { changedBy, at: new Date(nowMs), kind: "note", title, ...(note && { note }) } },
+      $push: { "review.history": { by: changedBy, at: new Date(nowMs), kind: "note", title, ...(note && { note }) } },
     },
   );
   if (updated.matchedCount !== 1) {

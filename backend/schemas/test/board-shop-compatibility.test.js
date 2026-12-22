@@ -84,7 +84,6 @@ test("shop holds retain the reservation needed to confirm a purchase", async () 
     lines: purchase.lines,
     status: "confirmed",
     expiresAt: new Date("2026-11-05T18:15:00Z"),
-    orderId: new mongoose.Types.ObjectId(),
   };
   const hold = new InventoryHold(reservation);
   await hold.validate();
@@ -96,15 +95,15 @@ test("shop holds retain the reservation needed to confirm a purchase", async () 
 
 test("purchase reviews retain payment, follow-up, pickup, and officer history", async () => {
   const history = [
-    { kind: "payment", from: "pending", to: "paid", changedBy: officerId, at: confirmedAt, afterPickup: false },
-    { kind: "amount_received", from: "none", to: "3200", changedBy: officerId, at: confirmedAt },
-    { kind: "follow_up", from: "none", to: "contacted", changedBy: officerId, at: confirmedAt },
-    { kind: "pickup", from: "not_picked_up", to: "picked_up", changedBy: officerId, at: confirmedAt },
-    { kind: "note", title: "Receipt checked", note: "Confirmed in Venmo", changedBy: officerId, at: confirmedAt },
+    { kind: "payment", from: "pending", to: "paid", by: officerId, at: confirmedAt, afterPickup: false },
+    { kind: "amount_received", from: "none", to: "3200", by: officerId, at: confirmedAt },
+    { kind: "follow_up", from: "none", to: "contacted", by: officerId, at: confirmedAt },
+    { kind: "pickup", from: "not_picked_up", to: "picked_up", by: officerId, at: confirmedAt },
+    { kind: "note", title: "Receipt checked", note: "Confirmed in Venmo", by: officerId, at: confirmedAt },
   ];
   const review = {
     payment: { ...checkoutPurchase().payment, receivedCents: 3200 },
-    followUp: { status: null, updatedBy: officerId, updatedAt: confirmedAt },
+    followUp: { status: null, by: officerId, at: confirmedAt },
     pickup: { at: confirmedAt, by: officerId },
     review: { revision: 5, history },
   };
@@ -124,7 +123,7 @@ test("invalid review amounts and unattributed history are rejected", async () =>
   });
   await assert.rejects(purchase.validate(), (error) => {
     assert.ok(error.errors["payment.receivedCents"]);
-    assert.ok(error.errors["review.history.0.changedBy"]);
+    assert.ok(error.errors["review.history.0.by"]);
     return true;
   });
 });

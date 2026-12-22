@@ -291,16 +291,6 @@ async function main() {
     if (ifEmpty) {
       await moveSeedOrdersOffCheckoutDrop(Order, InventoryHold);
       existingPurchases = await Order.find({ "catalog.version": CATALOG_VERSION }).select("_id holdId").lean();
-      for (const purchase of existingPurchases) {
-        await InventoryHold.updateOne(
-          {
-            _id: purchase.holdId,
-            "catalog.version": CATALOG_VERSION,
-            orderId: null,
-          },
-          { $set: { orderId: purchase._id } }
-        );
-      }
       if (existingPurchases.length >= orders.length) {
         await syncSeedStockCounters(stockModels);
         console.log(`[seed] seeded orders already exist in ${mongoose.connection.name}; skipping. Run npm run seed:shop to reset them.`);
@@ -316,7 +306,6 @@ async function main() {
         "catalog.version": CATALOG_VERSION,
         "catalog.id": SEED_CATALOG_ID,
         status: "confirmed",
-        orderId: null,
       }).lean()).filter((hold) => !linkedHoldIds.has(String(hold._id)));
     }
 
@@ -392,17 +381,8 @@ async function main() {
         confirmedAt,
         followUp: order.awaitingReply === true ? { status: "contacted" } : null,
       };
-      const purchase = ifEmpty
-        ? await createOrFindSeedPurchase(Order, purchaseData, order, index)
-        : await Order.create(purchaseData);
-      await InventoryHold.updateOne(
-        {
-          _id: savedHold._id,
-          "catalog.version": CATALOG_VERSION,
-          $or: [{ orderId: null }, { orderId: purchase._id }],
-        },
-        { $set: { orderId: purchase._id } }
-      );
+      if (ifEmpty) await createOrFindSeedPurchase(Order, purchaseData, order, index);
+      else await Order.create(purchaseData);
     }
     await syncSeedStockCounters(stockModels);
     console.log(`[seed] ${users.length} students and ${orders.length} purchases written to ${mongoose.connection.name}.`);

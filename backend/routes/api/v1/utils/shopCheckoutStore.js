@@ -333,7 +333,6 @@ export async function confirmHold(models, { holdId, userId, catalogId, venmoUser
       }],
       { session },
     );
-    await models.InventoryHold.updateOne({ _id: holdId }, { $set: { orderId: purchase._id } }, { session });
     await models.User.updateOne(
       { _id: userId },
       { $set: { "contact.venmo": venmoUsername, "contact.phone": phoneNumber } },

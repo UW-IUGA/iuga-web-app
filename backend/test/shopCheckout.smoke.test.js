@@ -603,9 +603,9 @@ run("shop manual Venmo checkout against the real backend", () => {
 
     const confirmedHold = await holdDocument(hold.id);
     assert.equal(confirmedHold.status, "confirmed");
-    assert.equal(String(confirmedHold.orderId), purchase.id);
     const purchases = await models.Order.find({}).lean();
     assert.equal(purchases.length, 1);
+    assert.equal(String(purchases[0]._id), purchase.id);
     assert.equal(String(purchases[0].holdId), hold.id);
     assert.deepEqual(lineFields(purchases[0].lines), lineFields(confirmedHold.lines));
     assert.equal((await models.User.findById(student.userId).select("+contact.venmo").lean()).contact.venmo, "jane.doe");

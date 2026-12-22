@@ -805,7 +805,7 @@ run("shop purchase review on a replica set", () => {
       const coveredBefore = await legacyPurchase({ userId: student._id, catalogId, lines: [line("info-hoodie")], status: "paid" });
       await models.Order.collection.updateOne(
         { _id: coveredBefore },
-        { $set: { "payment.receivedCents": 3200, "review.revision": 1, "review.history": [{ changedBy: officerId, at: new Date(), kind: "amount_received", from: "3500", to: "3200" }] } },
+        { $set: { "payment.receivedCents": 3200, "review.revision": 1, "review.history": [{ by: officerId, at: new Date(), kind: "amount_received", from: "3500", to: "3200" }] } },
       );
       assert.equal((await pay(coveredBefore, "pending", 1)).amountReceivedCents, null);
     });
@@ -959,12 +959,12 @@ run("shop purchase review on a replica set", () => {
       await assertReviewError(logFollowUp(new mongoose.Types.ObjectId(), "contacted", 0), 404);
     });
 
-    it("shows legacy awaiting history as contacted on a migrated order", async () => {
+    it("reads a migrated follow-up with no officer or time, and clears it when paid", async () => {
       const student = await buyer({ name: { first: "Legacy", last: "Awaiting" } });
       const id = await legacyPurchase({ userId: student._id, catalogId: testDrop(), lines: [line("info-hoodie")] });
       await models.Order.collection.updateOne(
         { _id: id },
-        { $set: { "followUp.status": "contacted", "review.revision": 1, "review.history": [{ changedBy: officerId, at: new Date(), kind: "follow_up", from: "none", to: "awaiting" }] } },
+        { $set: { "followUp.status": "contacted", "review.revision": 1, "review.history": [{ by: officerId, at: new Date(), kind: "follow_up", from: "none", to: "contacted" }] } },
       );
 
       const legacy = await getPurchase(models, id);

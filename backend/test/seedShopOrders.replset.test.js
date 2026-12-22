@@ -63,6 +63,13 @@ run("seed-shop-orders against a replica set", () => {
   const studentUnits = () => connection.collection("shopstudentunits");
   const count = (filter) => purchases().countDocuments({ "catalog.version": "seed", ...filter });
 
+  // Holds that no order points at, which an interrupted seed can leave behind.
+  const unpairedHolds = async () => {
+    const pairedHoldIds = await purchases().distinct("holdId", { "catalog.version": "seed" });
+    return connection.collection("inventoryholds")
+      .find({ "catalog.version": "seed", _id: { $nin: pairedHoldIds } }).toArray();
+  };
+
   // The seed's own stock drop. Real checkout counters use "fall-2026" and must never be read or written here.
   const SEED_DROP = "seed-fall-2026";
   const REAL_DROP = "fall-2026";
@@ -183,31 +190,31 @@ run("seed-shop-orders against a replica set", () => {
     assert.equal(await count({ "payment.status": "paid" }), 2, "the officer edit and original paid order remain");
     assert.equal(await count({ "payment.status": "refunded" }), 0);
     assert.equal(await holds.countDocuments({ "catalog.version": "seed" }), 11);
-    assert.equal(await holds.countDocuments({ "catalog.version": "seed", orderId: null }), 0);
+    assert.equal((await unpairedHolds()).length, 0);
     assert.equal(await users.countDocuments({ email: /^seed-/ }), 5);
     assert.ok(await users.findOne({ _id: nonseedUser.insertedId }));
     assert.ok(await purchases().findOne({ _id: nonseedPurchase.insertedId }));
   });
 
-  it("repairs a completed purchase whose hold link was interrupted", async () => {
+  it("resumes when an interrupted seed left a finished order and no unpaired hold", async () => {
     const holds = connection.collection("inventoryholds");
     await connection.db.command({
       collMod: "inventoryholds",
-      validator: { orderId: null },
+      validator: { "lines.sku": "info-hoodie" },
       validationLevel: "strict",
       validationAction: "error",
     });
     const interrupted = runSeed([]);
     assert.equal(interrupted.status, 1, interrupted.stderr);
     assert.equal(await count({}), 1);
-    assert.equal(await holds.countDocuments({ "catalog.version": "seed", orderId: null }), 1);
+    assert.equal((await unpairedHolds()).length, 0);
 
     await connection.db.command({ collMod: "inventoryholds", validator: {} });
     const recovered = runSeed(["--if-empty"]);
     assert.equal(recovered.status, 0, recovered.stderr);
     assert.equal(await count({}), 11);
     assert.equal(await holds.countDocuments({ "catalog.version": "seed" }), 11);
-    assert.equal(await holds.countDocuments({ "catalog.version": "seed", orderId: null }), 0);
+    assert.equal((await unpairedHolds()).length, 0);
   });
 
   it("resumes when an interrupted seed left only some students", async () => {
@@ -258,11 +265,11 @@ run("seed-shop-orders against a replica set", () => {
     assert.equal(await count({}), 1);
     await connection.db.command({ collMod: "orders", validator: {} });
 
-    const removedInterruptedHold = await holds.deleteOne({ "catalog.version": "seed", orderId: null });
-    assert.equal(removedInterruptedHold.deletedCount, 1);
+    const interruptedHolds = await unpairedHolds();
+    assert.equal(interruptedHolds.length, 1);
+    await holds.deleteOne({ _id: interruptedHolds[0]._id });
     const completedOrder = await purchases().findOne({ "catalog.version": "seed" });
-    const completedHold = await holds.findOne({ _id: completedOrder.holdId });
-    assert.equal(String(completedHold.orderId), String(completedOrder._id));
+    assert.ok(await holds.findOne({ _id: completedOrder.holdId }));
     await purchases().updateOne({ _id: completedOrder._id }, { $set: { "payment.status": "paid" } });
 
     const extra = 200;
@@ -279,12 +286,10 @@ run("seed-shop-orders against a replica set", () => {
     assert.equal(seededPurchases.length, expected);
     assert.equal(new Set(seededPurchases.map((purchase) => String(purchase.holdId))).size, expected);
     assert.equal(seededHolds.length, expected);
-    assert.equal(seededHolds.filter((hold) => hold.orderId == null).length, 0);
     const holdById = new Map(seededHolds.map((hold) => [String(hold._id), hold]));
     for (const purchase of seededPurchases) {
       const hold = holdById.get(String(purchase.holdId));
       assert.ok(hold, `hold for purchase ${purchase._id} exists`);
-      assert.equal(String(hold.orderId), String(purchase._id));
       assert.equal(String(hold.userId), String(purchase.userId));
     }
     const hkim = await users.findOne({ email: "seed-hkim@example.com" });
@@ -324,7 +329,7 @@ run("seed-shop-orders against a replica set", () => {
     assert.equal(recovered.status, 0, recovered.stderr);
     assert.equal(await count({}), 11 + extra);
     assert.equal(await holds.countDocuments({ "catalog.version": "seed" }), 11 + extra);
-    assert.equal(await holds.countDocuments({ "catalog.version": "seed", orderId: null }), 0);
+    assert.equal((await unpairedHolds()).length, 0);
 
     await purchases().updateOne({ "catalog.version": "seed", "payment.status": "refunded" }, { $set: { "payment.status": "paid" } });
     const restarted = runSeed(["--if-empty", "--extra", String(extra)]);
@@ -365,10 +370,7 @@ run("seed-shop-orders against a replica set", () => {
       "payment.status": "not_paid",
       "lines.sku": "info-tote-bag",
     });
-    const laterHold = await connection.collection("inventoryholds").findOne({
-      "catalog.version": "seed",
-      orderId: null,
-    });
+    const [laterHold] = await unpairedHolds();
     assert.ok(first);
     assert.ok(second);
     assert.ok(laterHold);

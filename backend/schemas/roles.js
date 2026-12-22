@@ -9,8 +9,6 @@ export const Role = new mongoose.Schema({
     desc: { type: String, default: "" },
     permissions: { type: [String], default: [] },
     isActive: { type: Boolean, default: true },
-    // Marks roles written by the local seed script, so it can find and reset them.
-    seed: Boolean,
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', default: null },
     updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', default: null }
 }, { timestamps: true })

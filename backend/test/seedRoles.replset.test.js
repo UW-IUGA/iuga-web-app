@@ -43,29 +43,25 @@ run("seed-roles against a replica set", () => {
   it("writes the seed roles and assignments, and a rerun with --if-empty keeps them", async () => {
     const first = runSeed();
     assert.equal(first.status, 0, first.stderr);
-    const ids = (await Role.find({ seed: true }).lean()).map((role) => String(role._id)).sort();
+    const ids = (await Role.find().lean()).map((role) => String(role._id)).sort();
     assert.equal(ids.length, 5);
     assert.equal(await RoleAssignment.countDocuments(), 6);
 
     const rerun = runSeed(["--if-empty"]);
     assert.equal(rerun.status, 0, rerun.stderr);
     assert.match(rerun.stdout, /skipping/);
-    assert.deepEqual((await Role.find({ seed: true }).lean()).map((role) => String(role._id)).sort(), ids);
+    assert.deepEqual((await Role.find().lean()).map((role) => String(role._id)).sort(), ids);
   });
 
-  it("stops before changing anything when a real role already uses a seed role's name", async () => {
+  it("replaces a role that uses a seed role's name in another case, and keeps other roles", async () => {
     assert.equal(runSeed().status, 0);
-    const seeded = (await Role.find({ seed: true }).lean()).map((role) => String(role._id)).sort();
-    await Role.deleteOne({ seed: true, name: "Treasurer" });
-    await Role.create({ name: "treasurer", desc: "Real role" });
+    await Role.deleteOne({ name: "Treasurer" });
+    await Role.create([{ name: "treasurer", desc: "Local role" }, { name: "Historian", desc: "Local role" }]);
 
     const result = runSeed();
-    assert.equal(result.status, 1);
-    assert.match(result.stderr, /"treasurer" already exists and is not a seed role/);
-    const left = (await Role.find({ seed: true }).lean()).map((role) => String(role._id)).sort();
-    assert.equal(left.length, 4);
-    assert.ok(left.every((id) => seeded.includes(id)));
-    assert.equal(await RoleAssignment.countDocuments(), 6);
-    assert.equal(await Role.countDocuments({ seed: { $ne: true } }), 1);
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual((await Role.find().lean()).map((role) => role.name).sort(), [
+      "Events Chair", "Historian", "Merch Lead", "President", "Retired Role", "Treasurer",
+    ]);
   });
 });

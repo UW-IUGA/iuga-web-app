@@ -6,7 +6,8 @@ Usage:   DB_URI=<local uri> node backend/scripts/seed-roles.mjs [--if-empty]
          unless their assigned students were removed (e.g. by a manual shop seed reset).
          Without it, the script always resets the seeded roles and their assignments.
          npm start runs it with --if-empty on every local start.
-Marks:   Seed roles have seed: true. Seed users have an email of the form
+Marks:   Seed roles are matched by name, ignoring case, so a reset also replaces a role you made
+         with the same name. Seed users have an email of the form
          "seed-*@example.com", the same students the shop seed writes.
 Safety:  Refuses any DB_URI whose host is not loopback.
 */
@@ -98,27 +99,21 @@ async function main() {
 
   try {
     await Promise.all([User.init(), Role.init(), RoleAssignment.init()]);
-    const existing = await Role.find({ seed: true }).select("_id").lean();
+    const existing = await Role.find({ name: { $in: ROLES.map((role) => role.name) } })
+      .collation({ locale: "en", strength: 2 })
+      .select("_id")
+      .lean();
+    const existingIds = existing.map((role) => role._id);
     // A manual shop seed reset recreates the students, which orphans their assignments; reseed then.
-    const assignedUserIds = await RoleAssignment.distinct("userId", { roleId: { $in: existing.map((role) => role._id) } });
+    const assignedUserIds = await RoleAssignment.distinct("userId", { roleId: { $in: existingIds } });
     const liveUsers = await User.countDocuments({ _id: { $in: assignedUserIds } });
     if (ifEmpty && existing.length > 0 && liveUsers === assignedUserIds.length) {
       console.log(`[seed] seeded roles already exist in ${mongoose.connection.name}; skipping. Run npm run seed:roles to reset them.`);
       return;
     }
 
-    // Role names are unique ignoring case, so a real role with a seed name would stop the insert halfway.
-    const clashes = await Role.find({ seed: { $ne: true }, name: { $in: ROLES.map((role) => role.name) } })
-      .collation({ locale: "en", strength: 2 })
-      .select("name")
-      .lean();
-    if (clashes.length > 0) {
-      const names = clashes.map((role) => `"${role.name}"`).join(", ");
-      throw new Error(`Not seeding roles: ${names} already exists and is not a seed role. Rename it, then run npm run seed:roles.`);
-    }
-
-    await RoleAssignment.deleteMany({ roleId: { $in: existing.map((role) => role._id) } });
-    await Role.deleteMany({ seed: true });
+    await RoleAssignment.deleteMany({ roleId: { $in: existingIds } });
+    await Role.deleteMany({ _id: { $in: existingIds } });
 
     // Shares students with the shop seed; whichever runs first creates them.
     const users = new Map();
@@ -136,7 +131,7 @@ async function main() {
       users.set(s.key, user);
     }
 
-    const roles = await Role.insertMany(ROLES.map(({ key, ...role }) => ({ ...role, seed: true })));
+    const roles = await Role.insertMany(ROLES.map(({ key, ...role }) => role));
     const roleByKey = new Map(roles.map((role, index) => [ROLES[index].key, role]));
     const now = Date.now();
     await RoleAssignment.insertMany(

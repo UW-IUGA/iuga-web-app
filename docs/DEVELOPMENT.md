@@ -34,7 +34,7 @@ Each seed runs with `--if-empty`: it fills in missing seeded records and leaves 
 
 ### Officer roles
 
-Five fictional roles (one inactive) and six assignments (one deactivated, one expired) for the seeded `seed-*` students. `npm run seed:roles` resets them. If a manual `seed:shop` reset recreates the students, the next `npm start` reseeds the roles.
+Five fictional roles (one inactive) and six assignments (one deactivated, one expired) for the seeded `seed-*` students. `npm run seed:roles` resets them, replacing any role with one of those five names. If a manual `seed:shop` reset recreates the students, the next `npm start` reseeds the roles.
 
 ### Insights data
 

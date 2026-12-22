@@ -1,7 +1,6 @@
 /*
-Purpose: Define the active catalog for IUGA shop drops and provide pure
-         helpers for sale state calculation, public catalog projection, cart validation,
-         and checkout session expiration.
+Purpose: Provide pure helpers for the shop catalog: versioning, sale state calculation, public
+         catalog projection, cart validation, and checkout session expiration.
 
 Authentication/Authorization Requirements: N/A (pure utility module, not a route)
 
@@ -17,35 +16,6 @@ import { createHash } from "node:crypto";
 import { DEFAULT_PER_STUDENT_LIMIT } from "./shopHolds.js";
 import { limitFor } from "./shopLimits.js";
 
-const FUNDRAISER_ITEMS = Object.freeze([
-  Object.freeze({
-    sku: "finals-care-bag-tier-1",
-    name: "Finals Care Bag (Tier 1)",
-    sizes: Object.freeze(["One Size"]),
-    unitPriceCents: 600,
-  }),
-  Object.freeze({
-    sku: "finals-care-bag-tier-2",
-    name: "Finals Care Bag (Tier 2)",
-    sizes: Object.freeze(["One Size"]),
-    unitPriceCents: 1100,
-  }),
-]);
-
-// Require a timezone so the deployed clock cannot move a sale between environments.
-function configuredTime(value) {
-  if (!/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(value ?? "")) {
-    return null;
-  }
-  const day = value.slice(0, 10);
-  const midnight = new Date(`${day}T00:00:00Z`);
-  if (!Number.isFinite(midnight.valueOf()) || midnight.toISOString().slice(0, 10) !== day) {
-    return null;
-  }
-  const timestamp = Date.parse(value);
-  return Number.isFinite(timestamp) ? new Date(timestamp).toISOString() : null;
-}
-
 /*
  * @behavior Identify what a buyer is agreeing to purchase, so a cart built from outdated products can be refused.
  *           Sale dates are left out so extending a sale does not refuse carts that are already open.
@@ -55,19 +25,6 @@ export function catalogVersionFor({ catalogId, currency, items }) {
   const products = items.map(({ sku, name, sizes, unitPriceCents }) => ({ sku, name, sizes, unitPriceCents }));
   const fingerprint = createHash("sha256").update(JSON.stringify({ currency, products })).digest("hex").slice(0, 12);
   return `${catalogId}-${fingerprint}`;
-}
-
-export function loadFundraiserCatalog(env = process.env) {
-  const opensAt = configuredTime(env.SHOP_FINALS_OPENS_AT);
-  const closesAt = configuredTime(env.SHOP_FINALS_CLOSES_AT);
-  const hasSaleWindow = opensAt && closesAt && opensAt < closesAt;
-  const products = { catalogId: "finals-care-bags-2026", currency: "usd", items: FUNDRAISER_ITEMS };
-  return Object.freeze({
-    ...products,
-    catalogVersion: catalogVersionFor(products),
-    opensAt: hasSaleWindow ? opensAt : null,
-    closesAt: hasSaleWindow ? closesAt : null,
-  });
 }
 
 /*

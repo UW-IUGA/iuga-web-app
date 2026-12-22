@@ -226,7 +226,7 @@ run("shop manual Venmo checkout against the real backend", () => {
           `(opensAt ${catalog.opensAt}, closesAt ${catalog.closesAt}).`,
       );
     }
-    assert.equal(catalog.catalogId, "finals-care-bags-2026");
+    assert.equal(catalog.catalogId, "smoke-sale");
     assert.deepEqual(catalog.items.map(({ sku, unitPriceCents }) => [sku, unitPriceCents]), [[TIER_1, 600], [TIER_2, 1100]]);
     catalogId = catalog.catalogId;
     catalogVersion = catalog.catalogVersion;
@@ -335,8 +335,6 @@ run("shop manual Venmo checkout against the real backend", () => {
     };
     if (manualCheckoutExposed) {
       env.SHOP_MANUAL_CHECKOUT_EXPOSED = "true";
-      env.SHOP_FINALS_OPENS_AT = new Date(Date.now() - 24 * 60 * MINUTE_MS).toISOString();
-      env.SHOP_FINALS_CLOSES_AT = new Date(Date.now() + 24 * 60 * MINUTE_MS).toISOString();
     }
     return env;
   }

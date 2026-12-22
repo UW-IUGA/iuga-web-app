@@ -3,7 +3,6 @@ import { afterEach, describe, it, mock } from "node:test";
 import { createShopRouter } from "../routes/api/v1/controllers/shop.js";
 import { ShopHoldError } from "../routes/api/v1/utils/shopCheckoutStore.js";
 import { shopCatalog } from "./shopCatalogFixture.js";
-import { loadFundraiserCatalog } from "../routes/api/v1/utils/shopCatalog.js";
 import { makeTestApi } from "./testApi.js";
 
 const USER_ID = "64b0000000000000000000aa";
@@ -94,25 +93,22 @@ afterEach(() => {
   mock.restoreAll();
 });
 
-it("rejects a superseded quote and legacy merchandise before touching checkout storage", async () => {
-  const catalog = loadFundraiserCatalog({
-    SHOP_FINALS_OPENS_AT: "2026-12-07T17:00:00Z",
-    SHOP_FINALS_CLOSES_AT: "2026-12-12T01:00:00Z",
-  });
+it("rejects a superseded quote and a product from another sale before touching checkout storage", async () => {
+  const mug = { sku: "info-mug", name: "Mug", sizes: ["One Size"], unitPriceCents: 1200 };
+  const catalog = { ...shopCatalog, catalogId: "winter-2027", catalogVersion: "winter-2027-v1", items: [mug] };
   const { api, store } = await setup({ catalog, nowMs: Date.parse(catalog.opensAt) });
   try {
-    const [tierOne] = catalog.items;
     const stale = await api.request("POST", "/api/v1/shop/holds", {
       catalogVersion: shopCatalog.catalogVersion,
-      items: [{ sku: tierOne.sku, size: "One Size", quantity: 1 }],
+      items: [{ sku: mug.sku, size: "One Size", quantity: 1 }],
     });
     assert.equal(stale.status, 409);
 
-    const legacy = await api.request("POST", "/api/v1/shop/holds", {
+    const otherSale = await api.request("POST", "/api/v1/shop/holds", {
       catalogVersion: catalog.catalogVersion,
       items: CART,
     });
-    assert.equal(legacy.status, 400);
+    assert.equal(otherSale.status, 400);
     assert.deepEqual(store.calls, []);
   } finally {
     await api.close();

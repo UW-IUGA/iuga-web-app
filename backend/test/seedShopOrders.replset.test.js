@@ -48,8 +48,7 @@ run("seed-shop-orders against a replica set", () => {
       DropInventory: connection.model("ShopCapacity", schemas.DropInventory),
       UserProductCount: connection.model("ShopStudentUnits", schemas.UserProductCount),
       CheckoutRevision: connection.model("ShopStudentCheckouts", schemas.CheckoutRevision),
-      ProductLimit: connection.model("ShopProductLimits", schemas.ProductLimit),
-      DefaultProductLimit: connection.model("ShopLimitDefault", schemas.DefaultProductLimit),
+      StoreSettings: connection.model("StoreSettings", schemas.StoreSettings, "storesettings"),
       User: connection.model("Users", schemas.User),
     };
   });

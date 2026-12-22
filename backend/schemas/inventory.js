@@ -32,13 +32,3 @@ export const CheckoutRevision = new mongoose.Schema({
     _id: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', required: true },
     revision: { type: Number, required: true, default: 0 }
 })
-
-/* Product limit:
-    Per-student limit for one product, keyed by SKU and shared across all drops. A product without a
-    document uses the default in shop limit defaults (ShopLimitDefault). Every write must set
-    perStudentLimit explicitly.
-*/
-export const ProductLimit = new mongoose.Schema({
-    sku: { type: String, required: true, unique: true },
-    perStudentLimit: { type: Number, required: true, min: 1 }
-}, { timestamps: true })

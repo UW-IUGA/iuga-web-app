@@ -41,11 +41,10 @@ const CLOSED_MESSAGE =
   "Online checkout is temporarily unavailable. Your cart has not changed; please check back later.";
 const EXPIRED_MESSAGE = "This hold has expired. Its items have been released.";
 
-const SHOP_MODEL_NAMES = ["InventoryHold", "Order", "DropInventory", "UserProductCount", "CheckoutRevision", "ProductLimit"];
+const SHOP_MODEL_NAMES = ["InventoryHold", "Order", "DropInventory", "UserProductCount", "CheckoutRevision", "StoreSettings"];
 const REQUIRED_UNIQUE_INDEXES = [
   { model: "DropInventory", key: { catalogId: 1, sku: 1 } },
   { model: "UserProductCount", key: { userId: 1, sku: 1 } },
-  { model: "ProductLimit", key: { sku: 1 } },
   { model: "Order", key: { holdId: 1 } },
 ];
 
@@ -213,7 +212,7 @@ run("shop manual Venmo checkout against the real backend", () => {
       DropInventory: connection.model("ShopCapacity", schemas.DropInventory),
       UserProductCount: connection.model("ShopStudentUnits", schemas.UserProductCount),
       CheckoutRevision: connection.model("ShopStudentCheckouts", schemas.CheckoutRevision),
-      ProductLimit: connection.model("ShopProductLimits", schemas.ProductLimit),
+      StoreSettings: connection.model("StoreSettings", schemas.StoreSettings, "storesettings"),
       User: connection.model("Users", schemas.User),
     };
 
@@ -408,7 +407,11 @@ run("shop manual Venmo checkout against the real backend", () => {
   }
 
   async function seedPerStudentLimit(sku, perStudentLimit) {
-    await models.ProductLimit.create({ sku, perStudentLimit });
+    await models.StoreSettings.updateOne(
+      { _id: "shop" },
+      { $set: { [`limits.bySku.${sku}`]: perStudentLimit } },
+      { upsert: true },
+    );
   }
 
   async function reservedUnits(sku) {
@@ -437,7 +440,7 @@ run("shop manual Venmo checkout against the real backend", () => {
       models.Order.find({}).sort({ _id: 1 }).lean(),
       models.DropInventory.find({}).sort({ _id: 1 }).lean(),
       models.UserProductCount.find({}).sort({ _id: 1 }).lean(),
-      models.ProductLimit.find({}).sort({ _id: 1 }).lean(),
+      models.StoreSettings.find({}).sort({ _id: 1 }).lean(),
     ]);
     return { holds, purchases, capacity, unitsByStudent, limits };
   }

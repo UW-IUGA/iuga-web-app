@@ -36,9 +36,7 @@ run("shop checkout store on a replica set", () => {
       DropInventory: connection.model("ShopCapacity", schemas.DropInventory),
       UserProductCount: connection.model("ShopStudentUnits", schemas.UserProductCount),
       CheckoutRevision: connection.model("ShopStudentCheckouts", schemas.CheckoutRevision),
-      ProductLimit: connection.model("ShopProductLimits", schemas.ProductLimit),
-      DefaultProductLimit: connection.model("ShopLimitDefault", schemas.DefaultProductLimit),
-      StoreSettings: connection.model("ShopSettings", schemas.StoreSettings),
+      StoreSettings: connection.model("StoreSettings", schemas.StoreSettings, "storesettings"),
       User: connection.model("Users", schemas.User),
     };
   });
@@ -190,8 +188,8 @@ run("shop checkout store on a replica set", () => {
 
     const maintenanceAt = new Date(Date.now() + 15 * 60 * 1000);
     await models.StoreSettings.updateOne(
-      { key: "shop" },
-      { $set: { newCheckoutsPaused: true, maintenanceAt } },
+      { _id: "shop" },
+      { $set: { "checkout.paused": true, "checkout.pausesAt": maintenanceAt } },
       { upsert: true },
     );
     assert.deepEqual(await findCheckoutSettings(models), {
@@ -199,7 +197,7 @@ run("shop checkout store on a replica set", () => {
       maintenanceAtMs: maintenanceAt.getTime(),
     });
 
-    await models.StoreSettings.updateOne({ key: "shop" }, { $set: { newCheckoutsPaused: false, maintenanceAt: null } });
+    await models.StoreSettings.updateOne({ _id: "shop" }, { $set: { "checkout.paused": false, "checkout.pausesAt": null } });
     assert.deepEqual(await findCheckoutSettings(models), { newCheckoutsPaused: false, maintenanceAtMs: null });
   });
 
@@ -248,10 +246,14 @@ run("shop checkout store on a replica set", () => {
     assert.equal(await studentUnits(userId, "info-crewneck"), 5);
   });
 
-  it("reads the per-product limit from its document", async () => {
+  it("reads the per-product limit from the store settings", async () => {
     const { catalogId, catalogVersion } = testDrop();
     const userId = new mongoose.Types.ObjectId();
-    await models.ProductLimit.create({ sku: "info-baseball-tee", perStudentLimit: 2 });
+    await models.StoreSettings.updateOne(
+      { _id: "shop" },
+      { $set: { "limits.bySku.info-baseball-tee": 2 } },
+      { upsert: true },
+    );
     invalidateLimits();
 
     await assertRejected(
@@ -261,6 +263,30 @@ run("shop checkout store on a replica set", () => {
     );
     await createHold(models, { userId, catalogId, catalogVersion, lines: [line("info-baseball-tee", 2)], nowMs: Date.now() });
     assert.equal(await studentUnits(userId, "info-baseball-tee"), 2);
+  });
+
+  it("reads the default per-student limit an officer sets in the store settings", async () => {
+    const { catalogId, catalogVersion } = testDrop();
+    const userId = new mongoose.Types.ObjectId();
+    await models.StoreSettings.updateOne(
+      { _id: "shop" },
+      { $set: { "limits.defaultPerStudent": 3 } },
+      { upsert: true },
+    );
+    invalidateLimits();
+
+    try {
+      await assertRejected(
+        createHold(models, { userId, catalogId, catalogVersion, lines: [line("info-crewneck", 4)], nowMs: Date.now() }),
+        409,
+        /limited to 3 per student/,
+      );
+      await createHold(models, { userId, catalogId, catalogVersion, lines: [line("info-crewneck", 3)], nowMs: Date.now() });
+      assert.equal(await studentUnits(userId, "info-crewneck"), 3);
+    } finally {
+      await models.StoreSettings.updateOne({ _id: "shop" }, { $unset: { "limits.defaultPerStudent": "" } });
+      invalidateLimits();
+    }
   });
 
   it("replaces the student's active hold when they check out again", async () => {

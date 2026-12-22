@@ -39,9 +39,7 @@ run("shop purchase review on a replica set", () => {
       DropInventory: connection.model("ShopCapacity", schemas.DropInventory),
       UserProductCount: connection.model("ShopStudentUnits", schemas.UserProductCount),
       CheckoutRevision: connection.model("ShopStudentCheckouts", schemas.CheckoutRevision),
-      ProductLimit: connection.model("ShopProductLimits", schemas.ProductLimit),
-      DefaultProductLimit: connection.model("ShopLimitDefault", schemas.DefaultProductLimit),
-      StoreSettings: connection.model("ShopSettings", schemas.StoreSettings),
+      StoreSettings: connection.model("StoreSettings", schemas.StoreSettings, "storesettings"),
       User: connection.model("Users", schemas.User),
     };
     await models.Order.init();

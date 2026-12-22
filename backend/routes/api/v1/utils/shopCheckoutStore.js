@@ -368,10 +368,11 @@ export async function findLimits(models) {
  */
 export async function findCheckoutSettings(models) {
   const settings = await models.StoreSettings
-    .findOne({ key: "shop" }, { _id: 0, newCheckoutsPaused: 1, maintenanceAt: 1 })
+    .findOne({ _id: "shop" }, { _id: 0, checkout: 1 })
     .lean();
+  const pausesAt = settings?.checkout?.pausesAt;
   return {
-    newCheckoutsPaused: settings?.newCheckoutsPaused === true,
-    maintenanceAtMs: settings?.maintenanceAt ? new Date(settings.maintenanceAt).getTime() : null,
+    newCheckoutsPaused: settings?.checkout?.paused === true,
+    maintenanceAtMs: pausesAt ? new Date(pausesAt).getTime() : null,
   };
 }

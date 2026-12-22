@@ -170,19 +170,19 @@ A deploy signs every student out, because sign-in sessions live in the app's mem
 **With a warning (preferred).** Announce a maintenance time, here 15 minutes from now. Students with items in their cart see a countdown banner on every page, checkout keeps working until then, and holds started in the meantime end at that time. When it arrives, new checkouts stop on their own:
 
 ```js
-db.shopsettings.updateOne({ key: "shop" }, { $set: { maintenanceAt: new Date(Date.now() + 15 * 60 * 1000) } }, { upsert: true })
+db.storesettings.updateOne({ _id: "shop" }, { $set: { "checkout.pausesAt": new Date(Date.now() + 15 * 60 * 1000) } }, { upsert: true })
 ```
 
 After the update, clear it so checkout opens again and the banner goes away:
 
 ```js
-db.shopsettings.updateOne({ key: "shop" }, { $set: { maintenanceAt: null } })
+db.storesettings.updateOne({ _id: "shop" }, { $set: { "checkout.pausesAt": null } })
 ```
 
 **Right away.** Pause new checkouts now. Students with a hold can still confirm it; everyone else sees "Checkout is paused for a few minutes":
 
 ```js
-db.shopsettings.updateOne({ key: "shop" }, { $set: { newCheckoutsPaused: true } }, { upsert: true })
+db.storesettings.updateOne({ _id: "shop" }, { $set: { "checkout.paused": true } }, { upsert: true })
 ```
 
 Count the holds still in progress. Deploy when this reaches 0, which takes at most one hold duration (15 minutes by default):
@@ -194,7 +194,7 @@ db.shopholds.countDocuments({ status: "active", expiresAt: { $gt: new Date() } }
 Turn checkout back on:
 
 ```js
-db.shopsettings.updateOne({ key: "shop" }, { $set: { newCheckoutsPaused: false } })
+db.storesettings.updateOne({ _id: "shop" }, { $set: { "checkout.paused": false } })
 ```
 
 ### 2.7 Give an officer access

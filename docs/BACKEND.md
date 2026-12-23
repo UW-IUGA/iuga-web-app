@@ -34,6 +34,7 @@ backend/
 │   └── spaRoutes.js         ← SPA shell routes served from the compiled frontend
 ├── models.js                ← Database connection + model registration
 ├── committeeRecruitment.js  ← Creative committee recruitment seed
+├── errorUtil.js             ← DUPLICATE_KEY and HttpError, used across the backend
 ├── schemas/                 ← Shared Mongoose schemas
 ├── routes/
 │   └── api/v1/

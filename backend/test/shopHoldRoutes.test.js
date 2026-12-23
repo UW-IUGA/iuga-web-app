@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it, mock } from "node:test";
 import { createShopRouter } from "../routes/api/v1/controllers/shop.js";
-import { ShopHoldError } from "../routes/api/v1/utils/shopCheckoutStore.js";
 import { shopCatalog } from "./shopCatalogFixture.js";
 import { makeTestApi } from "./testApi.js";
+import { HttpError } from "../errorUtil.js";
 
 const USER_ID = "64b0000000000000000000aa";
 const HOLD_ID = "64b000000000000000000001";
@@ -34,7 +34,7 @@ function storedPurchase(overrides = {}) {
   };
 }
 
-// Records every store call. Each method returns its entry in `results`; a ShopHoldError or Error is thrown.
+// Records every store call. Each method returns its entry in `results`; an HttpError or Error is thrown.
 function fakeStore(results = {}) {
   const calls = [];
   const defaults = {
@@ -345,7 +345,7 @@ describe("POST /api/v1/shop/holds", () => {
 
   it("returns the store's stock or limit message with its status", async () => {
     const store = fakeStore({
-      createHold: new ShopHoldError(409, "Not enough Hoodie left in this drop."),
+      createHold: new HttpError(409, "Not enough Hoodie left in this drop."),
     });
     const { api } = await setup({ store });
     try {
@@ -416,7 +416,7 @@ describe("GET /api/v1/shop/holds/:holdId", () => {
   });
 
   it("returns 404 when the store does not find a hold for this student", async () => {
-    const store = fakeStore({ getHold: new ShopHoldError(404, "Hold not found.") });
+    const store = fakeStore({ getHold: new HttpError(404, "Hold not found.") });
     const { api } = await setup({ store });
     try {
       const response = await api.request("GET", `/api/v1/shop/holds/${HOLD_ID}`);
@@ -455,7 +455,7 @@ describe("DELETE /api/v1/shop/holds/:holdId", () => {
 
   it("returns 409 when the hold has already expired", async () => {
     const store = fakeStore({
-      cancelHold: new ShopHoldError(409, "This hold has expired. Its items have been released."),
+      cancelHold: new HttpError(409, "This hold has expired. Its items have been released."),
     });
     const { api } = await setup({ store });
     try {
@@ -502,7 +502,7 @@ describe("PATCH /api/v1/shop/holds/:holdId/lines", () => {
   });
 
   it("returns 404 when the line is not in the hold", async () => {
-    const store = fakeStore({ removeLineFromHold: new ShopHoldError(404, "That line is not in this hold.") });
+    const store = fakeStore({ removeLineFromHold: new HttpError(404, "That line is not in this hold.") });
     const { api } = await setup({ store });
     try {
       const response = await api.request("PATCH", `/api/v1/shop/holds/${HOLD_ID}/lines`, {
@@ -602,7 +602,7 @@ describe("POST /api/v1/shop/holds/:holdId/confirm", () => {
 
   it("rejects a confirmation after the deadline with 409", async () => {
     const store = fakeStore({
-      confirmHold: new ShopHoldError(409, "This hold has expired. Its items have been released."),
+      confirmHold: new HttpError(409, "This hold has expired. Its items have been released."),
     });
     const { api } = await setup({ store });
     try {

@@ -33,7 +33,7 @@ backend/
 │   ├── session.js           ← Session signing secret and cookie policy
 │   └── spaRoutes.js         ← SPA shell routes served from the compiled frontend
 ├── models.js                ← Database connection + model registration
-├── committeeRecruitment.js  ← Local recruitment campaign schema and Creative seed
+├── committeeRecruitment.js  ← Creative committee recruitment seed
 ├── schemas/                 ← Shared Mongoose schemas
 ├── routes/
 │   └── api/v1/
@@ -129,7 +129,7 @@ Assignment creation validates the target user, role, optional committee, expirat
 |---|---|---|---|
 | `GET` | `/creative` | No | Report whether the Creative Committee application is open. Returns `{ application: { isOpen: true, formUrl, closesAt } }` while an open campaign exists, otherwise `{ application: { isOpen: false } }`. Responses set `Cache-Control: no-store`. |
 
-The campaign comes from the locally defined `CommitteeRecruitment` model (not the shared schemas). Startup seeds one Creative record with `$setOnInsert`, so later database edits persist. The server decides openness (`closesAt > now`); the client falls back to the contact dialog on any error.
+The campaign is the Creative committee's `recruitment` field. Startup creates the Creative committee and its campaign only when they are missing, so later database edits persist. The server decides openness (`closesAt > now`); the client falls back to the contact dialog on any error.
 
 ### Shop (`/api/v1/shop`)
 
@@ -299,9 +299,8 @@ Use `models.Order` for queries and `schemas.Order` for the definition. `backend/
 | `CheckoutRevision` | `ShopStudentCheckouts` | `shopstudentcheckouts` |
 | `StoreSettings` | `StoreSettings` | `storesettings` |
 | `Committee` | `Committees` | `committees` |
-| `CommitteeRecruitment` | `CommitteeRecruitment` | `committeerecruitments` |
 
-Discord and committee recruitment define their schemas separately. The app no longer registers the website event request and review models, or the native RSVP (`Participants`) and feedback models. Their collections remain untouched.
+Discord defines its schemas separately. The app no longer registers the website event request and review models, or the native RSVP (`Participants`) and feedback models. Their collections remain untouched.
 
 ### Schema details
 
@@ -315,9 +314,7 @@ Based on controller usage, the schemas include these fields:
 
 **RoleAssignment**: `userId`, `roleId`, optional `committeeId`, `assignedBy`, optional `expiresAt`, `deactivated` (`{ by, at }`, or null while active). `createdAt` records when it was assigned.
 
-**Committee**: `cmeName`, `cmeDescription`, `cmeYear`
-
-**CommitteeRecruitment** (defined in `backend/committeeRecruitment.js`): `committee` (unique), `formUrl`, `closesAt`
+**Committee**: `name` (unique), `desc`, `isActive`, `recruitment` (`{ formUrl, closesAt }`, or null when the committee has no campaign)
 
 **Order**: `holdId`, `userId`, `catalogId`, `catalogVersion`, `venmoUsername`, `lines`, `totalCents`, `status` (`pending`, `paid`, `not_paid`, or `refunded`), `confirmedAt`, and the review fields: `reviewRevision` (starts at 0 and rises with every officer change; writes send it back as `expectedRevision`), `amountReceivedCents` (`null` until an amount is recorded), `followUpStatus` (`contacted`, `will_pay`, `says_paid`, or `null`), `awaitingStudentReply` (true while a follow-up is open), `followUpUpdatedBy`, `followUpUpdatedAt`, and `reviewHistory` (officer entries of kind `payment`, `follow_up`, `amount_received`, or `note`, each with actor, time, `from` and `to`, and an optional `title` and `note`). Purchases saved before review existed have none of these fields and read as revision 0 with no history. `referral` and `heardFrom` (see `POST /holds/:holdId/confirm`) are `null` when the buyer gave none.
 

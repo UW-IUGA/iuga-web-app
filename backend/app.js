@@ -42,7 +42,7 @@ if (!sessionSecret) {
 }
 
 await connectToDatabase();
-await seedCreativeRecruitment(models.CommitteeRecruitment);
+await seedCreativeRecruitment(models.Committee);
 const app = express();
 configureTrustedProxy(app);
 

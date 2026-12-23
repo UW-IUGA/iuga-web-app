@@ -6,7 +6,8 @@ Usage:   DB_URI=<local uri> node backend/scripts/seed-roles.mjs [--if-empty]
          unless their assigned students were removed (e.g. by a manual shop seed reset).
          Without it, the script always resets the seeded roles and their assignments.
          npm start runs it with --if-empty on every local start.
-Marks:   Seed roles have a roleKey starting with "seed-". Seed users have an email of the form
+Marks:   Seed roles are matched by name, ignoring case, so a reset also replaces a role you made
+         with the same name. Seed users have an email of the form
          "seed-*@example.com", the same students the shop seed writes.
 Safety:  Refuses any DB_URI whose host is not loopback.
 */
@@ -20,9 +21,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 const ROLES = [
   {
-    roleKey: "seed-president",
-    roleName: "President",
-    roleDescription: "Seeded role with every permission.",
+    key: "seed-president",
+    name: "President",
+    desc: "Seeded role with every permission.",
     permissions: [
       "users.roles.manage",
       "events.requests.manage",
@@ -33,27 +34,27 @@ const ROLES = [
     ],
   },
   {
-    roleKey: "seed-shop-lead",
-    roleName: "Merch Lead",
-    roleDescription: "Seeded role that reviews shop orders and pickups.",
+    key: "seed-shop-lead",
+    name: "Merch Lead",
+    desc: "Seeded role that reviews shop orders and pickups.",
     permissions: ["shop.purchases.review"],
   },
   {
-    roleKey: "seed-treasurer",
-    roleName: "Treasurer",
-    roleDescription: "Seeded role for event finances.",
+    key: "seed-treasurer",
+    name: "Treasurer",
+    desc: "Seeded role for event finances.",
     permissions: ["events.finance.manage", "events.purchases.complete"],
   },
   {
-    roleKey: "seed-events-chair",
-    roleName: "Events Chair",
-    roleDescription: "Seeded role for event requests.",
+    key: "seed-events-chair",
+    name: "Events Chair",
+    desc: "Seeded role for event requests.",
     permissions: ["events.requests.manage"],
   },
   {
-    roleKey: "seed-retired",
-    roleName: "Retired Role",
-    roleDescription: "Seeded inactive role; grants nothing.",
+    key: "seed-retired",
+    name: "Retired Role",
+    desc: "Seeded inactive role; grants nothing.",
     permissions: ["shop.purchases.review"],
     isActive: false,
   },
@@ -98,17 +99,21 @@ async function main() {
 
   try {
     await Promise.all([User.init(), Role.init(), RoleAssignment.init()]);
-    const existing = await Role.find({ roleKey: /^seed-/ }).select("_id").lean();
+    const existing = await Role.find({ name: { $in: ROLES.map((role) => role.name) } })
+      .collation({ locale: "en", strength: 2 })
+      .select("_id")
+      .lean();
+    const existingIds = existing.map((role) => role._id);
     // A manual shop seed reset recreates the students, which orphans their assignments; reseed then.
-    const assignedUserIds = await RoleAssignment.distinct("userId", { roleId: { $in: existing.map((role) => role._id) } });
+    const assignedUserIds = await RoleAssignment.distinct("userId", { roleId: { $in: existingIds } });
     const liveUsers = await User.countDocuments({ _id: { $in: assignedUserIds } });
     if (ifEmpty && existing.length > 0 && liveUsers === assignedUserIds.length) {
       console.log(`[seed] seeded roles already exist in ${mongoose.connection.name}; skipping. Run npm run seed:roles to reset them.`);
       return;
     }
 
-    await RoleAssignment.deleteMany({ roleId: { $in: existing.map((role) => role._id) } });
-    await Role.deleteMany({ roleKey: /^seed-/ });
+    await RoleAssignment.deleteMany({ roleId: { $in: existingIds } });
+    await Role.deleteMany({ _id: { $in: existingIds } });
 
     // Shares students with the shop seed; whichever runs first creates them.
     const users = new Map();
@@ -126,15 +131,14 @@ async function main() {
       users.set(s.key, user);
     }
 
-    const roles = await Role.insertMany(ROLES);
-    const roleByKey = new Map(roles.map((role) => [role.roleKey, role]));
+    const roles = await Role.insertMany(ROLES.map(({ key, ...role }) => role));
+    const roleByKey = new Map(roles.map((role, index) => [ROLES[index].key, role]));
     const now = Date.now();
     await RoleAssignment.insertMany(
       ASSIGNMENTS.map((a) => ({
         userId: users.get(a.student)._id,
         roleId: roleByKey.get(a.role)._id,
-        isActive: a.isActive ?? true,
-        deactivatedAt: a.isActive === false ? new Date(now - DAY_MS) : null,
+        deactivated: a.isActive === false ? { by: null, at: new Date(now - DAY_MS) } : null,
         expiresAt: a.expiresInDays != null ? new Date(now + a.expiresInDays * DAY_MS) : null,
       }))
     );

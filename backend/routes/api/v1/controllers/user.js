@@ -71,7 +71,7 @@ async function rotateSession(req) {
                   get information about the user using Graph API. Save information
                   about the user if already exists. Create user session.
 */
-router.post("/login", loginRateLimiter, async function (req, res) {
+router.post("/login", loginRateLimiter, async function (req, res, next) {
   const accessToken = readBearerToken(req.headers.authorization);
   if (!accessToken) {
     return sendError(res, 401, INVALID_AUTHORIZATION_MESSAGE);
@@ -113,8 +113,7 @@ router.post("/login", loginRateLimiter, async function (req, res) {
   try {
     await rotateSession(req);
   } catch (error) {
-    console.error("Login session rotation failed:", error?.message);
-    return sendError(res, 500);
+    return next(error);
   }
 
   try {
@@ -147,8 +146,7 @@ router.post("/login", loginRateLimiter, async function (req, res) {
     req.session.userId = user._id;
     return res.status(200).json(user);
   } catch (error) {
-    console.error("Login persistence failed:", error?.message);
-    return sendError(res, 500);
+    return next(error);
   }
 });
 
@@ -157,11 +155,10 @@ router.post("/login", loginRateLimiter, async function (req, res) {
     @method: POST
     @description: destroy user session.
 */
-router.post("/logout", requireAuth, function (req, res) {
+router.post("/logout", requireAuth, function (req, res, next) {
   req.session.destroy((error) => {
     if (error) {
-      console.error("Logout session destruction failed:", error?.message);
-      return sendError(res, 500);
+      return next(error);
     }
     return sendSuccess(res);
   });
@@ -189,13 +186,12 @@ router.get("/", requireAuth, async function (req, res) {
     - 401 { status: "error", message: "Not authenticated" } when not logged in
     - 500 when role assignments cannot be read
 */
-router.get("/permissions", requireAuth, async function (req, res) {
+router.get("/permissions", requireAuth, async function (req, res, next) {
   res.set("Cache-Control", "private, no-store");
   try {
     return sendSuccess(res, { permissions: [...(await permissionsOf(req))].sort() });
   } catch (error) {
-    console.error(error);
-    return sendError(res, 500);
+    return next(error);
   }
 });
 

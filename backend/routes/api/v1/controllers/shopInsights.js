@@ -41,7 +41,6 @@ import {
   POST_FORMATS,
   RANGE_DAYS,
 } from "../utils/shopInsights.js";
-import { HttpError } from "../../../../errorUtil.js";
 
 const OBJECT_ID_PATTERN = /^[a-f0-9]{24}$/i;
 
@@ -81,12 +80,6 @@ function readPost(body, nowMs) {
   return { fields: { publishedAt: new Date(postedMs), format: body.format, title, url } };
 }
 
-function sendInsightsFailure(res, error) {
-  if (error instanceof HttpError) return sendError(res, error.status, error.message);
-  console.error(error);
-  return sendError(res, 500);
-}
-
 /**
  * @behavior Router for the shop insights routes, mounted under /shop.
  * @param options.insightsStore — insights functions; defaults to the MongoDB-backed store
@@ -101,7 +94,7 @@ export function createShopInsightsRouter({ insightsStore = defaultInsightsStore,
     next();
   });
 
-  router.get("/insights", requireReviewer, async (req, res) => {
+  router.get("/insights", requireReviewer, async (req, res, next) => {
     const days = req.query.days === undefined ? DEFAULT_RANGE_DAYS : Number(req.query.days);
     if (!RANGE_DAYS.includes(days)) {
       return sendError(res, 400, `days must be one of ${RANGE_DAYS.join(", ")}.`);
@@ -110,28 +103,28 @@ export function createShopInsightsRouter({ insightsStore = defaultInsightsStore,
       const insights = await insightsStore.getInsights(req.models, { days, nowMs: now() });
       return sendSuccess(res, { insights });
     } catch (failure) {
-      return sendInsightsFailure(res, failure);
+      return next(failure);
     }
   });
 
-  router.post("/insights/posts", requireReviewer, async (req, res) => {
+  router.post("/insights/posts", requireReviewer, async (req, res, next) => {
     const { fields, error } = readPost(req.body, now());
     if (error) return sendError(res, 400, error);
     try {
       const post = await insightsStore.createPost(req.models, { ...fields, createdBy: req.session.userId });
       return res.status(201).json({ status: "success", post: publicPost(post) });
     } catch (failure) {
-      return sendInsightsFailure(res, failure);
+      return next(failure);
     }
   });
 
-  router.delete("/insights/posts/:postId", requireReviewer, async (req, res) => {
+  router.delete("/insights/posts/:postId", requireReviewer, async (req, res, next) => {
     if (!OBJECT_ID_PATTERN.test(req.params.postId)) return sendError(res, 404, "Post not found.");
     try {
       await insightsStore.deletePost(req.models, { postId: req.params.postId });
       return sendSuccess(res, {});
     } catch (failure) {
-      return sendInsightsFailure(res, failure);
+      return next(failure);
     }
   });
 

@@ -1,10 +1,12 @@
 /*
 Purpose: Answer the Microsoft Graph profile lookup locally, so the shop smoke suite can sign in test
-         students without network access. Preloaded into the backend child process with `node --import`.
+         students without network access, and give the server an open sale to test. Preloaded into the backend child process with `node --import`.
 Expected Request Information: Authorization: Bearer smoke:<slug> on GET https://graph.microsoft.com/v1.0/me.
 Expected Response Information: 200 with a profile for a valid slug; 401 with {} for any other token.
          Every other request goes to the original fetch unchanged.
 */
+
+import { registerHooks } from "node:module";
 
 // Replacing fetch changes every outbound request in the process, so the file refuses to load unless the
 // caller opts in with IUGA_SHOP_SMOKE=1.
@@ -13,6 +15,14 @@ if (process.env.IUGA_SHOP_SMOKE !== "1") {
     "shopSmokeGraphStub refused to load: it replaces global fetch for the Graph profile URL and only runs when IUGA_SHOP_SMOKE=1.",
   );
 }
+
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    return specifier.endsWith("/activeShopCatalog.js")
+      ? nextResolve(new URL("./shopSmokeCatalog.js", import.meta.url).href, context)
+      : nextResolve(specifier, context);
+  },
+});
 
 const GRAPH_PROFILE_URL = "https://graph.microsoft.com/v1.0/me";
 const TEST_TOKEN_PATTERN = /^Bearer smoke:([a-z0-9]{1,30})$/;

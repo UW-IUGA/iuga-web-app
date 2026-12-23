@@ -20,8 +20,8 @@ import {
   removeHoldLine,
 } from "./shopHolds.js";
 import { currentLimits, limitFor } from "./shopLimits.js";
+import { DUPLICATE_KEY } from "../../../../errorUtil.js";
 
-const DUPLICATE_KEY_ERROR = 11000;
 const SWEEP_BATCH_LIMIT = 100;
 
 const VENMO_USERNAME_MISMATCH_MESSAGE =
@@ -54,7 +54,7 @@ async function ensureCounter(Model, filter, defaults) {
   try {
     await Model.updateOne(filter, { $setOnInsert: defaults }, { upsert: true });
   } catch (error) {
-    if (error?.code !== DUPLICATE_KEY_ERROR) {
+    if (error?.code !== DUPLICATE_KEY) {
       throw error;
     }
   }

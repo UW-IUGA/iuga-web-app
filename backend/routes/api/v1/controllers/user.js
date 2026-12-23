@@ -10,6 +10,7 @@ import { sendError } from "../helpers/sendError.js";
 import { sendSuccess } from "../helpers/sendSuccess.js";
 import { permissionsOf, requireAuth } from "../utils/auth.js";
 import { createRateLimiter } from "../utils/rateLimit.js";
+import { DUPLICATE_KEY } from "../../../../errorUtil.js";
 
 var router = express.Router();
 const loginRateLimiter = createRateLimiter({
@@ -18,7 +19,6 @@ const loginRateLimiter = createRateLimiter({
 });
 const GRAPH_PROFILE_URL = "https://graph.microsoft.com/v1.0/me";
 const GRAPH_REQUEST_TIMEOUT_MS = 5000;
-const DUPLICATE_KEY_ERROR = 11000;
 const INVALID_AUTHORIZATION_MESSAGE = "Invalid access token";
 const GRAPH_UNAVAILABLE_MESSAGE = "Authentication provider unavailable";
 const INCOMPLETE_PROFILE_MESSAGE = "Authentication provider returned incomplete identity";
@@ -125,7 +125,7 @@ router.post("/login", loginRateLimiter, async function (req, res) {
         user = await new req.models.User({ name, email: profile.email }).save();
       } catch (error) {
         // Another first sign-in for this email inserted the user between our lookup and insert.
-        if (error?.code !== DUPLICATE_KEY_ERROR) throw error;
+        if (error?.code !== DUPLICATE_KEY) throw error;
         user = await req.models.User.findOne({ email: profile.email });
       }
     } else {

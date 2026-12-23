@@ -24,11 +24,11 @@ import {
   REVIEWED_MESSAGE,
   STALE_MESSAGE,
 } from "../review.js";
+import { DUPLICATE_KEY } from "../../errorUtil.js";
 
 const POSITION_LIMIT = 60;
 const REASON_LIMIT = 500;
 const STALE_CLAIM_MS = 2 * 60_000;
-const DUPLICATE_KEY = 11000;
 const LEFT_SERVER_REASON = "Left the server";
 
 const NOT_REVIEWER = "Only moderators, IUGA officers, or server admins can review RSO officer requests.";

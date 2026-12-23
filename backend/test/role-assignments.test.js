@@ -118,7 +118,7 @@ describe("role assignment API", () => {
       { page: 1, pageSize: 25, total: 26 },
     );
     assert.deepEqual(calls.find.at(-1), {});
-    assert.deepEqual(calls.sort, { uDisplayName: 1, uEmail: 1, _id: 1 });
+    assert.deepEqual(calls.sort, { "name.display": 1, email: 1, _id: 1 });
 
     const second = await api.request("GET", "/api/v1/roles/users?page=2");
     assert.deepEqual(second.body.users, [{ _id: "user25" }]);
@@ -129,10 +129,8 @@ describe("role assignment API", () => {
     await api.request("GET", "/api/v1/roles/users");
     assert.deepEqual(calls.select.split(" ").sort(), [
       "_id",
-      "uDisplayName",
-      "uEmail",
-      "uFirstName",
-      "uLastName",
+      "email",
+      "name",
     ]);
   });
 
@@ -141,8 +139,8 @@ describe("role assignment API", () => {
     assert.equal(response.status, 200);
     assert.equal(response.body.page, 1);
     const fields = calls.find.at(-1).$or.map((clause) => Object.keys(clause)[0]);
-    assert.deepEqual(fields, ["uDisplayName", "uFirstName", "uLastName", "uEmail"]);
-    assert.equal(calls.find.at(-1).$or[0].uDisplayName.source, "a\\.b");
+    assert.deepEqual(fields, ["name.display", "name.first", "name.last", "email"]);
+    assert.equal(calls.find.at(-1).$or[0]["name.display"].source, "a\\.b");
   });
 
   it("rejects a search longer than 120 characters", async () => {

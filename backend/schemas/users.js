@@ -4,15 +4,21 @@ import mongoose from 'mongoose';
     Basic information when a user signs up.
 */
 export const User = new mongoose.Schema({
-    uFirstName: String,
-    uLastName: String,
-    uDisplayName: String,
-    uEmail: String,
-    uNetId: { type: String, sparse: true, unique: true },
-    // Left out of query results (and populated user records) unless a query selects them with "+field".
-    uVenmoUsername: { type: String, trim: true, default: null, select: false },
-    uPhoneNumber: { type: String, trim: true, default: null, select: false }
+    name: {
+        first: String,
+        last: String,
+        display: String
+    },
+    email: String,
+    // Left out of query results (and populated user records) unless a query selects them with "+contact.field".
+    contact: {
+        venmo: { type: String, trim: true, default: null, select: false },
+        phone: { type: String, trim: true, default: null, select: false }
+    }
 })
+
+// Sign-in finds the user by email, so each email belongs to one user.
+User.index({ email: 1 }, { unique: true, partialFilterExpression: { email: { $type: "string" } } })
 
 /* Committees Schema:
     Members with officer access are role assignments that point at the committee.

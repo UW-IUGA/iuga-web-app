@@ -9,12 +9,13 @@ const REAL_FETCH = globalThis.fetch;
 function makeUserDoc(overrides = {}) {
   const doc = {
     _id: "user-1",
-    uFirstName: "Jane",
-    uLastName: "Doe",
-    uDisplayName: "Jane Doe",
-    uEmail: "jane@uw.edu",
-    uType: "Member",
+    name: { first: "Jane", last: "Doe", display: "Jane Doe" },
+    email: "jane@uw.edu",
     ...overrides,
+  };
+  doc.set = function set(path, value) {
+    const [, field] = path.split(".");
+    doc.name = { ...doc.name, [field]: value };
   };
   doc.save = async function save() {
     doc.saveCalls = (doc.saveCalls ?? 0) + 1;
@@ -32,7 +33,7 @@ function makeUsersModel(existing = []) {
   }
   User.docs = docs;
   User.findOne = async (filter) =>
-    docs.find((doc) => doc.uEmail === filter.uEmail) ?? null;
+    docs.find((doc) => doc.email === filter.email) ?? null;
   return User;
 }
 
@@ -207,14 +208,46 @@ describe("POST /user/login", () => {
 
       assert.equal(result.status, 200);
       assert.equal(result.session.email, "jdoe@uw.edu");
-      assert.equal(models.User.docs[0].uEmail, "jdoe@uw.edu");
+      assert.equal(models.User.docs[0].email, "jdoe@uw.edu");
+    } finally {
+      await api.close();
+    }
+  });
+
+  test("signs in with the account a concurrent first sign-in just created", async (t) => {
+    const winner = makeUserDoc({ _id: "user-winner" });
+    const models = makeModels();
+    // The first lookup misses; by the time this request inserts, the other request's insert has won.
+    let lookups = 0;
+    models.User.findOne = async () => (lookups++ === 0 ? null : winner);
+    const NewUser = models.User;
+    models.User = Object.assign(function User(data) {
+      const doc = NewUser(data);
+      doc.save = async () => {
+        throw Object.assign(new Error("E11000 duplicate key error"), { code: 11000 });
+      };
+      return doc;
+    }, NewUser);
+    mockGraph(t, { data: graphProfile() });
+    const api = await makeTestApi({
+      router: usersRouter,
+      mountPath: "/user",
+      models,
+      session: {},
+    });
+
+    try {
+      const result = await login(api);
+
+      assert.equal(result.status, 200);
+      assert.equal(String(result.session.userId), "user-winner");
     } finally {
       await api.close();
     }
   });
 
   test("syncs profile drift without duplicating an existing user", async (t) => {
-    const existing = makeUserDoc({ uFirstName: "Old" });
+    const existing = makeUserDoc({ name: { first: "Old", last: "Doe", display: "Jane Doe" } });
     const models = makeModels([existing]);
     mockGraph(t, { data: graphProfile() });
     const api = await makeTestApi({
@@ -229,7 +262,7 @@ describe("POST /user/login", () => {
 
       assert.equal(result.status, 200);
       assert.equal(models.User.docs.length, 1);
-      assert.equal(existing.uFirstName, "Jane");
+      assert.equal(existing.name.first, "Jane");
       assert.ok(existing.saveCalls >= 1);
     } finally {
       await api.close();

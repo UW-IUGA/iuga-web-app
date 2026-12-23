@@ -46,8 +46,8 @@ function escapeRegex(value) {
 
 function displayName(user) {
   if (!user) return null;
-  const fullName = [user.uFirstName, user.uLastName].filter(Boolean).join(" ");
-  return user.uDisplayName || fullName || null;
+  const fullName = [user.name?.first, user.name?.last].filter(Boolean).join(" ");
+  return user.name?.display || fullName || null;
 }
 
 // A cursor carries the last row's position and the query it belongs to, so it cannot continue a different search.
@@ -82,10 +82,10 @@ function buyerView(profile) {
   return {
     id: String(profile._id),
     name: displayName(profile),
-    email: profile.uEmail ?? null,
-    firstName: profile.uFirstName ?? null,
-    lastName: profile.uLastName ?? null,
-    preferredName: profile.uDisplayName ?? null,
+    email: profile.email ?? null,
+    firstName: profile.name?.first ?? null,
+    lastName: profile.name?.last ?? null,
+    preferredName: profile.name?.display ?? null,
   };
 }
 
@@ -96,7 +96,7 @@ function buyerLookup(models) {
         from: models.User.collection.name,
         localField: "userId",
         foreignField: "_id",
-        pipeline: [{ $project: { uFirstName: 1, uLastName: 1, uDisplayName: 1, uEmail: 1 } }],
+        pipeline: [{ $project: { name: 1, email: 1 } }],
         as: "buyerProfile",
       },
     },
@@ -135,7 +135,7 @@ async function toReviewRecords(models, rows) {
   }
   const actors = actorIds.size === 0 ? [] : await models.User.find(
     { _id: { $in: [...actorIds] } },
-    { uFirstName: 1, uLastName: 1, uDisplayName: 1 },
+    { name: 1 },
   ).lean();
   const names = new Map(actors.map((actor) => [String(actor._id), displayName(actor)]));
   const nameFor = (id) => (id ? names.get(String(id)) ?? String(id) : null);
@@ -225,7 +225,7 @@ export async function listPurchases(models, { status, balance = "all", followUp,
       {
         $addFields: {
           buyerFullName: {
-            $concat: [{ $ifNull: ["$buyerProfile.uFirstName", ""] }, " ", { $ifNull: ["$buyerProfile.uLastName", ""] }],
+            $concat: [{ $ifNull: ["$buyerProfile.name.first", ""] }, " ", { $ifNull: ["$buyerProfile.name.last", ""] }],
           },
         },
       },
@@ -233,8 +233,8 @@ export async function listPurchases(models, { status, balance = "all", followUp,
         $match: {
           $or: [
             { venmoUsername: pattern },
-            { "buyerProfile.uEmail": pattern },
-            { "buyerProfile.uDisplayName": pattern },
+            { "buyerProfile.email": pattern },
+            { "buyerProfile.name.display": pattern },
             { buyerFullName: pattern },
           ],
         },
@@ -353,8 +353,8 @@ export async function getPurchase(models, purchaseId) {
   }
   const [record] = await toReviewRecords(models, rows);
   if (record.buyer) {
-    const contact = await models.User.findById(record.buyer.id, { uPhoneNumber: 1 }).select("+uPhoneNumber").lean();
-    record.buyer.phone = contact?.uPhoneNumber ?? null;
+    const contact = await models.User.findById(record.buyer.id, { "contact.phone": 1 }).select("+contact.phone").lean();
+    record.buyer.phone = contact?.contact?.phone ?? null;
   }
   return record;
 }

@@ -116,7 +116,7 @@ describe("officer permissions", () => {
     });
 
     it("allows what the user's roles grant, whatever their account type", async () => {
-        mockSignedIn({ uType: "Member", uFirstName: "Olive" }, granted(["shop.purchases.review"]));
+        mockSignedIn({ name: { first: "Olive" } }, granted(["shop.purchases.review"]));
         render(<AuthProvider><OrderReviewAccess /></AuthProvider>);
 
         expect(await screen.findByText("Can review orders")).toBeInTheDocument();

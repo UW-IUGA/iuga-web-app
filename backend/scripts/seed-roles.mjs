@@ -6,8 +6,8 @@ Usage:   DB_URI=<local uri> node backend/scripts/seed-roles.mjs [--if-empty]
          unless their assigned students were removed (e.g. by a manual shop seed reset).
          Without it, the script always resets the seeded roles and their assignments.
          npm start runs it with --if-empty on every local start.
-Marks:   Seed roles have a roleKey starting with "seed-". Seed users have uNetId "seed-*" and an
-         @example.com email, the same students the shop seed writes.
+Marks:   Seed roles have a roleKey starting with "seed-". Seed users have an email of the form
+         "seed-*@example.com", the same students the shop seed writes.
 Safety:  Refuses any DB_URI whose host is not loopback.
 */
 
@@ -114,14 +114,11 @@ async function main() {
     const users = new Map();
     for (const s of STUDENTS) {
       const user = await User.findOneAndUpdate(
-        { uNetId: `seed-${s.key}` },
+        { email: `seed-${s.key}@example.com` },
         {
           $setOnInsert: {
-            uFirstName: s.first,
-            uLastName: s.last,
-            uDisplayName: `${s.first} ${s.last}`,
-            uEmail: `${s.key}@example.com`,
-            uNetId: `seed-${s.key}`,
+            name: { first: s.first, last: s.last, display: `${s.first} ${s.last}` },
+            email: `seed-${s.key}@example.com`,
           },
         },
         { upsert: true, returnDocument: "after" }

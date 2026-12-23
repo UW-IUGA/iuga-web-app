@@ -16,7 +16,7 @@ export default function AdminBar() {
     const { user, isAuthenticated, signOut, can } = useAuthContext();
     const { pathname } = useLocation();
     const currentPath = pathname.replace(/\/+$/, "");
-    const name = user?.uFirstName || user?.uDisplayName || user?.name || user?.email;
+    const name = user?.name?.first || user?.firstName || user?.name?.display || user?.displayName || user?.email;
     const pages = visibleAdminSections(can).flatMap((section) => section.items);
 
     return (

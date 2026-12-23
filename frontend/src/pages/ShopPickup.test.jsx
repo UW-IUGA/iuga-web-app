@@ -23,7 +23,7 @@ import ShopPickupPage from "./ShopPickup";
 const auth = vi.hoisted(() => ({
   isAuthenticated: true,
   authLoading: false,
-  user: { _id: "officer-1", uFirstName: "Olive" },
+  user: { _id: "officer-1", name: { first: "Olive" } },
   signIn: vi.fn(),
   signOut: vi.fn(),
   can: () => true,

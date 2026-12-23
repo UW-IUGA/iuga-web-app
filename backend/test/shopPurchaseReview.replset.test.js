@@ -14,8 +14,8 @@ import {
   setAmountReceived,
   setPaymentStatus,
   setPickup,
-  ShopReviewError,
 } from "../routes/api/v1/utils/shopPurchaseReview.js";
+import { HttpError } from "../errorUtil.js";
 
 // Runs only against a real replica set. Start one with
 // scripts/start-replica-set-mongodb.sh and pass SHOP_REPLSET_URI.
@@ -99,7 +99,7 @@ run("shop purchase review on a replica set", () => {
 
   async function assertReviewError(promise, status, messagePattern) {
     await assert.rejects(promise, (error) => {
-      assert.ok(error instanceof ShopReviewError, `expected ShopReviewError, got ${error?.name}: ${error?.message}`);
+      assert.ok(error instanceof HttpError, `expected HttpError, got ${error?.name}: ${error?.message}`);
       assert.equal(error.status, status);
       if (messagePattern) assert.match(error.message, messagePattern);
       return true;
@@ -109,7 +109,7 @@ run("shop purchase review on a replica set", () => {
   // Asserts the 500 counter error and the facts it carries for the server log (no buyer fields).
   async function assertCounterError(promise, details) {
     await assert.rejects(promise, (error) => {
-      assert.ok(error instanceof ShopReviewError, `expected ShopReviewError, got ${error?.name}: ${error?.message}`);
+      assert.ok(error instanceof HttpError, `expected HttpError, got ${error?.name}: ${error?.message}`);
       assert.equal(error.status, 500);
       assert.deepEqual(error.details, details);
       return true;
@@ -1074,7 +1074,7 @@ run("shop purchase review on a replica set", () => {
       const lost = results.filter((result) => result.status === "rejected");
       assert.equal(won.length, 1, "one officer's mark is saved");
       assert.equal(lost.length, 1, "the other is refused as a stale revision");
-      assert.ok(lost[0].reason instanceof ShopReviewError);
+      assert.ok(lost[0].reason instanceof HttpError);
       assert.equal(lost[0].reason.status, 409);
       assert.match(lost[0].reason.message, CONFLICT);
 

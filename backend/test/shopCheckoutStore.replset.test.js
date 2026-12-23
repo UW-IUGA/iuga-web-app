@@ -31,8 +31,8 @@ run("shop checkout store on a replica set", () => {
       dbName: `shop_replset_${Date.now()}`,
     }).asPromise();
     models = {
-      InventoryHold: connection.model("ShopHolds", schemas.InventoryHold),
-      Order: connection.model("ShopPurchases", schemas.Order),
+      InventoryHold: connection.model("InventoryHolds", schemas.InventoryHold),
+      Order: connection.model("Orders", schemas.Order),
       DropInventory: connection.model("ShopCapacity", schemas.DropInventory),
       UserProductCount: connection.model("ShopStudentUnits", schemas.UserProductCount),
       CheckoutRevision: connection.model("ShopStudentCheckouts", schemas.CheckoutRevision),
@@ -51,8 +51,8 @@ run("shop checkout store on a replica set", () => {
     return { catalogId: `test-${new mongoose.Types.ObjectId().toHexString()}`, catalogVersion: "test-v1" };
   }
 
-  function line(sku, quantity = 1, size = "M", unitPriceCents = 3200) {
-    return { sku, name: sku, size, quantity, unitPriceCents };
+  function line(sku, qty = 1, size = "M", unitPriceCents = 3200) {
+    return { sku, name: sku, size, qty, unitPriceCents };
   }
 
   async function seedCapacity(catalogId, sku, reservedUnits) {
@@ -456,15 +456,15 @@ run("shop checkout store on a replica set", () => {
       nowMs: nowMs + 5 * 60 * 1000,
     });
 
-    assert.equal(purchase.status, "pending");
+    assert.equal(purchase.payment.status, "pending");
     assert.equal(purchase.totalCents, 3200);
-    assert.equal(purchase.venmoUsername, "jane.doe");
+    assert.equal(purchase.payment.venmo, "jane.doe");
     assert.equal(purchase.lines[0].sku, "info-hoodie");
     assert.equal(purchase.lines[0].unitPriceCents, 3200);
 
     const saved = await models.InventoryHold.findById(hold._id).lean();
     assert.equal(saved.status, "confirmed");
-    assert.equal(String(saved.purchaseId), String(purchase._id));
+    assert.equal(String(purchase.holdId), String(hold._id));
 
     const user = await models.User.findById(userId).select("+contact.venmo +contact.phone").lean();
     assert.equal(user.contact.venmo, "jane.doe");
@@ -512,7 +512,7 @@ run("shop checkout store on a replica set", () => {
       phoneNumber: "2065550123",
       nowMs: nowMs + 2 * 60 * 1000,
     });
-    assert.equal(purchase.status, "pending");
+    assert.equal(purchase.payment.status, "pending");
   });
 
   it("rejects a confirmation at the deadline and releases the units", async () => {

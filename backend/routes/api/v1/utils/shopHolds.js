@@ -80,16 +80,16 @@ export function isHoldDeadlinePassed(expiresAtMs, nowMs) {
 
 /*
  * @behavior Sum a hold's lines in cents, applying each line's quantity.
- * @param lines — array of { unitPriceCents, quantity }
+ * @param lines — array of { unitPriceCents, qty }
  * @returns integer cents
  */
 export function holdTotalCents(lines) {
-  return lines.reduce((sum, line) => sum + line.unitPriceCents * line.quantity, 0);
+  return lines.reduce((sum, line) => sum + line.unitPriceCents * line.qty, 0);
 }
 
 /*
  * @behavior Remove the line matching sku and size. The deadline is owned by the caller and does not change.
- * @param lines — array of { sku, size, quantity, ... }
+ * @param lines — array of { sku, size, qty, ... }
  * @param sku — product sku
  * @param size — size label
  * @returns { lines: remaining lines, removed: the removed line or null when none matched }

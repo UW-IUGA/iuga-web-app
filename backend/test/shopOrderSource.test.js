@@ -17,6 +17,6 @@ describe("shop order source", () => {
   });
 
   it("accepts the same checkout answers the purchase schema stores", () => {
-    assert.deepEqual(schemas.Order.path("heardFrom").enumValues.filter(Boolean), HEARD_FROM);
+    assert.deepEqual(schemas.Order.path("attribution.heardFrom").enumValues.filter(Boolean), HEARD_FROM);
   });
 });

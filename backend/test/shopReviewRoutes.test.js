@@ -20,8 +20,8 @@ function reviewRecord(overrides = {}) {
     catalogId: "drop-1",
     venmoUsername: "example-student",
     lines: [
-      { sku: "info-hoodie", name: "Hoodie", size: "M", quantity: 1, unitPriceCents: 3200 },
-      { sku: "info-tote-bag", name: "Tote Bag", size: "One Size", quantity: 2, unitPriceCents: 2000 },
+      { sku: "info-hoodie", name: "Hoodie", size: "M", qty: 1, unitPriceCents: 3200 },
+      { sku: "info-tote-bag", name: "Tote Bag", size: "One Size", qty: 2, unitPriceCents: 2000 },
     ],
     totalCents: 7200,
     status: "pending",

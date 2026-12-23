@@ -152,14 +152,14 @@ describe("resolveCartLines - valid cart resolution", () => {
         sku: "info-hoodie",
         name: "Hoodie",
         size: "L",
-        quantity: 2,
+        qty: 2,
         unitPriceCents: 3200,
       },
       {
         sku: "info-tote-bag",
         name: "Tote Bag",
         size: "One Size",
-        quantity: 1,
+        qty: 1,
         unitPriceCents: 2000,
       },
     ]);
@@ -314,14 +314,14 @@ describe("resolveCartLines - duplicate consolidation and quantity safety", () =>
       sku: "info-hoodie",
       name: "Hoodie",
       size: "M",
-      quantity: 5,
+      qty: 5,
       unitPriceCents: 3200,
     });
     assert.deepEqual(res.lines[1], {
       sku: "info-tote-bag",
       name: "Tote Bag",
       size: "One Size",
-      quantity: 1,
+      qty: 1,
       unitPriceCents: 2000,
     });
   });

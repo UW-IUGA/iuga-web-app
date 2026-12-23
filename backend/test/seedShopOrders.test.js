@@ -47,7 +47,7 @@ it("rejects an --extra count above 500", () => {
 const orderFor = (userId, status, lines) => ({
   userId,
   status,
-  lines: lines.map(([sku, quantity]) => ({ sku, quantity })),
+  lines: lines.map(([sku, qty]) => ({ sku, qty })),
 });
 const unitsByBuyerAndSku = (rows) =>
   Object.fromEntries(rows.map((row) => [`${row.userId}/${row.sku}`, row.units]));

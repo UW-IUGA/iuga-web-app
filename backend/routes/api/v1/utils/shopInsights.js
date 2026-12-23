@@ -66,7 +66,7 @@ export function dayKeys(nowMs, days) {
 }
 
 function units(purchase) {
-  return (purchase.lines ?? []).reduce((sum, line) => sum + (line.quantity ?? 0), 0);
+  return (purchase.lines ?? []).reduce((sum, line) => sum + (line.qty ?? 0), 0);
 }
 
 /*
@@ -98,7 +98,7 @@ export function summarizeInsights({ purchases, posts, linkOrders = {}, nowMs, da
       items: (purchase.lines ?? []).map((line) => ({
         name: line.name ?? null,
         size: line.size ?? null,
-        quantity: line.quantity ?? 0,
+        quantity: line.qty ?? 0,
       })),
       referral: purchase.referral ?? null,
       heardFrom: purchase.heardFrom ?? null,
@@ -159,9 +159,9 @@ export function summarizeInsights({ purchases, posts, linkOrders = {}, nowMs, da
 export async function getInsights(models, { days, nowMs }) {
   const purchases = await models.Order.find({
     confirmedAt: { $gte: new Date(nowMs - (days + POST_WINDOW_DAYS + 1) * DAY_MS) },
-    status: { $ne: "not_paid" },
+    "payment.status": { $ne: "not_paid" },
   })
-    .select("confirmedAt status lines.name lines.size lines.quantity referral heardFrom")
+    .select("confirmedAt payment.status lines.name lines.size lines.qty attribution")
     .limit(MAX_PURCHASES)
     .lean();
   const posts = await models.PromotionalPost.find({
@@ -172,12 +172,15 @@ export async function getInsights(models, { days, nowMs }) {
   const codes = posts.map((post) => post.refCode);
   const grouped = codes.length
     ? await models.Order.aggregate([
-      { $match: { referral: { $in: codes }, status: { $ne: "not_paid" } } },
-      { $group: { _id: "$referral", orders: { $sum: 1 } } },
+      { $match: { "attribution.refCode": { $in: codes }, "payment.status": { $ne: "not_paid" } } },
+      { $group: { _id: "$attribution.refCode", orders: { $sum: 1 } } },
     ])
     : [];
   const linkOrders = Object.fromEntries(grouped.map((row) => [row._id, row.orders]));
-  return summarizeInsights({ purchases, posts, linkOrders, nowMs, days });
+  const summaryOrders = purchases.map(({ payment, attribution, ...purchase }) => ({
+    ...purchase, status: payment.status, referral: attribution?.refCode, heardFrom: attribution?.heardFrom,
+  }));
+  return summarizeInsights({ purchases: summaryOrders, posts, linkOrders, nowMs, days });
 }
 
 // "Hoodie drop!" -> "hoodie-drop", at most 24 characters, so codes stay short enough to read aloud.

@@ -6,8 +6,8 @@ Usage:   DB_URI=<local uri> node backend/scripts/seed-shop-insights.mjs [--if-em
          Without it, the script always resets the seeded insights rows. Dates are relative to the run,
          so run it again (without --if-empty) to move the data up to today.
          npm start runs it with --if-empty on every local start.
-Marks:   Seed users have an email of the form "seed-*@example.com". Seeded orders have catalogId
-         "seed-insights" and catalogVersion "seed"; seeded posts have a refCode starting with "seed-".
+Marks:   Seed users have an email of the form "seed-*@example.com". Seeded orders have catalog.id
+         "seed-insights" and catalog.version "seed"; seeded posts have a refCode starting with "seed-".
 Stock:   Writes no stock counters: the "seed-insights" drop is never a checkout drop.
 Safety:  Refuses any DB_URI whose host is not loopback.
 
@@ -126,7 +126,7 @@ function randomLines() {
     const product = PRODUCTS.find((candidate) => (roll -= candidate.weight) < 0) ?? PRODUCTS[0];
     const size = pick(product.sizes);
     if (lines.some((line) => line.sku === product.sku && line.size === size)) continue;
-    lines.push({ sku: product.sku, name: product.name, size, quantity: random() < 0.85 ? 1 : 2, unitPriceCents: product.unitPriceCents });
+    lines.push({ sku: product.sku, name: product.name, size, qty: random() < 0.85 ? 1 : 2, unitPriceCents: product.unitPriceCents });
   }
   return lines;
 }
@@ -135,10 +135,10 @@ function bulkLines() {
   return PRODUCTS.flatMap((product, index) =>
     index === 0
       ? [
-        { sku: product.sku, name: product.name, size: "M", quantity: 2, unitPriceCents: product.unitPriceCents },
-        { sku: product.sku, name: product.name, size: "L", quantity: 1, unitPriceCents: product.unitPriceCents },
+        { sku: product.sku, name: product.name, size: "M", qty: 2, unitPriceCents: product.unitPriceCents },
+        { sku: product.sku, name: product.name, size: "L", qty: 1, unitPriceCents: product.unitPriceCents },
       ]
-      : [{ sku: product.sku, name: product.name, size: product.sizes[0], quantity: 1, unitPriceCents: product.unitPriceCents }],
+      : [{ sku: product.sku, name: product.name, size: product.sizes[0], qty: 1, unitPriceCents: product.unitPriceCents }],
   );
 }
 
@@ -212,16 +212,16 @@ async function main() {
   const ifEmpty = process.argv.includes("--if-empty");
   await mongoose.connect(uri);
   const User = mongoose.model("Users", schemas.User);
-  const Order = mongoose.model("ShopPurchases", schemas.Order);
+  const Order = mongoose.model("Orders", schemas.Order);
   const PromotionalPost = mongoose.model("ShopPosts", schemas.PromotionalPost);
 
   try {
     await Promise.all([User.init(), Order.init(), PromotionalPost.init()]);
-    if (ifEmpty && (await Order.exists({ catalogId: CATALOG_ID }))) {
+    if (ifEmpty && (await Order.exists({ "catalog.id": CATALOG_ID }))) {
       console.log(`[seed] seeded insights orders already exist in ${mongoose.connection.name}; skipping. Run npm run seed:insights to reset them and move them up to today.`);
       return;
     }
-    await Order.deleteMany({ catalogId: CATALOG_ID });
+    await Order.deleteMany({ "catalog.id": CATALOG_ID });
     await PromotionalPost.deleteMany({ refCode: /^seed-/ });
 
     const buyers = [];
@@ -256,22 +256,21 @@ async function main() {
     await Order.insertMany(
       plan.map((order, index) => {
         const buyer = buyers[index % buyers.length];
-        const totalCents = order.lines.reduce((sum, line) => sum + line.quantity * line.unitPriceCents, 0);
+        const totalCents = order.lines.reduce((sum, line) => sum + line.qty * line.unitPriceCents, 0);
         return {
           holdId: new mongoose.Types.ObjectId(),
           userId: buyer._id,
-          catalogId: CATALOG_ID,
-          catalogVersion: CATALOG_VERSION,
-          venmoUsername: `${buyer.email.split("@")[0]}-venmo`,
+          catalog: { id: CATALOG_ID, version: CATALOG_VERSION },
+          payment: {
+            status: order.status,
+            venmo: `${buyer.email.split("@")[0]}-venmo`,
+            receivedCents: order.status === "paid" ? totalCents : null,
+          },
           lines: order.lines,
           totalCents,
-          status: order.status,
-          amountReceivedCents: order.status === "paid" ? totalCents : null,
           confirmedAt: new Date(order.ms),
-          pickedUpAt: order.pickedUp ? new Date(order.ms + 3 * 24 * HOUR_MS) : null,
-          pickedUpBy: order.pickedUp ? buyers[0]._id : null,
-          referral: order.referral,
-          heardFrom: order.heardFrom,
+          pickup: order.pickedUp ? { at: new Date(order.ms + 3 * 24 * HOUR_MS), by: buyers[0]._id } : null,
+          attribution: { refCode: order.referral, heardFrom: order.heardFrom },
         };
       }),
     );

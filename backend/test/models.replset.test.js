@@ -26,8 +26,8 @@ run("model registry", () => {
     for (const [name, registered] of Object.entries({
       User: "Users", Role: "Roles", RoleAssignment: "RoleAssignments", Committee: "Committees",
       Event: "Events",
-      InventoryHold: "ShopHolds",
-      Order: "ShopPurchases", DropInventory: "ShopCapacity",
+      InventoryHold: "InventoryHolds",
+      Order: "Orders", DropInventory: "ShopCapacity",
       UserProductCount: "ShopStudentUnits",
       CheckoutRevision: "ShopStudentCheckouts",
     })) {

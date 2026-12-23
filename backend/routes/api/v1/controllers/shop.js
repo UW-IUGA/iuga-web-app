@@ -56,7 +56,7 @@ function publicHold(hold) {
       sku: line.sku,
       name: line.name,
       size: line.size,
-      quantity: line.quantity,
+      quantity: line.qty,
       unitPriceCents: line.unitPriceCents,
     })),
     totalCents: holdTotalCents(hold.lines),
@@ -66,8 +66,8 @@ function publicHold(hold) {
 function publicPurchase(purchase) {
   return {
     id: String(purchase._id),
-    status: purchase.status,
-    venmoUsername: purchase.venmoUsername,
+    status: purchase.payment.status,
+    venmoUsername: purchase.payment.venmo,
     totalCents: purchase.totalCents,
     confirmedAt: new Date(purchase.confirmedAt).toISOString(),
   };
@@ -249,7 +249,7 @@ export function createShopRouter({
           },
         },
       },
-      quantity: line.quantity,
+      quantity: line.qty,
     }));
 
     const sessionParams = {

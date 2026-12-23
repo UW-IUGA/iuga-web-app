@@ -34,8 +34,8 @@ run("shop purchase review on a replica set", () => {
       dbName: `shop_review_${Date.now()}`,
     }).asPromise();
     models = {
-      InventoryHold: connection.model("ShopHolds", schemas.InventoryHold),
-      Order: connection.model("ShopPurchases", schemas.Order),
+      InventoryHold: connection.model("InventoryHolds", schemas.InventoryHold),
+      Order: connection.model("Orders", schemas.Order),
       DropInventory: connection.model("ShopCapacity", schemas.DropInventory),
       UserProductCount: connection.model("ShopStudentUnits", schemas.UserProductCount),
       CheckoutRevision: connection.model("ShopStudentCheckouts", schemas.CheckoutRevision),
@@ -57,8 +57,8 @@ run("shop purchase review on a replica set", () => {
     return `test-${new mongoose.Types.ObjectId().toHexString()}`;
   }
 
-  function line(sku, quantity = 1, size = "M", unitPriceCents = 3200) {
-    return { sku, name: sku, size, quantity, unitPriceCents };
+  function line(sku, qty = 1, size = "M", unitPriceCents = 3200) {
+    return { sku, name: sku, size, qty, unitPriceCents };
   }
 
   async function buyer(fields = {}) {
@@ -77,12 +77,10 @@ run("shop purchase review on a replica set", () => {
       _id,
       holdId: new mongoose.Types.ObjectId(),
       userId,
-      catalogId,
-      catalogVersion: "test-v1",
-      venmoUsername,
+      catalog: { id: catalogId, version: "test-v1" },
+      payment: { status, venmo: venmoUsername },
       lines,
-      totalCents: lines.reduce((sum, l) => sum + l.quantity * l.unitPriceCents, 0),
-      status,
+      totalCents: lines.reduce((sum, l) => sum + l.qty * l.unitPriceCents, 0),
       confirmedAt,
     });
     return _id;
@@ -147,7 +145,7 @@ run("shop purchase review on a replica set", () => {
       assert.deepEqual(second.purchases.map((p) => String(p._id)), order.slice(2, 4));
       assert.equal(second.nextCursor, null);
       const shown = second.purchases[1];
-      assert.deepEqual(shown.lines.map((l) => [l.sku, l.size, l.quantity, l.unitPriceCents]), [
+      assert.deepEqual(shown.lines.map((l) => [l.sku, l.size, l.qty, l.unitPriceCents]), [
         ["info-hoodie", "M", 1, 3200],
         ["info-tote-bag", "One Size", 2, 2000],
       ]);
@@ -254,9 +252,9 @@ run("shop purchase review on a replica set", () => {
       await order("refunded");
       // A refund recorded on a partly paid order keeps the amount, but nothing is owed, so it is not short.
       const refundedPartly = await order("refunded");
-      await models.Order.collection.updateOne({ _id: refundedPartly }, { $set: { amountReceivedCents: 1000 } });
+      await models.Order.collection.updateOne({ _id: refundedPartly }, { $set: { "payment.receivedCents": 1000 } });
       // Confirmed counts what arrived, so an overpaid order adds its full amount, not its total.
-      await models.Order.collection.updateOne({ _id: overpaid }, { $set: { amountReceivedCents: 4000 } });
+      await models.Order.collection.updateOne({ _id: overpaid }, { $set: { "payment.receivedCents": 4000 } });
       await receive(short, 1200, 0);
       await receive(dropped, 1000, 0);
       await setFollowUp(models, { purchaseId: waiting, followUpStatus: "contacted", expectedRevision: 0, changedBy: officerId, nowMs: Date.now() });
@@ -313,7 +311,7 @@ run("shop purchase review on a replica set", () => {
       await receive(secondShort, 3100, 0);
       await receive(covered, 3200, 0);
       const refundedPartly = await order("refunded");
-      await models.Order.collection.updateOne({ _id: refundedPartly }, { $set: { amountReceivedCents: 1000 } });
+      await models.Order.collection.updateOne({ _id: refundedPartly }, { $set: { "payment.receivedCents": 1000 } });
 
       const query = { status: "all", balance: "short", followUp: "all", q: "short payer" };
       const first = await listPurchases(models, { ...query, limit: 1 });
@@ -644,6 +642,7 @@ run("shop purchase review on a replica set", () => {
 
       assert.equal(paid.followUpStatus, null);
       assert.equal(paid.awaitingStudentReply, false);
+      assert.equal((await models.Order.findById(id).lean()).followUp, null);
       assert.equal(paid.reviewRevision, 2);
       assert.deepEqual(paid.recentHistory.map((h) => [h.kind, h.from, h.to]), [
         ["follow_up", "none", "contacted"],
@@ -807,7 +806,7 @@ run("shop purchase review on a replica set", () => {
       const coveredBefore = await legacyPurchase({ userId: student._id, catalogId, lines: [line("info-hoodie")], status: "paid" });
       await models.Order.collection.updateOne(
         { _id: coveredBefore },
-        { $set: { amountReceivedCents: 3200, reviewRevision: 1, reviewHistory: [{ changedBy: officerId, at: new Date(), kind: "amount_received", from: "3500", to: "3200" }] } },
+        { $set: { "payment.receivedCents": 3200, "review.revision": 1, "review.history": [{ by: officerId, at: new Date(), kind: "amount_received", from: "3500", to: "3200" }] } },
       );
       assert.equal((await pay(coveredBefore, "pending", 1)).amountReceivedCents, null);
     });
@@ -939,10 +938,15 @@ run("shop purchase review on a replica set", () => {
       assert.equal(again.reviewRevision, 2);
       assert.equal(again.recentHistory.length, 2);
 
-      const cleared = await logFollowUp(id, "none", 2, { note: "Sorted out in person." });
+      const closedAt = Date.parse("2030-02-01T12:00:00Z");
+      const cleared = await logFollowUp(id, "none", 2, { note: "Sorted out in person.", nowMs: closedAt });
       assert.equal(cleared.followUpStatus, null);
       assert.equal(cleared.awaitingStudentReply, false);
-      assert.deepEqual(cleared.recentHistory.at(-1).note, "Sorted out in person.");
+      assert.equal((await models.Order.findById(id).lean()).followUp, null);
+      const closing = cleared.recentHistory.at(-1);
+      assert.deepEqual([closing.kind, closing.from, closing.to, closing.note], ["follow_up", "contacted", "none", "Sorted out in person."]);
+      assert.equal(closing.actorName, "Olive Officer");
+      assert.equal(new Date(closing.at).getTime(), closedAt);
 
       const unchanged = await logFollowUp(id, "none", 3);
       assert.equal(unchanged.reviewRevision, 3, "clearing an order with no follow-up and no note records nothing");
@@ -957,12 +961,12 @@ run("shop purchase review on a replica set", () => {
       await assertReviewError(logFollowUp(new mongoose.Types.ObjectId(), "contacted", 0), 404);
     });
 
-    it("reads an order marked awaiting a reply before follow-up statuses existed as contacted", async () => {
+    it("reads a migrated follow-up with no officer or time, and clears it when paid", async () => {
       const student = await buyer({ name: { first: "Legacy", last: "Awaiting" } });
       const id = await legacyPurchase({ userId: student._id, catalogId: testDrop(), lines: [line("info-hoodie")] });
       await models.Order.collection.updateOne(
         { _id: id },
-        { $set: { awaitingStudentReply: true, reviewRevision: 1, reviewHistory: [{ changedBy: officerId, at: new Date(), kind: "follow_up", from: "none", to: "awaiting" }] } },
+        { $set: { "followUp.status": "contacted", "review.revision": 1, "review.history": [{ by: officerId, at: new Date(), kind: "follow_up", from: "none", to: "contacted" }] } },
       );
 
       const legacy = await getPurchase(models, id);

@@ -10,7 +10,7 @@ function purchase(iso, overrides = {}) {
   return {
     confirmedAt: new Date(iso),
     status: "paid",
-    lines: [{ quantity: 1 }],
+    lines: [{ qty: 1 }],
     referral: null,
     heardFrom: null,
     ...overrides,
@@ -30,7 +30,7 @@ describe("shop insights summary", () => {
       days: 14,
       posts: [],
       purchases: [
-        purchase("2030-03-09T07:30:00Z", { lines: [{ quantity: 2 }, { quantity: 1 }] }), // 11:30pm Mar 8
+        purchase("2030-03-09T07:30:00Z", { lines: [{ qty: 2 }, { qty: 1 }] }), // 11:30pm Mar 8
         purchase("2030-03-09T18:00:00Z"),
         purchase("2030-03-09T18:30:00Z", { status: "not_paid" }),
         purchase("2030-03-09T19:00:00Z", { status: "refunded" }),

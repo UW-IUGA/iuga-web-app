@@ -104,19 +104,21 @@ function buyerLookup(models) {
   ];
 }
 
+const PAYMENT_PROJECTION = { status: "$payment.status", venmoUsername: "$payment.venmo", reviewRevision: "$review.revision" };
 const REVIEW_PROJECTION = {
-  holdId: 0,
-  catalogVersion: 0,
-  reviewHistory: 0,
-  createdAt: 0,
-  updatedAt: 0,
-  __v: 0,
+  ...PAYMENT_PROJECTION,
+  userId: 1, lines: 1, totalCents: 1, confirmedAt: 1, buyerProfile: 1, recentHistory: 1, amountHistory: 1,
+  catalogId: "$catalog.id",
+  amountReceivedCents: "$payment.receivedCents",
+  awaitingStudentReply: { $ne: [{ $ifNull: ["$followUp.status", null] }, null] },
+  followUpStatus: "$followUp.status",
+  followUpUpdatedBy: "$followUp.by",
+  followUpUpdatedAt: "$followUp.at",
+  pickedUpAt: "$pickup.at",
+  pickedUpBy: "$pickup.by",
+  referral: "$attribution.refCode",
+  heardFrom: "$attribution.heardFrom",
 };
-
-// Orders saved before follow-up statuses existed only marked "awaiting a reply", which means contacted.
-function legacyFollowUp(value) {
-  return value === "awaiting" ? "contacted" : value;
-}
 
 function currentFollowUp(purchase) {
   return purchase.followUpStatus ?? (purchase.awaitingStudentReply === true ? "contacted" : null);
@@ -129,7 +131,7 @@ function currentFollowUp(purchase) {
 async function toReviewRecords(models, rows) {
   const actorIds = new Set();
   for (const row of rows) {
-    for (const entry of row.recentHistory ?? []) actorIds.add(String(entry.changedBy));
+    for (const entry of row.recentHistory ?? []) actorIds.add(String(entry.by));
     if (row.followUpUpdatedBy) actorIds.add(String(row.followUpUpdatedBy));
     if (row.pickedUpBy) actorIds.add(String(row.pickedUpBy));
   }
@@ -158,8 +160,7 @@ async function toReviewRecords(models, rows) {
     buyer: buyerProfile ? buyerView(buyerProfile) : null,
     recentHistory: (recentHistory ?? []).map((entry) => ({
       ...entry,
-      ...(entry.kind === "follow_up" && { from: legacyFollowUp(entry.from), to: legacyFollowUp(entry.to) }),
-      actorName: nameFor(entry.changedBy),
+      actorName: nameFor(entry.by),
     })),
   }));
 }
@@ -168,11 +169,11 @@ function reviewFields() {
   return [
     {
       $addFields: {
-        recentHistory: { $slice: [{ $ifNull: ["$reviewHistory", []] }, -RECENT_HISTORY_LIMIT] },
+        recentHistory: { $slice: [{ $ifNull: ["$review.history", []] }, -RECENT_HISTORY_LIMIT] },
         // Only amount entries come back for the restored-amount rule, so a long history stays cheap to read.
         amountHistory: {
           $filter: {
-            input: { $ifNull: ["$reviewHistory", []] },
+            input: { $ifNull: ["$review.history", []] },
             as: "entry",
             cond: { $eq: ["$$entry.kind", "amount_received"] },
           },
@@ -202,12 +203,12 @@ function reviewFields() {
 export async function listPurchases(models, { status, balance = "all", followUp, pickup = "all", q, limit, cursor }) {
   const query = { status, balance, followUp, pickup, q };
   const match = {};
-  if (status !== "all") match.status = status;
+  if (status !== "all") match["payment.status"] = status;
   if (balance === "short") Object.assign(match, SHORT_PAYMENT);
-  if (followUp === "awaiting") match.awaitingStudentReply = true;
-  if (followUp === "none") match.awaitingStudentReply = { $ne: true };
-  if (pickup === "ready") match.pickedUpAt = null;
-  if (pickup === "picked_up") match.pickedUpAt = { $ne: null };
+  if (followUp === "awaiting") match["followUp.status"] = { $ne: null };
+  if (followUp === "none") match["followUp.status"] = null;
+  if (pickup === "ready") match["pickup.at"] = null;
+  if (pickup === "picked_up") match["pickup.at"] = { $ne: null };
   if (cursor) {
     const after = decodeCursor(cursor, query);
     match.$or = [
@@ -232,7 +233,7 @@ export async function listPurchases(models, { status, balance = "all", followUp,
       {
         $match: {
           $or: [
-            { venmoUsername: pattern },
+            { "payment.venmo": pattern },
             { "buyerProfile.email": pattern },
             { "buyerProfile.name.display": pattern },
             { buyerFullName: pattern },
@@ -259,11 +260,11 @@ export async function listPurchases(models, { status, balance = "all", followUp,
 // amount to the total, and a Refunded order may keep a partial amount but owes nothing, so neither counts.
 // The status check sits inside $expr so it combines with, rather than replaces, a list's own status filter.
 const SHORT_PAYMENT = {
-  amountReceivedCents: { $ne: null },
+  "payment.receivedCents": { $ne: null },
   $expr: {
     $and: [
-      { $in: ["$status", ["pending", "not_paid"]] },
-      { $lt: ["$amountReceivedCents", "$totalCents"] },
+      { $in: ["$payment.status", ["pending", "not_paid"]] },
+      { $lt: ["$payment.receivedCents", "$totalCents"] },
     ],
   },
 };
@@ -282,24 +283,24 @@ export async function countPurchases(models) {
   const [result] = await models.Order.aggregate([
     {
       $facet: {
-        byStatus: [{ $group: { _id: "$status", count: { $sum: 1 } } }],
+        byStatus: [{ $group: { _id: "$payment.status", count: { $sum: 1 } } }],
         short: [{ $match: SHORT_PAYMENT }, { $count: "count" }],
-        awaiting: [{ $match: { awaitingStudentReply: true } }, { $count: "count" }],
-        saysPaid: [{ $match: { awaitingStudentReply: true, followUpStatus: "says_paid" } }, { $count: "count" }],
+        awaiting: [{ $match: { "followUp.status": { $ne: null } } }, { $count: "count" }],
+        saysPaid: [{ $match: { "followUp.status": "says_paid" } }, { $count: "count" }],
         confirmed: [
-          { $match: { status: "paid" } },
-          { $group: { _id: null, cents: { $sum: { $ifNull: ["$amountReceivedCents", "$totalCents"] } } } },
+          { $match: { "payment.status": "paid" } },
+          { $group: { _id: null, cents: { $sum: { $ifNull: ["$payment.receivedCents", "$totalCents"] } } } },
         ],
-        ready: [{ $match: { status: "paid", pickedUpAt: null } }, { $count: "count" }],
-        pickedUp: [{ $match: { status: "paid", pickedUpAt: { $ne: null } } }, { $count: "count" }],
+        ready: [{ $match: { "payment.status": "paid", "pickup.at": null } }, { $count: "count" }],
+        pickedUp: [{ $match: { "payment.status": "paid", "pickup.at": { $ne: null } } }, { $count: "count" }],
         pending: [
-          { $match: { status: "pending" } },
+          { $match: { "payment.status": "pending" } },
           {
             $group: {
               _id: null,
               expectedCents: { $sum: "$totalCents" },
-              receivedCents: { $sum: { $ifNull: ["$amountReceivedCents", 0] } },
-              receivedOrders: { $sum: { $cond: [{ $gt: [{ $ifNull: ["$amountReceivedCents", 0] }, 0] }, 1, 0] } },
+              receivedCents: { $sum: { $ifNull: ["$payment.receivedCents", 0] } },
+              receivedOrders: { $sum: { $cond: [{ $gt: [{ $ifNull: ["$payment.receivedCents", 0] }, 0] }, 1, 0] } },
             },
           },
         ],
@@ -367,30 +368,30 @@ export async function getPurchase(models, purchaseId) {
  * @returns { orders, truncated, counts: { ready, pickedUp }, fulfillment: { items, unconfirmedOrders } }
  */
 export async function listReadyForPickup(models, { limit }) {
-  const ready = { status: "paid", pickedUpAt: null };
+  const ready = { "payment.status": "paid", "pickup.at": null };
   const [rows, [summary]] = await Promise.all([
     models.Order.aggregate([
       { $match: ready },
       { $sort: { confirmedAt: 1, _id: 1 } },
       { $limit: limit + 1 },
       ...buyerLookup(models),
-      { $project: { status: 1, venmoUsername: 1, lines: 1, reviewRevision: 1, buyerProfile: 1 } },
+      { $project: { ...PAYMENT_PROJECTION, lines: 1, buyerProfile: 1 } },
     ]),
     models.Order.aggregate([
       {
         $facet: {
           ready: [{ $match: ready }, { $count: "count" }],
-          pickedUp: [{ $match: { pickedUpAt: { $ne: null } } }, { $count: "count" }],
-          unconfirmed: [{ $match: { status: "pending" } }, { $count: "count" }],
+          pickedUp: [{ $match: { "pickup.at": { $ne: null } } }, { $count: "count" }],
+          unconfirmed: [{ $match: { "payment.status": "pending" } }, { $count: "count" }],
           items: [
-            { $match: { status: "paid" } },
+            { $match: { "payment.status": "paid" } },
             { $unwind: "$lines" },
             {
               $group: {
                 _id: { sku: "$lines.sku", size: { $ifNull: ["$lines.size", null] } },
                 name: { $min: "$lines.name" },
-                sold: { $sum: "$lines.quantity" },
-                left: { $sum: { $cond: [{ $ifNull: ["$pickedUpAt", false] }, 0, "$lines.quantity"] } },
+                sold: { $sum: "$lines.qty" },
+                left: { $sum: { $cond: [{ $ifNull: ["$pickup.at", false] }, 0, "$lines.qty"] } },
               },
             },
             { $project: { _id: 0, sku: "$_id.sku", size: "$_id.size", name: 1, sold: 1, left: 1 } },
@@ -416,8 +417,8 @@ export async function listReadyForPickup(models, { limit }) {
 // Purchases saved before review existed have no revision; they match revision 0.
 function revisionFilter(expectedRevision) {
   return expectedRevision === 0
-    ? { $or: [{ reviewRevision: { $exists: false } }, { reviewRevision: 0 }] }
-    : { reviewRevision: expectedRevision };
+    ? { $or: [{ "review.revision": { $exists: false } }, { "review.revision": 0 }] }
+    : { "review.revision": expectedRevision };
 }
 
 // Quantities per product. Sizes of one product share its counters.
@@ -425,7 +426,7 @@ function quantitiesBySku(lines) {
   const totals = new Map();
   for (const line of lines) {
     const entry = totals.get(line.sku) ?? { name: line.name, quantity: 0 };
-    entry.quantity += line.quantity;
+    entry.quantity += line.qty;
     totals.set(line.sku, entry);
   }
   return totals;
@@ -529,10 +530,18 @@ async function purchaseAtRevision(models, session, purchaseId, expectedRevision)
   if (!purchase) {
     throw new ShopReviewError(404, "Order not found.");
   }
-  if ((purchase.reviewRevision ?? 0) !== expectedRevision) {
+  if ((purchase.review?.revision ?? 0) !== expectedRevision) {
     throw new ShopReviewError(409, CONFLICT_MESSAGE);
   }
-  return purchase;
+  return {
+    ...purchase,
+    status: purchase.payment.status,
+    amountReceivedCents: purchase.payment.receivedCents,
+    catalogId: purchase.catalog.id,
+    pickedUpAt: purchase.pickup?.at,
+    followUpStatus: purchase.followUp?.status,
+    reviewHistory: purchase.review?.history,
+  };
 }
 
 // Applies a payment change inside the caller's transaction: adjusts stock and returns the purchase fields
@@ -545,26 +554,26 @@ async function paymentChange(models, session, purchase, status, changedBy, at, n
   if (heldStock && !HOLDS_STOCK.has(status)) await releaseStock(models, session, purchase);
   if (!heldStock && HOLDS_STOCK.has(status)) await retakeStock(models, session, purchase);
 
-  const changes = { status };
+  const changes = { "payment.status": status };
   const history = [];
   const received = purchase.amountReceivedCents ?? null;
   if (status === "paid" && (received ?? 0) < purchase.totalCents) {
-    changes.amountReceivedCents = purchase.totalCents;
+    changes["payment.receivedCents"] = purchase.totalCents;
     history.push({
-      changedBy, at, kind: "amount_received", from: amountText(received), to: String(purchase.totalCents),
+      by: changedBy, at, kind: "amount_received", from: amountText(received), to: String(purchase.totalCents),
     });
   }
   if ((status === "pending" || status === "not_paid") && received != null && received >= purchase.totalCents) {
     const restored = amountBeforePaid(purchase.totalCents, purchase.reviewHistory ?? []);
     if (restored !== received) {
-      changes.amountReceivedCents = restored;
+      changes["payment.receivedCents"] = restored;
       history.push({
-        changedBy, at, kind: "amount_received", from: amountText(purchase.amountReceivedCents), to: amountText(restored),
+        by: changedBy, at, kind: "amount_received", from: amountText(purchase.amountReceivedCents), to: amountText(restored),
       });
     }
   }
   history.push({
-    changedBy,
+    by: changedBy,
     at,
     kind: "payment",
     from: purchase.status,
@@ -574,8 +583,8 @@ async function paymentChange(models, session, purchase, status, changedBy, at, n
   });
   const followUp = currentFollowUp(purchase);
   if (followUp) {
-    history.push({ changedBy, at, kind: "follow_up", from: followUp, to: "none" });
-    Object.assign(changes, { awaitingStudentReply: false, followUpStatus: null, followUpUpdatedBy: changedBy, followUpUpdatedAt: at });
+    history.push({ by: changedBy, at, kind: "follow_up", from: followUp, to: "none" });
+    changes.followUp = null;
   }
   return { changes, history };
 }
@@ -583,8 +592,8 @@ async function paymentChange(models, session, purchase, status, changedBy, at, n
 // Saves review changes only if nobody changed the purchase's status or revision since it was read.
 async function saveReview(models, session, purchase, expectedRevision, changes, history) {
   const updated = await models.Order.updateOne(
-    { _id: purchase._id, status: purchase.status, ...revisionFilter(expectedRevision) },
-    { $set: { ...changes, reviewRevision: expectedRevision + 1 }, $push: { reviewHistory: { $each: history } } },
+    { _id: purchase._id, "payment.status": purchase.status, ...revisionFilter(expectedRevision) },
+    { $set: { ...changes, "review.revision": expectedRevision + 1 }, $push: { "review.history": { $each: history } } },
     { session },
   );
   if (updated.matchedCount !== 1) {
@@ -646,9 +655,9 @@ export async function setAmountReceived(models, { purchaseId, amountReceivedCent
       throw new ShopReviewError(409, `The amount received can't change on a ${STATUS_LABELS[purchase.status]} order.`);
     }
     const at = new Date(nowMs);
-    let changes = { amountReceivedCents };
+    let changes = { "payment.receivedCents": amountReceivedCents };
     const history = [{
-      changedBy, at, kind: "amount_received", from: amountText(purchase.amountReceivedCents), to: String(amountReceivedCents),
+      by: changedBy, at, kind: "amount_received", from: amountText(purchase.amountReceivedCents), to: String(amountReceivedCents),
     }];
     if (amountReceivedCents >= purchase.totalCents) {
       const paid = await paymentChange(models, session, { ...purchase, amountReceivedCents }, "paid", changedBy, at);
@@ -672,32 +681,28 @@ export async function setAmountReceived(models, { purchaseId, amountReceivedCent
 export async function setFollowUp(models, { purchaseId, followUpStatus, note, expectedRevision, changedBy, nowMs }) {
   const purchase = await models.Order.findById(
     purchaseId,
-    { reviewRevision: 1, awaitingStudentReply: 1, followUpStatus: 1 },
+    { "review.revision": 1, followUp: 1 },
   ).lean();
   if (!purchase) {
     throw new ShopReviewError(404, "Order not found.");
   }
-  if ((purchase.reviewRevision ?? 0) !== expectedRevision) {
+  if ((purchase.review?.revision ?? 0) !== expectedRevision) {
     throw new ShopReviewError(409, CONFLICT_MESSAGE);
   }
-  const current = currentFollowUp(purchase) ?? "none";
+  const current = purchase.followUp?.status ?? "none";
   if (current === "none" && followUpStatus === "none" && !note) {
     return getPurchase(models, purchaseId);
   }
   const at = new Date(nowMs);
-  const open = followUpStatus !== "none";
   const updated = await models.Order.updateOne(
     { _id: purchase._id, ...revisionFilter(expectedRevision) },
     {
       $set: {
-        awaitingStudentReply: open,
-        followUpStatus: open ? followUpStatus : null,
-        followUpUpdatedBy: changedBy,
-        followUpUpdatedAt: at,
-        reviewRevision: expectedRevision + 1,
+        followUp: followUpStatus === "none" ? null : { status: followUpStatus, by: changedBy, at },
+        "review.revision": expectedRevision + 1,
       },
       $push: {
-        reviewHistory: { changedBy, at, kind: "follow_up", from: current, to: followUpStatus, ...(note && { note }) },
+        "review.history": { by: changedBy, at, kind: "follow_up", from: current, to: followUpStatus, ...(note && { note }) },
       },
     },
   );
@@ -720,18 +725,18 @@ export async function setFollowUp(models, { purchaseId, followUpStatus, note, ex
 export async function setPickup(models, { purchaseId, pickedUp, expectedRevision, changedBy, nowMs }) {
   const purchase = await models.Order.findById(
     purchaseId,
-    { reviewRevision: 1, status: 1, pickedUpAt: 1 },
+    { "review.revision": 1, "payment.status": 1, "pickup.at": 1 },
   ).lean();
   if (!purchase) {
     throw new ShopReviewError(404, "Order not found.");
   }
-  if ((purchase.reviewRevision ?? 0) !== expectedRevision) {
+  if ((purchase.review?.revision ?? 0) !== expectedRevision) {
     throw new ShopReviewError(409, CONFLICT_MESSAGE);
   }
-  if (Boolean(purchase.pickedUpAt) === pickedUp) {
+  if (Boolean(purchase.pickup?.at) === pickedUp) {
     return getPurchase(models, purchaseId);
   }
-  if (pickedUp && purchase.status !== "paid") {
+  if (pickedUp && purchase.payment.status !== "paid") {
     throw new ShopReviewError(409, "Only paid orders can be picked up.");
   }
   const at = new Date(nowMs);
@@ -739,13 +744,12 @@ export async function setPickup(models, { purchaseId, pickedUp, expectedRevision
     { _id: purchase._id, ...revisionFilter(expectedRevision) },
     {
       $set: {
-        pickedUpAt: pickedUp ? at : null,
-        pickedUpBy: pickedUp ? changedBy : null,
-        reviewRevision: expectedRevision + 1,
+        pickup: pickedUp ? { at, by: changedBy } : null,
+        "review.revision": expectedRevision + 1,
       },
       $push: {
-        reviewHistory: {
-          changedBy,
+        "review.history": {
+          by: changedBy,
           at,
           kind: "pickup",
           from: pickedUp ? "not_picked_up" : "picked_up",
@@ -769,15 +773,15 @@ export async function setPickup(models, { purchaseId, pickedUp, expectedRevision
  * @throws ShopReviewError 404 when the purchase does not exist, 409 when the revision is stale
  */
 export async function addNote(models, { purchaseId, title, note, expectedRevision, changedBy, nowMs }) {
-  const purchase = await models.Order.findById(purchaseId, { reviewRevision: 1 }).lean();
+  const purchase = await models.Order.findById(purchaseId, { "review.revision": 1 }).lean();
   if (!purchase) {
     throw new ShopReviewError(404, "Order not found.");
   }
   const updated = await models.Order.updateOne(
     { _id: purchase._id, ...revisionFilter(expectedRevision) },
     {
-      $set: { reviewRevision: expectedRevision + 1 },
-      $push: { reviewHistory: { changedBy, at: new Date(nowMs), kind: "note", title, ...(note && { note }) } },
+      $set: { "review.revision": expectedRevision + 1 },
+      $push: { "review.history": { by: changedBy, at: new Date(nowMs), kind: "note", title, ...(note && { note }) } },
     },
   );
   if (updated.matchedCount !== 1) {

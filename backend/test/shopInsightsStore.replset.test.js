@@ -27,7 +27,7 @@ run("shop insights posts on MongoDB", () => {
     // Registered under their stored names, reached through the names the app uses.
     models = {
       PromotionalPost: connection.model("ShopPosts", schemas.PromotionalPost),
-      Order: connection.model("ShopPurchases", schemas.Order),
+      Order: connection.model("Orders", schemas.Order),
     };
     await models.PromotionalPost.init();
   });
@@ -83,22 +83,20 @@ run("shop insights posts on MongoDB", () => {
     const order = (status) => ({
       holdId: new mongoose.Types.ObjectId(),
       userId: new mongoose.Types.ObjectId(),
-      catalogId: "fall-merch",
-      catalogVersion: "v1",
-      venmoUsername: "example-student",
+      catalog: { id: "fall-merch", version: "v1" },
+      payment: { status, venmo: "example-student" },
       lines: [
         {
           sku: "hoodie",
           name: "Hoodie",
           size: "M",
-          quantity: 1,
+          qty: 1,
           unitPriceCents: 4000,
         },
       ],
       totalCents: 4000,
-      status,
       confirmedAt: new Date("2030-03-09T20:00:00Z"),
-      referral: post.refCode,
+      attribution: { refCode: post.refCode },
     });
     // A dropped order through the same link is not counted.
     await models.Order.create([order("paid"), order("not_paid")]);

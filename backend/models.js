@@ -26,8 +26,8 @@ async function connectToDatabase(){
   models.Role = mongoose.model("Roles", schemas.Role);
   models.RoleAssignment = mongoose.model("RoleAssignments", schemas.RoleAssignment);
 
-  models.InventoryHold = mongoose.model("ShopHolds", schemas.InventoryHold);
-  models.Order = mongoose.model("ShopPurchases", schemas.Order);
+  models.InventoryHold = mongoose.model("InventoryHolds", schemas.InventoryHold);
+  models.Order = mongoose.model("Orders", schemas.Order);
   models.PromotionalPost = mongoose.model("ShopPosts", schemas.PromotionalPost);
   models.DropInventory = mongoose.model("ShopCapacity", schemas.DropInventory);
   models.UserProductCount = mongoose.model("ShopStudentUnits", schemas.UserProductCount);

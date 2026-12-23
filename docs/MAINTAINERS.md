@@ -143,8 +143,8 @@ docker exec iuga-web-<env> node --input-type=commonjs -e "
 Read-only. Lists each pending Venmo purchase with the student's name, email, Venmo username, items, and total. Run in `mongosh` against the environment's database:
 
 ```js
-db.shoppurchases.aggregate([
-  { $match: { status: "pending" } },
+db.orders.aggregate([
+  { $match: { "payment.status": "pending" } },
   { $sort: { confirmedAt: 1 } },
   { $lookup: { from: "users", localField: "userId", foreignField: "_id", as: "student" } },
   { $unwind: "$student" },
@@ -154,8 +154,8 @@ db.shoppurchases.aggregate([
       confirmedAt: 1,
       name: "$student.name.display",
       email: "$student.email",
-      venmoUsername: 1,
-      items: { $map: { input: "$lines", in: { $concat: [{ $toString: "$$this.quantity" }, " x ", "$$this.name", " (", "$$this.size", ")"] } } },
+      venmoUsername: "$payment.venmo",
+      items: { $map: { input: "$lines", in: { $concat: [{ $toString: "$$this.qty" }, " x ", "$$this.name", " (", "$$this.size", ")"] } } },
       totalDollars: { $divide: ["$totalCents", 100] },
   } },
 ])
@@ -188,7 +188,7 @@ db.storesettings.updateOne({ _id: "shop" }, { $set: { "checkout.paused": true } 
 Count the holds still in progress. Deploy when this reaches 0, which takes at most one hold duration (15 minutes by default):
 
 ```js
-db.shopholds.countDocuments({ status: "active", expiresAt: { $gt: new Date() } })
+db.inventoryholds.countDocuments({ status: "active", expiresAt: { $gt: new Date() } })
 ```
 
 Turn checkout back on:

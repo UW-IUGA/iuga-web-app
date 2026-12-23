@@ -55,8 +55,8 @@ describe("hold deadline", () => {
 describe("hold totals", () => {
   it("sums each line's unit price times its quantity, in cents", () => {
     const lines = [
-      { sku: "info-hoodie", size: "M", quantity: 2, unitPriceCents: 3200 },
-      { sku: "info-tote-bag", size: "One Size", quantity: 1, unitPriceCents: 2000 },
+      { sku: "info-hoodie", size: "M", qty: 2, unitPriceCents: 3200 },
+      { sku: "info-tote-bag", size: "One Size", qty: 1, unitPriceCents: 2000 },
     ];
     assert.equal(holdTotalCents(lines), 8400);
   });
@@ -68,9 +68,9 @@ describe("hold totals", () => {
 
 describe("removing a line from a hold", () => {
   const lines = [
-    { sku: "info-hoodie", size: "M", quantity: 2, unitPriceCents: 3200 },
-    { sku: "info-hoodie", size: "L", quantity: 1, unitPriceCents: 3200 },
-    { sku: "info-tote-bag", size: "One Size", quantity: 1, unitPriceCents: 2000 },
+    { sku: "info-hoodie", size: "M", qty: 2, unitPriceCents: 3200 },
+    { sku: "info-hoodie", size: "L", qty: 1, unitPriceCents: 3200 },
+    { sku: "info-tote-bag", size: "One Size", qty: 1, unitPriceCents: 2000 },
   ];
 
   it("removes only the matching sku and size", () => {

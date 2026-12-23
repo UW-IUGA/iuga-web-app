@@ -13,7 +13,8 @@ function modelsWith(hold) {
     InventoryHold: {
       startSession: async () => ({ withTransaction: (work) => work(), endSession: async () => {} }),
       findOne(filter) {
-        return { lean: async () => Object.entries(filter).every(([key, value]) => hold[key] === value) ? hold : null };
+        const { _id, userId, "catalog.id": catalogId } = filter;
+        return { lean: async () => hold._id === _id && hold.userId === userId && hold.catalog.id === catalogId ? hold : null };
       },
       findOneAndUpdate: () => { calls.push("change hold"); throw new Error("must not change a refused hold"); },
     },
@@ -33,7 +34,7 @@ for (const [caseName, drop, status, expiresAt, expectedStatus] of [
   ["a confirmed hold from this drop", catalogId, "confirmed", nowMs + 1000, 409],
 ]) {
   it(`does not touch checkout data when asked to confirm ${caseName}`, async () => {
-    const { models, calls } = modelsWith({ _id: holdId, userId, catalogId: drop, status, expiresAt: new Date(expiresAt) });
+    const { models, calls } = modelsWith({ _id: holdId, userId, catalog: { id: drop }, status, expiresAt: new Date(expiresAt) });
     await assert.rejects(
       confirmHold(models, { holdId, catalogId, userId, nowMs, venmoUsername: "care.bag", phoneNumber: "2065550123" }),
       (error) => error instanceof ShopHoldError && error.status === expectedStatus,

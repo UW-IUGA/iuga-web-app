@@ -8,7 +8,7 @@ Usage:   DB_URI=<local uri> node backend/scripts/seed-shop-orders.mjs [--extra N
           purchases and their edits. Without it, the script always resets the seeded rows.
          npm start runs it with --if-empty on every local start.
 Marks:   Seed users have an email of the form "seed-*@example.com". Seed holds and purchases have
-         catalogVersion "seed" and catalogId "seed-fall-2026".
+         catalog.version "seed" and catalog.id "seed-fall-2026".
 Stock:   Writes only the stock counters for the seed drop ("seed-fall-2026") and for seed buyers. Each
          counter is set from the seeded orders that hold stock (pending and paid), so a seeded order the
          officer drops or refunds stops counting. The checkout drop "fall-2026" is never read or written.
@@ -95,7 +95,7 @@ function buildOrders(extra) {
 
 function linesMatch(holdLines, orderLines) {
   return holdLines.length === orderLines.length && orderLines.every(
-    (line, index) => holdLines[index].sku === line.sku && holdLines[index].quantity === line.quantity
+    (line, index) => holdLines[index].sku === line.sku && holdLines[index].qty === line.qty
   );
 }
 
@@ -117,8 +117,8 @@ function ageMatchesOrder(createdAt, confirmedAt, daysAgo) {
 
 function holdMatchesOrder(hold, studentUserId, lines, order) {
   const confirmedAt = new Date(hold.expiresAt).getTime() - 15 * 60 * 1000;
-  return hold.catalogId === SEED_CATALOG_ID &&
-    hold.catalogVersion === CATALOG_VERSION &&
+  return hold.catalog.id === SEED_CATALOG_ID &&
+    hold.catalog.version === CATALOG_VERSION &&
     hold.status === "confirmed" &&
     (!studentUserId || String(hold.userId) === String(studentUserId)) &&
     lineSnapshotsMatch(hold.lines, lines) &&
@@ -128,9 +128,9 @@ function holdMatchesOrder(hold, studentUserId, lines, order) {
 function purchaseMatchesOrder(purchase, purchaseData, order) {
   return String(purchase.holdId) === String(purchaseData.holdId) &&
     String(purchase.userId) === String(purchaseData.userId) &&
-    purchase.catalogId === purchaseData.catalogId &&
-    purchase.catalogVersion === purchaseData.catalogVersion &&
-    purchase.venmoUsername === purchaseData.venmoUsername &&
+    purchase.catalog.id === purchaseData.catalog.id &&
+    purchase.catalog.version === purchaseData.catalog.version &&
+    purchase.payment.venmo === purchaseData.payment.venmo &&
     purchase.totalCents === purchaseData.totalCents &&
     lineSnapshotsMatch(purchase.lines, purchaseData.lines) &&
     ageMatchesOrder(purchase.createdAt, purchase.confirmedAt, order.daysAgo);
@@ -197,7 +197,7 @@ export function holdingUnitsByBuyerAndSku(purchases) {
     for (const line of purchase.lines) {
       const key = `${purchase.userId}/${line.sku}`;
       const row = rows.get(key) ?? { userId: purchase.userId, sku: line.sku, units: 0 };
-      row.units += line.quantity;
+      row.units += line.qty;
       rows.set(key, row);
     }
   }
@@ -206,8 +206,8 @@ export function holdingUnitsByBuyerAndSku(purchases) {
 
 // Every stock counter the seed drop and its buyers should have, with the value the seeded orders call for.
 async function seedStockCounterTargets({ Order, User, DropInventory, UserProductCount }) {
-  const orders = await Order.find({ catalogVersion: CATALOG_VERSION }).select("userId status lines").lean();
-  const holding = holdingUnitsByBuyerAndSku(orders);
+  const orders = await Order.find({ "catalog.version": CATALOG_VERSION }).select("userId payment.status lines").lean();
+  const holding = holdingUnitsByBuyerAndSku(orders.map((order) => ({ ...order, status: order.payment.status })));
   const buyers = new Map();
   for (const order of orders) buyers.set(String(order.userId), order.userId);
   for (const user of await User.find({ email: SEED_EMAIL }).select("_id").lean()) {
@@ -263,8 +263,8 @@ async function syncSeedStockCounters(models) {
 // Seeded orders from before the seed had its own drop id were counted on the checkout drop. Moving them off
 // it means retaking one of them cannot change the checkout counters.
 async function moveSeedOrdersOffCheckoutDrop(Order, InventoryHold) {
-  const filter = { catalogVersion: CATALOG_VERSION, catalogId: CHECKOUT_CATALOG_ID };
-  const update = { $set: { catalogId: SEED_CATALOG_ID } };
+  const filter = { "catalog.version": CATALOG_VERSION, "catalog.id": CHECKOUT_CATALOG_ID };
+  const update = { $set: { "catalog.id": SEED_CATALOG_ID } };
   await Order.updateMany(filter, update);
   await InventoryHold.updateMany(filter, update);
 }
@@ -275,8 +275,8 @@ async function main() {
   const ifEmpty = process.argv.includes("--if-empty");
   await mongoose.connect(uri);
   const User = mongoose.model("Users", schemas.User);
-  const InventoryHold = mongoose.model("ShopHolds", schemas.InventoryHold);
-  const Order = mongoose.model("ShopPurchases", schemas.Order);
+  const InventoryHold = mongoose.model("InventoryHolds", schemas.InventoryHold);
+  const Order = mongoose.model("Orders", schemas.Order);
   const DropInventory = mongoose.model("ShopCapacity", schemas.DropInventory);
   const UserProductCount = mongoose.model("ShopStudentUnits", schemas.UserProductCount);
   const stockModels = { Order, User, DropInventory, UserProductCount };
@@ -290,17 +290,7 @@ async function main() {
     let stableHoldIds = new Set();
     if (ifEmpty) {
       await moveSeedOrdersOffCheckoutDrop(Order, InventoryHold);
-      existingPurchases = await Order.find({ catalogVersion: CATALOG_VERSION }).select("_id holdId").lean();
-      for (const purchase of existingPurchases) {
-        await InventoryHold.updateOne(
-          {
-            _id: purchase.holdId,
-            catalogVersion: CATALOG_VERSION,
-            $or: [{ purchaseId: null }, { purchaseId: { $exists: false } }],
-          },
-          { $set: { purchaseId: purchase._id } }
-        );
-      }
+      existingPurchases = await Order.find({ "catalog.version": CATALOG_VERSION }).select("_id holdId").lean();
       if (existingPurchases.length >= orders.length) {
         await syncSeedStockCounters(stockModels);
         console.log(`[seed] seeded orders already exist in ${mongoose.connection.name}; skipping. Run npm run seed:shop to reset them.`);
@@ -313,10 +303,9 @@ async function main() {
       ));
       const linkedHoldIds = new Set(existingPurchases.map((purchase) => String(purchase.holdId)));
       unpairedHolds = (await InventoryHold.find({
-        catalogVersion: CATALOG_VERSION,
-        catalogId: SEED_CATALOG_ID,
+        "catalog.version": CATALOG_VERSION,
+        "catalog.id": SEED_CATALOG_ID,
         status: "confirmed",
-        purchaseId: null,
       }).lean()).filter((hold) => !linkedHoldIds.has(String(hold._id)));
     }
 
@@ -324,10 +313,10 @@ async function main() {
       const old = await User.find({ email: SEED_EMAIL }).select("_id").lean();
       const oldBuyerIds = [
         ...old.map((u) => u._id),
-        ...(await Order.distinct("userId", { catalogVersion: CATALOG_VERSION })),
+        ...(await Order.distinct("userId", { "catalog.version": CATALOG_VERSION })),
       ];
-      await Order.deleteMany({ catalogVersion: CATALOG_VERSION });
-      await InventoryHold.deleteMany({ catalogVersion: CATALOG_VERSION });
+      await Order.deleteMany({ "catalog.version": CATALOG_VERSION });
+      await InventoryHold.deleteMany({ "catalog.version": CATALOG_VERSION });
       await User.deleteMany({ _id: { $in: old.map((u) => u._id) } });
       await DropInventory.deleteMany({ catalogId: SEED_CATALOG_ID });
       await UserProductCount.deleteMany({ userId: { $in: oldBuyerIds } });
@@ -349,7 +338,7 @@ async function main() {
     const now = Date.now();
     for (const [index, order] of orders.entries()) {
       if (ifEmpty && index < existingPurchases.length) continue;
-      const lines = order.lines.map(([sku, quantity]) => ({ sku, quantity, ...PRODUCTS[sku] }));
+      const lines = order.lines.map(([sku, qty]) => ({ sku, qty, ...PRODUCTS[sku] }));
       const confirmedAt = new Date(now - order.daysAgo * DAY_MS);
       // A buyer with no user record shows how the dashboard handles a deleted account.
       const studentUserId = order.student ? userByKey.get(order.student)._id : null;
@@ -370,7 +359,7 @@ async function main() {
       if (hold) unpairedHolds.splice(unpairedHolds.indexOf(hold), 1);
       const holdData = {
         userId: studentUserId ?? hold?.userId ?? new mongoose.Types.ObjectId(),
-        catalogId: SEED_CATALOG_ID, catalogVersion: CATALOG_VERSION, lines,
+        catalog: { id: SEED_CATALOG_ID, version: CATALOG_VERSION }, lines,
         status: "confirmed", expiresAt: new Date(confirmedAt.getTime() + 15 * 60 * 1000),
       };
       const savedHold = hold ?? (ifEmpty
@@ -381,25 +370,19 @@ async function main() {
       }
       const userId = savedHold.userId;
       const purchaseData = {
-        holdId: savedHold._id, userId, catalogId: SEED_CATALOG_ID, catalogVersion: CATALOG_VERSION,
-        venmoUsername: order.venmo ?? venmoByKey.get(order.student),
-        lines,
-        totalCents: lines.reduce((sum, l) => sum + l.unitPriceCents * l.quantity, 0),
-        status: order.status, confirmedAt,
-        awaitingStudentReply: order.awaitingReply === true,
-        amountReceivedCents: order.amountReceivedCents ?? null,
-      };
-      const purchase = ifEmpty
-        ? await createOrFindSeedPurchase(Order, purchaseData, order, index)
-        : await Order.create(purchaseData);
-      await InventoryHold.updateOne(
-        {
-          _id: savedHold._id,
-          catalogVersion: CATALOG_VERSION,
-          $or: [{ purchaseId: null }, { purchaseId: purchase._id }],
+        holdId: savedHold._id, userId, catalog: holdData.catalog,
+        payment: {
+          status: order.status,
+          venmo: order.venmo ?? venmoByKey.get(order.student),
+          receivedCents: order.amountReceivedCents ?? null,
         },
-        { $set: { purchaseId: purchase._id } }
-      );
+        lines,
+        totalCents: lines.reduce((sum, l) => sum + l.unitPriceCents * l.qty, 0),
+        confirmedAt,
+        followUp: order.awaitingReply === true ? { status: "contacted" } : null,
+      };
+      if (ifEmpty) await createOrFindSeedPurchase(Order, purchaseData, order, index);
+      else await Order.create(purchaseData);
     }
     await syncSeedStockCounters(stockModels);
     console.log(`[seed] ${users.length} students and ${orders.length} purchases written to ${mongoose.connection.name}.`);

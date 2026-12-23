@@ -244,7 +244,8 @@ Visit `https://hub.docker.com/r/iuga/iuga-web-app-<env>/tags` and confirm a tag 
 Before deploying this release:
 
 - **Replica set:** officer payment changes (Mark paid, Change status, drop, refund, and amount received) run in transactions, so they need a replica set. Order review itself is available whether or not `SHOP_MANUAL_CHECKOUT_EXPOSED` is set.
-- **Indexes:** the release adds `{ status: 1, confirmedAt: 1, _id: 1 }` and `{ confirmedAt: 1, _id: 1 }` on `shoppurchases`. Mongoose builds them when the backend starts; no manual step is needed.
+- **Orders and holds:** Before deploying this storage change, stop writes to the old collections, then run the maintainer's migration, which lives outside this repository. It copies and reshapes `shoppurchases` into `orders` and `shopholds` into `inventoryholds`. Verify the record counts, totals, and links before starting the new app. Keep the legacy collections intact. After the new app accepts writes, rolling back the app alone would hide those writes from the old app.
+- **Indexes:** Mongoose builds the indexes on the new collections at startup, including `{ "payment.status": 1, confirmedAt: 1, _id: 1 }` and `{ confirmedAt: 1, _id: 1 }` on `orders`.
 - **Schemas:** the review fields and indexes live in `backend/schemas`. Include schema changes in the same pull request as the app changes that use them.
 - **Officer roles:** permissions come only from role assignments, not from `uType`. Give officers the `shop.purchases.review` permission before or right at deploy, or they lose order tools. See [Maintainers Guide §2.7](MAINTAINERS.md#27-give-an-officer-access).
 

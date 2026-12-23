@@ -151,13 +151,13 @@ The campaign is the Creative committee's `recruitment` field. Startup creates th
 | `PATCH` | `/purchases/:purchaseId/amount-received` | `shop.purchases.review` | Body `{ amountReceivedCents, expectedRevision }`, in whole cents. Only Pending or Not paid orders can change. Reaching the total marks the order Paid. |
 | `PATCH` | `/purchases/:purchaseId/follow-up` | `shop.purchases.review` | Body `{ followUpStatus, note?, expectedRevision }`. `followUpStatus` is `contacted`, `will_pay`, `says_paid`, or `none` to clear. `note` is up to 500 characters. |
 | `GET` | `/purchases/pickup` | `shop.purchases.review` | Every order ready for pickup (Paid, not picked up), oldest first, with buyer names for the Husky Card check, Venmo name, items with sizes, and revision. Capped at 1000 orders: `truncated` says when some are left out, and `counts: { ready, pickedUp }` still counts all of them. The page sorts the list itself. Registered before `/purchases/:purchaseId`. |
-| `PATCH` | `/purchases/:purchaseId/pickup` | `shop.purchases.review` | Body `{ pickedUp, expectedRevision }`: `true` marks a Paid order handed over at pickup (sets `pickedUpAt` and `pickedUpBy`), `false` clears the mark. Only Paid orders can be marked picked up; the order's payment, amount, follow-up, and stock never change. Each order also reports `pickup: { pickedUpAt, pickedUpBy }`, where `pickedUpBy` is the officer's name. |
+| `PATCH` | `/purchases/:purchaseId/pickup` | `shop.purchases.review` | Body `{ pickedUp, expectedRevision }`: `true` marks a Paid order handed over at pickup (sets `pickup.at` and `pickup.by` on the order), `false` clears the mark. Only Paid orders can be marked picked up; the order's payment, amount, follow-up, and stock never change. Each order also reports `pickup: { pickedUpAt, pickedUpBy }`, where `pickedUpBy` is the officer's name. |
 | `POST` | `/purchases/:purchaseId/notes` | `shop.purchases.review` | Body `{ title, note?, expectedRevision }`: an officer's activity entry. `title` is 1 to 80 characters; `note` is up to 500. |
 | `GET` | `/insights` | `shop.purchases.review` | Query `days` (`14`, `30`, or `90`; default 30). Orders and items per Pacific day, each order's Pacific day and minute of the day with its items, `referral`, and `heardFrom` (`times`, no buyer details), range totals, checkout answers to "How did you hear about this sale?", orders per tracked-link code, and each logged post in the range with the orders in the 3 days before and after it (`windowOpen` while those 3 days have not ended) and every order ever placed through its link (`viaLink`). Dropped orders are not counted. |
 | `GET` | `/pickup` | No | The pickup schedule buyers see: `{ location, room, slots: [{ date, startMinute, endMinute }] }` with only days from today on (Pacific), soonest first. Not cached. |
 | `PUT` | `/pickup` | `shop.purchases.review` | Replaces the schedule with `{ location, room?, slots }`: location and room up to 80 characters, location required when there are slots, up to 12 slots, each a Pacific `YYYY-MM-DD` from today on with minutes after midnight, ending after it starts and not overlapping another slot that day. Saved on the `StoreSettings` document. |
 | `POST` | `/insights/posts` | `shop.purchases.review` | Body `{ publishedAt, format, title, url? }`: logs a social post. `publishedAt` is an ISO time no more than a day ahead; `format` is `reel`, `post`, `story`, or `other`; `title` is 1 to 80 characters; `url` is an optional http(s) link. Returns 201 with the post and its `refCode`, the code for its tracked link `/shop?from=<refCode>`. |
-| `DELETE` | `/insights/posts/:postId` | `shop.purchases.review` | Removes a logged post. Orders placed through its link keep their `referral`. |
+| `DELETE` | `/insights/posts/:postId` | `shop.purchases.review` | Removes a logged post. Orders placed through its link keep their `attribution.refCode`. |
 
 **Order review:** these routes are mounted whether or not checkout is exposed, so accepted orders stay reviewable when new checkouts are paused or off. Every request checks the permission (401 when signed out, 403 without it). Each write sends `expectedRevision`, the order's `revision` from the last read. A different current revision returns 409 and changes nothing. `/payment` and `/amount-received` run in transactions and need a replica set; `/follow-up`, `/notes`, and `/pickup` do not. Errors: 400 for invalid input or an out-of-date cursor; 404 for an unknown order (a malformed id too); 409 for a stale revision or a refused change (an amount received on a Paid or Refunded order, a picked-up order changed without a reason, or no room to retake stock or the per-student limit); 500 for inconsistent stock counters (nothing changes) or a database failure. Responses are `Cache-Control: private, no-store`.
 
@@ -291,8 +291,8 @@ Use `models.Order` for queries and `schemas.Order` for the definition. `backend/
 | `User` | `Users` | `users` |
 | `Role` | `Roles` | `roles` |
 | `RoleAssignment` | `RoleAssignments` | `roleassignments` |
-| `InventoryHold` | `ShopHolds` | `shopholds` |
-| `Order` | `ShopPurchases` | `shoppurchases` |
+| `InventoryHold` | `InventoryHolds` | `inventoryholds` |
+| `Order` | `Orders` | `orders` |
 | `PromotionalPost` | `ShopPosts` | `shopposts` |
 | `DropInventory` | `ShopCapacity` | `shopcapacities` |
 | `UserProductCount` | `ShopStudentUnits` | `shopstudentunits` |
@@ -316,7 +316,9 @@ Based on controller usage, the schemas include these fields:
 
 **Committee**: `name` (unique), `desc`, `isActive`, `recruitment` (`{ formUrl, closesAt }`, or null when the committee has no campaign)
 
-**Order**: `holdId`, `userId`, `catalogId`, `catalogVersion`, `venmoUsername`, `lines`, `totalCents`, `status` (`pending`, `paid`, `not_paid`, or `refunded`), `confirmedAt`, and the review fields: `reviewRevision` (starts at 0 and rises with every officer change; writes send it back as `expectedRevision`), `amountReceivedCents` (`null` until an amount is recorded), `followUpStatus` (`contacted`, `will_pay`, `says_paid`, or `null`), `awaitingStudentReply` (true while a follow-up is open), `followUpUpdatedBy`, `followUpUpdatedAt`, and `reviewHistory` (officer entries of kind `payment`, `follow_up`, `amount_received`, or `note`, each with actor, time, `from` and `to`, and an optional `title` and `note`). Purchases saved before review existed have none of these fields and read as revision 0 with no history. `referral` and `heardFrom` (see `POST /holds/:holdId/confirm`) are `null` when the buyer gave none.
+**Order**: `holdId`, `userId`, `lines`, `totalCents`, and `confirmedAt`, plus `catalog` (`id`, `version`), `payment` (`status`, `venmo`, `receivedCents`), `followUp` (`status`, `by`, `at`), `pickup` (`at`, `by`), `attribution` (`refCode`, `heardFrom`), and `review` (`revision`, `history`). `followUp` is `null` unless a follow-up is open; `review.history` records who closed one and when. The review revision starts at 0 and increases with each officer change. The shop API still returns its existing flat response fields.
+
+**InventoryHold**: `userId`, `catalog` (`id`, `version`), `lines`, `status`, and `expiresAt`. A confirmed hold's order points to it via `holdId`.
 
 **PromotionalPost**: social posts officers log on Insights: `publishedAt`, `format`, `title`, optional `url`, a unique `refCode` for the tracked link, and `createdBy`.
 

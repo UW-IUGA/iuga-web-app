@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { once } from "node:events";
 import express from "express";
+import { HttpError } from "../errorUtil.js";
 import { httpErrorHandler, sendSpaError } from "../http/errors.js";
+import { makeFakeRes } from "./makeFakeRes.js";
 
 async function makeServer() {
   const app = express();
@@ -84,6 +86,23 @@ describe("HTTP parser errors", () => {
       status: "error",
       message: "There was an error on our side :(",
     });
+  });
+
+  it("answers a deliberate failure with its own status and message, but not its details", () => {
+    const res = makeFakeRes();
+    httpErrorHandler(new HttpError(409, "Already picked up.", { sku: "info-hoodie" }), {}, res, () => {});
+    assert.equal(res.statusCode, 409);
+    assert.deepEqual(res.body, { status: "error", message: "Already picked up." });
+  });
+
+  it("logs the path and kind of an unexpected error without its message or the query", (t) => {
+    const logged = t.mock.method(console, "error", () => {});
+    const error = Object.assign(new Error("dup key: example-student@uw.edu"), { name: "MongoServerError", code: 11000 });
+    const req = { method: "GET", originalUrl: "/api/v1/roles/users?search=example-student" };
+    httpErrorHandler(error, req, makeFakeRes(), () => {});
+    const output = logged.mock.calls[0].arguments.join(" ");
+    assert.match(output, /GET \/api\/v1\/roles\/users MongoServerError 11000/);
+    assert.doesNotMatch(output, /example-student/);
   });
 
   it("returns a generic JSON 500 response for SPA delivery failures", () => {

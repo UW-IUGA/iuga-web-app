@@ -40,8 +40,8 @@ import {
   MAX_POST_URL,
   POST_FORMATS,
   RANGE_DAYS,
-  ShopInsightsError,
 } from "../utils/shopInsights.js";
+import { HttpError } from "../../../../errorUtil.js";
 
 const OBJECT_ID_PATTERN = /^[a-f0-9]{24}$/i;
 
@@ -82,7 +82,7 @@ function readPost(body, nowMs) {
 }
 
 function sendInsightsFailure(res, error) {
-  if (error instanceof ShopInsightsError) return sendError(res, error.status, error.message);
+  if (error instanceof HttpError) return sendError(res, error.status, error.message);
   console.error(error);
   return sendError(res, 500);
 }

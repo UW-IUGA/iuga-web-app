@@ -213,7 +213,7 @@ async function main() {
   await mongoose.connect(uri);
   const User = mongoose.model("Users", schemas.User);
   const Order = mongoose.model("Orders", schemas.Order);
-  const PromotionalPost = mongoose.model("ShopPosts", schemas.PromotionalPost);
+  const PromotionalPost = mongoose.model("PromotionalPosts", schemas.PromotionalPost);
 
   try {
     await Promise.all([User.init(), Order.init(), PromotionalPost.init()]);

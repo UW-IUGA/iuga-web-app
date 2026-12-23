@@ -9,7 +9,7 @@ export const DropInventory = new mongoose.Schema({
     catalogId: { type: String, required: true },
     sku: { type: String, required: true },
     reservedUnits: { type: Number, required: true, default: 0, min: 0 }
-}, { timestamps: true })
+}, { timestamps: true, collection: 'dropinventories' })
 
 DropInventory.index({ catalogId: 1, sku: 1 }, { unique: true })
 
@@ -21,7 +21,7 @@ export const UserProductCount = new mongoose.Schema({
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', required: true },
     sku: { type: String, required: true },
     units: { type: Number, required: true, default: 0, min: 0 }
-}, { timestamps: true })
+}, { timestamps: true, collection: 'userproductcounts' })
 
 UserProductCount.index({ userId: 1, sku: 1 }, { unique: true })
 
@@ -31,4 +31,4 @@ UserProductCount.index({ userId: 1, sku: 1 }, { unique: true })
 export const CheckoutRevision = new mongoose.Schema({
     _id: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', required: true },
     revision: { type: Number, required: true, default: 0 }
-})
+}, { collection: 'checkoutrevisions' })

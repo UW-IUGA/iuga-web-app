@@ -27,9 +27,10 @@ run("model registry", () => {
       User: "Users", Role: "Roles", RoleAssignment: "RoleAssignments", Committee: "Committees",
       Event: "Events",
       InventoryHold: "InventoryHolds",
-      Order: "Orders", DropInventory: "ShopCapacity",
-      UserProductCount: "ShopStudentUnits",
-      CheckoutRevision: "ShopStudentCheckouts",
+      Order: "Orders", DropInventory: "DropInventories",
+      UserProductCount: "UserProductCounts",
+      CheckoutRevision: "CheckoutRevisions",
+      PromotionalPost: "PromotionalPosts",
     })) {
       assert.ok(models[name] === mongoose.model(registered), name);
       assert.equal(Object.hasOwn(models, registered), false, registered);
@@ -64,25 +65,29 @@ run("model registry", () => {
     assert.equal(assignment.userId.contact?.venmo, undefined);
   });
 
-  it("reads promotional posts through the model that already stores them", async () => {
-    // Compared by identity: printing a model in a failure message runs out of memory.
-    assert.ok(
-      models.PromotionalPost === mongoose.model("ShopPosts"),
-      "PromotionalPost is not the ShopPosts model",
-    );
-    assert.equal(Object.hasOwn(models, "ShopPosts"), false);
-    assert.equal(models.PromotionalPost.collection.name, "shopposts");
+  it("stores shop counters and posts in collections named after their models", () => {
+    for (const [name, collection] of Object.entries({
+      DropInventory: "dropinventories",
+      UserProductCount: "userproductcounts",
+      CheckoutRevision: "checkoutrevisions",
+      PromotionalPost: "promotionalposts",
+    })) {
+      assert.equal(models[name].collection.collectionName, collection, name);
+    }
+    for (const name of ["ShopPosts", "ShopCapacity", "ShopStudentUnits", "ShopStudentCheckouts"]) {
+      assert.equal(mongoose.modelNames().includes(name), false, name);
+    }
   });
 
-  it("finds a post saved under the old name by its new name", async () => {
-    const saved = await mongoose.model("ShopPosts").create({
+  it("reads a post already stored in the promotionalposts collection", async () => {
+    const { insertedId } = await mongoose.connection.collection("promotionalposts").insertOne({
       publishedAt: new Date("2026-12-01T20:00:00Z"),
       format: "post",
       title: "Hoodie drop",
       refCode: "hoodie-drop-ab12",
       createdBy: new mongoose.Types.ObjectId(),
     });
-    const found = await models.PromotionalPost.findById(saved._id).lean();
-    assert.equal(found.refCode, "hoodie-drop-ab12");
+    const found = await models.PromotionalPost.findById(insertedId).lean();
+    assert.equal(found?.refCode, "hoodie-drop-ab12");
   });
 });

@@ -293,10 +293,10 @@ Use `models.Order` for queries and `schemas.Order` for the definition. `backend/
 | `RoleAssignment` | `RoleAssignments` | `roleassignments` |
 | `InventoryHold` | `InventoryHolds` | `inventoryholds` |
 | `Order` | `Orders` | `orders` |
-| `PromotionalPost` | `ShopPosts` | `shopposts` |
-| `DropInventory` | `ShopCapacity` | `shopcapacities` |
-| `UserProductCount` | `ShopStudentUnits` | `shopstudentunits` |
-| `CheckoutRevision` | `ShopStudentCheckouts` | `shopstudentcheckouts` |
+| `PromotionalPost` | `PromotionalPosts` | `promotionalposts` |
+| `DropInventory` | `DropInventories` | `dropinventories` |
+| `UserProductCount` | `UserProductCounts` | `userproductcounts` |
+| `CheckoutRevision` | `CheckoutRevisions` | `checkoutrevisions` |
 | `StoreSettings` | `StoreSettings` | `storesettings` |
 | `Committee` | `Committees` | `committees` |
 

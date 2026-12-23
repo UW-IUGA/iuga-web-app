@@ -136,8 +136,7 @@ export function requirePermission(permission) {
       }
       next();
     } catch (error) {
-      console.error(error);
-      return sendError(res, 500);
+      return next(error);
     }
   };
 }

@@ -13,6 +13,7 @@ Unit prices are the full amounts due, with no added tax. A validated launch wind
 required before checkout can open. Buyers never supply prices.
 */
 
+import { createHash } from "node:crypto";
 import { DEFAULT_PER_STUDENT_LIMIT } from "./shopHolds.js";
 import { limitFor } from "./shopLimits.js";
 
@@ -45,17 +46,27 @@ function configuredTime(value) {
   return Number.isFinite(timestamp) ? new Date(timestamp).toISOString() : null;
 }
 
+/*
+ * @behavior Identify what a buyer is agreeing to purchase, so a cart built from outdated products can be refused.
+ *           Sale dates are left out so extending a sale does not refuse carts that are already open.
+ * @returns the same version for the same products, and a different one when any product changes
+ */
+export function catalogVersionFor({ catalogId, currency, items }) {
+  const products = items.map(({ sku, name, sizes, unitPriceCents }) => ({ sku, name, sizes, unitPriceCents }));
+  const fingerprint = createHash("sha256").update(JSON.stringify({ currency, products })).digest("hex").slice(0, 12);
+  return `${catalogId}-${fingerprint}`;
+}
+
 export function loadFundraiserCatalog(env = process.env) {
   const opensAt = configuredTime(env.SHOP_FINALS_OPENS_AT);
   const closesAt = configuredTime(env.SHOP_FINALS_CLOSES_AT);
   const hasSaleWindow = opensAt && closesAt && opensAt < closesAt;
+  const products = { catalogId: "finals-care-bags-2026", currency: "usd", items: FUNDRAISER_ITEMS };
   return Object.freeze({
-    catalogId: "finals-care-bags-2026",
-    catalogVersion: "finals-care-bags-2026-v1",
-    currency: "usd",
+    ...products,
+    catalogVersion: catalogVersionFor(products),
     opensAt: hasSaleWindow ? opensAt : null,
     closesAt: hasSaleWindow ? closesAt : null,
-    items: FUNDRAISER_ITEMS,
   });
 }
 

@@ -45,9 +45,9 @@ run("seed-shop-orders against a replica set", () => {
     models = {
       InventoryHold: connection.model("InventoryHolds", schemas.InventoryHold),
       Order: connection.model("Orders", schemas.Order),
-      DropInventory: connection.model("ShopCapacity", schemas.DropInventory),
-      UserProductCount: connection.model("ShopStudentUnits", schemas.UserProductCount),
-      CheckoutRevision: connection.model("ShopStudentCheckouts", schemas.CheckoutRevision),
+      DropInventory: connection.model("DropInventories", schemas.DropInventory),
+      UserProductCount: connection.model("UserProductCounts", schemas.UserProductCount),
+      CheckoutRevision: connection.model("CheckoutRevisions", schemas.CheckoutRevision),
       StoreSettings: connection.model("StoreSettings", schemas.StoreSettings, "storesettings"),
       User: connection.model("Users", schemas.User),
     };
@@ -59,8 +59,8 @@ run("seed-shop-orders against a replica set", () => {
 
   const purchases = () => connection.collection("orders");
   const users = () => connection.collection("users");
-  const shopCapacities = () => connection.collection("shopcapacities");
-  const studentUnits = () => connection.collection("shopstudentunits");
+  const dropInventories = () => connection.collection("dropinventories");
+  const userProductCounts = () => connection.collection("userproductcounts");
   const count = (filter) => purchases().countDocuments({ "catalog.version": "seed", ...filter });
 
   // Holds that no order points at, which an interrupted seed can leave behind.
@@ -103,9 +103,9 @@ run("seed-shop-orders against a replica set", () => {
       }
     }
 
-    assert.equal(await shopCapacities().countDocuments({ catalogId: SEED_DROP }), SKUS.length, "one seed counter per product");
+    assert.equal(await dropInventories().countDocuments({ catalogId: SEED_DROP }), SKUS.length, "one seed counter per product");
     for (const sku of SKUS) {
-      const row = await shopCapacities().findOne({ catalogId: SEED_DROP, sku });
+      const row = await dropInventories().findOne({ catalogId: SEED_DROP, sku });
       assert.ok(row, `seed counter exists for ${sku}`);
       assert.equal(row.reservedUnits, skuTotals.get(sku), `seed counter for ${sku}`);
     }
@@ -115,7 +115,7 @@ run("seed-shop-orders against a replica set", () => {
     for (const user of await users().find({ email: /^seed-/ }).toArray()) buyers.set(String(user._id), user._id);
     for (const [buyerKey, userId] of buyers) {
       for (const sku of SKUS) {
-        const row = await studentUnits().findOne({ userId, sku });
+        const row = await userProductCounts().findOne({ userId, sku });
         assert.ok(row, `seed student counter exists for ${buyerKey} ${sku}`);
         assert.equal(row.units, buyerTotals.get(`${buyerKey}/${sku}`) ?? 0, `seed student counter for ${buyerKey} ${sku}`);
       }
@@ -404,10 +404,10 @@ run("seed-shop-orders against a replica set", () => {
     assert.equal(reset.status, 0, reset.stderr);
     assert.equal(await count({ "catalog.id": REAL_DROP }), 0, "no seeded order is on the checkout drop");
     await assertCountersMatchHoldingOrders();
-    for (const row of await shopCapacities().find({ catalogId: SEED_DROP }).toArray()) {
+    for (const row of await dropInventories().find({ catalogId: SEED_DROP }).toArray()) {
       assert.ok(row.reservedUnits <= unitCapFor(row.sku), `${row.sku} stays within its stock`);
     }
-    for (const row of await studentUnits().find({ units: { $gt: 0 } }).toArray()) {
+    for (const row of await userProductCounts().find({ units: { $gt: 0 } }).toArray()) {
       assert.ok(row.units <= PER_STUDENT_LIMIT, `${row.sku} stays within the per-student limit`);
     }
   });
@@ -435,18 +435,18 @@ run("seed-shop-orders against a replica set", () => {
     assert.equal(reset.status, 0, reset.stderr);
     const order = await holdingOrder({ "payment.venmo": "etran-22", "payment.status": "pending" });
     assert.ok(order);
-    const reservedBefore = await shopCapacities().find({ catalogId: SEED_DROP }).toArray();
+    const reservedBefore = await dropInventories().find({ catalogId: SEED_DROP }).toArray();
     const reservedBySku = new Map(reservedBefore.map((row) => [row.sku, row.reservedUnits]));
 
     await setStatus(order._id, "not_paid");
     for (const line of order.lines) {
-      const row = await shopCapacities().findOne({ catalogId: SEED_DROP, sku: line.sku });
+      const row = await dropInventories().findOne({ catalogId: SEED_DROP, sku: line.sku });
       assert.equal(row.reservedUnits, reservedBySku.get(line.sku) - line.qty, `${line.sku} released`);
     }
 
     await setStatus(order._id, "pending");
     for (const line of order.lines) {
-      const row = await shopCapacities().findOne({ catalogId: SEED_DROP, sku: line.sku });
+      const row = await dropInventories().findOne({ catalogId: SEED_DROP, sku: line.sku });
       assert.equal(row.reservedUnits, reservedBySku.get(line.sku), `${line.sku} taken again`);
     }
     await assertCountersMatchHoldingOrders();
@@ -455,20 +455,20 @@ run("seed-shop-orders against a replica set", () => {
   it("dropping and taking back a seeded order never touches the checkout drop's counters", async () => {
     const reset = runSeed([]);
     assert.equal(reset.status, 0, reset.stderr);
-    const realHoodie = await shopCapacities().insertOne({ catalogId: REAL_DROP, sku: "info-hoodie", reservedUnits: 7 });
-    const realUnits = await studentUnits().insertOne({ userId: new mongoose.Types.ObjectId(), sku: "info-hoodie", units: 2 });
+    const realHoodie = await dropInventories().insertOne({ catalogId: REAL_DROP, sku: "info-hoodie", reservedUnits: 7 });
+    const realUnits = await userProductCounts().insertOne({ userId: new mongoose.Types.ObjectId(), sku: "info-hoodie", units: 2 });
     try {
       const order = await holdingOrder({ "lines.sku": "info-hoodie" });
       await setStatus(order._id, "not_paid");
       await setStatus(order._id, "pending");
       const resumed = runSeed(["--if-empty"]);
       assert.equal(resumed.status, 0, resumed.stderr);
-      assert.equal((await shopCapacities().findOne({ _id: realHoodie.insertedId })).reservedUnits, 7);
-      assert.equal((await studentUnits().findOne({ _id: realUnits.insertedId })).units, 2);
-      assert.equal(await shopCapacities().countDocuments({ catalogId: REAL_DROP }), 1, "no checkout counters were created");
+      assert.equal((await dropInventories().findOne({ _id: realHoodie.insertedId })).reservedUnits, 7);
+      assert.equal((await userProductCounts().findOne({ _id: realUnits.insertedId })).units, 2);
+      assert.equal(await dropInventories().countDocuments({ catalogId: REAL_DROP }), 1, "no checkout counters were created");
     } finally {
-      await shopCapacities().deleteOne({ _id: realHoodie.insertedId });
-      await studentUnits().deleteOne({ _id: realUnits.insertedId });
+      await dropInventories().deleteOne({ _id: realHoodie.insertedId });
+      await userProductCounts().deleteOne({ _id: realUnits.insertedId });
     }
   });
 
@@ -479,12 +479,12 @@ run("seed-shop-orders against a replica set", () => {
       ...(await users().find({ email: /^seed-/ }).project({ _id: 1 }).toArray()).map((user) => user._id),
       ...(await purchases().find({ "catalog.version": "seed" }).project({ userId: 1 }).toArray()).map((order) => order.userId),
     ];
-    await shopCapacities().insertOne({ catalogId: SEED_DROP, sku: "retired-sku", reservedUnits: 3 });
+    await dropInventories().insertOne({ catalogId: SEED_DROP, sku: "retired-sku", reservedUnits: 3 });
 
     const replaced = runSeed([]);
     assert.equal(replaced.status, 0, replaced.stderr);
-    assert.equal(await shopCapacities().countDocuments({ sku: "retired-sku" }), 0);
-    assert.equal(await studentUnits().countDocuments({ userId: { $in: oldBuyerIds } }), 0, "counters for the replaced buyers are gone");
+    assert.equal(await dropInventories().countDocuments({ sku: "retired-sku" }), 0);
+    assert.equal(await userProductCounts().countDocuments({ userId: { $in: oldBuyerIds } }), 0, "counters for the replaced buyers are gone");
     await assertCountersMatchHoldingOrders();
   });
 
@@ -511,16 +511,16 @@ run("seed-shop-orders against a replica set", () => {
     assert.equal(reset.status, 0, reset.stderr);
     await purchases().updateMany({ "catalog.version": "seed" }, { $set: { "catalog.id": REAL_DROP } });
     await connection.collection("inventoryholds").updateMany({ "catalog.version": "seed" }, { $set: { "catalog.id": REAL_DROP } });
-    await shopCapacities().deleteMany({ catalogId: SEED_DROP });
-    const realHoodie = await shopCapacities().insertOne({ catalogId: REAL_DROP, sku: "info-hoodie", reservedUnits: 7 });
+    await dropInventories().deleteMany({ catalogId: SEED_DROP });
+    const realHoodie = await dropInventories().insertOne({ catalogId: REAL_DROP, sku: "info-hoodie", reservedUnits: 7 });
     try {
       const resumed = runSeed(["--if-empty"]);
       assert.equal(resumed.status, 0, resumed.stderr);
       assert.equal(await count({ "catalog.id": REAL_DROP }), 0, "seeded orders leave the checkout drop");
-      assert.equal((await shopCapacities().findOne({ _id: realHoodie.insertedId })).reservedUnits, 7);
+      assert.equal((await dropInventories().findOne({ _id: realHoodie.insertedId })).reservedUnits, 7);
       await assertCountersMatchHoldingOrders();
     } finally {
-      await shopCapacities().deleteOne({ _id: realHoodie.insertedId });
+      await dropInventories().deleteOne({ _id: realHoodie.insertedId });
     }
   });
 });

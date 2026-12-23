@@ -277,8 +277,8 @@ async function main() {
   const User = mongoose.model("Users", schemas.User);
   const InventoryHold = mongoose.model("InventoryHolds", schemas.InventoryHold);
   const Order = mongoose.model("Orders", schemas.Order);
-  const DropInventory = mongoose.model("ShopCapacity", schemas.DropInventory);
-  const UserProductCount = mongoose.model("ShopStudentUnits", schemas.UserProductCount);
+  const DropInventory = mongoose.model("DropInventories", schemas.DropInventory);
+  const UserProductCount = mongoose.model("UserProductCounts", schemas.UserProductCount);
   const stockModels = { Order, User, DropInventory, UserProductCount };
 
   try {

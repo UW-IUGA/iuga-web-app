@@ -33,9 +33,9 @@ run("shop checkout store on a replica set", () => {
     models = {
       InventoryHold: connection.model("InventoryHolds", schemas.InventoryHold),
       Order: connection.model("Orders", schemas.Order),
-      DropInventory: connection.model("ShopCapacity", schemas.DropInventory),
-      UserProductCount: connection.model("ShopStudentUnits", schemas.UserProductCount),
-      CheckoutRevision: connection.model("ShopStudentCheckouts", schemas.CheckoutRevision),
+      DropInventory: connection.model("DropInventories", schemas.DropInventory),
+      UserProductCount: connection.model("UserProductCounts", schemas.UserProductCount),
+      CheckoutRevision: connection.model("CheckoutRevisions", schemas.CheckoutRevision),
       StoreSettings: connection.model("StoreSettings", schemas.StoreSettings, "storesettings"),
       User: connection.model("Users", schemas.User),
     };

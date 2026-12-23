@@ -12,6 +12,6 @@ export const PromotionalPost = new mongoose.Schema({
     url: { type: String, default: null, maxlength: 300 },
     refCode: { type: String, required: true, unique: true, maxlength: 40 },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', required: true }
-}, { timestamps: true })
+}, { timestamps: true, collection: 'promotionalposts' })
 
 PromotionalPost.index({ publishedAt: 1, _id: 1 })

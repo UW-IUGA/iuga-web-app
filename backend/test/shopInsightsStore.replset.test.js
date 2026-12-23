@@ -26,7 +26,7 @@ run("shop insights posts on MongoDB", () => {
       .asPromise();
     // Registered under their stored names, reached through the names the app uses.
     models = {
-      PromotionalPost: connection.model("ShopPosts", schemas.PromotionalPost),
+      PromotionalPost: connection.model("PromotionalPosts", schemas.PromotionalPost),
       Order: connection.model("Orders", schemas.Order),
     };
     await models.PromotionalPost.init();

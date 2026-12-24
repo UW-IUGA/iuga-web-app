@@ -14,6 +14,7 @@ function fakeInsightsStore(results = {}) {
   const calls = [];
   const merged = {
     getInsights: { days: 30, windowDays: 3, daily: [], totals: { orders: 0, units: 0 }, heardFrom: {}, referrals: [], posts: [] },
+    getDropInsights: { drops: [{ id: "fall-2026", name: "Fall Collection" }], summary: { totals: { orders: 17 } } },
     createPost: {
       _id: POST_ID,
       publishedAt: new Date("2030-03-08T19:00:00Z"),
@@ -31,7 +32,7 @@ function fakeInsightsStore(results = {}) {
     if (merged[name] instanceof Error) throw merged[name];
     return merged[name];
   };
-  return { calls, getInsights: method("getInsights"), createPost: method("createPost"), deletePost: method("deletePost") };
+  return { calls, getInsights: method("getInsights"), getDropInsights: method("getDropInsights"), createPost: method("createPost"), deletePost: method("deletePost") };
 }
 
 async function setup({ store = fakeInsightsStore(), permissions = ["shop.purchases.review"] } = {}) {
@@ -56,12 +57,41 @@ describe("shop insights routes", () => {
     await api.close();
   });
 
-  it("reads 30 days by default and accepts only the offered ranges, privately", async () => {
+  it("reads one drop, choosing it when none is named, privately", async () => {
     const response = await api.request("GET", "/api/v1/shop/insights");
     assert.equal(response.status, 200);
     assert.equal(response.headers["cache-control"], "private, no-store");
-    assert.deepEqual(store.calls.at(-1), { name: "getInsights", args: { days: 30, nowMs: NOW_MS } });
+    assert.deepEqual(response.body.drops, [{ id: "fall-2026", name: "Fall Collection" }]);
+    assert.deepEqual(response.body.summary, { totals: { orders: 17 } });
+    assert.deepEqual(store.calls.at(-1), {
+      name: "getDropInsights",
+      args: { dropId: undefined, activeCatalog: shopCatalog, nowMs: NOW_MS },
+    });
 
+    await api.request("GET", "/api/v1/shop/insights?drop=fall-2026");
+    assert.equal(store.calls.at(-1).args.dropId, "fall-2026");
+  });
+
+  it("refuses a malformed drop before reading anything, and says when a drop doesn't exist", async () => {
+    const before = store.calls.length;
+    for (const query of ["drop=", "drop[$ne]=x", "drop=a&drop=b"]) {
+      const response = await api.request("GET", `/api/v1/shop/insights?${query}`);
+      assert.equal(response.status, 400, query);
+      assert.equal(response.body.message, "Choose one drop.");
+    }
+    assert.equal(store.calls.length, before);
+
+    const missing = await setup({ store: fakeInsightsStore({ getDropInsights: new ShopInsightsError(404, "Drop not found.") }) });
+    try {
+      const response = await missing.api.request("GET", "/api/v1/shop/insights?drop=nope");
+      assert.equal(response.status, 404);
+      assert.equal(response.body.message, "Drop not found.");
+    } finally {
+      await missing.api.close();
+    }
+  });
+
+  it("still reads the offered day ranges", async () => {
     assert.equal((await api.request("GET", "/api/v1/shop/insights?days=90")).status, 200);
     assert.equal(store.calls.at(-1).args.days, 90);
     const before = store.calls.length;

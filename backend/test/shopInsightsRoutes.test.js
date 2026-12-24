@@ -13,7 +13,6 @@ const officer = { isAuthenticated: true, userId: OFFICER_ID };
 function fakeInsightsStore(results = {}) {
   const calls = [];
   const merged = {
-    getInsights: { days: 30, windowDays: 3, daily: [], totals: { orders: 0, units: 0 }, heardFrom: {}, referrals: [], posts: [] },
     getDropInsights: { drops: [{ id: "fall-2026", name: "Fall Collection" }], summary: { totals: { orders: 17 } } },
     createPost: {
       _id: POST_ID,
@@ -32,7 +31,7 @@ function fakeInsightsStore(results = {}) {
     if (merged[name] instanceof Error) throw merged[name];
     return merged[name];
   };
-  return { calls, getInsights: method("getInsights"), getDropInsights: method("getDropInsights"), createPost: method("createPost"), deletePost: method("deletePost") };
+  return { calls, getDropInsights: method("getDropInsights"), createPost: method("createPost"), deletePost: method("deletePost") };
 }
 
 async function setup({ store = fakeInsightsStore(), permissions = ["shop.purchases.review"] } = {}) {
@@ -89,14 +88,6 @@ describe("shop insights routes", () => {
     } finally {
       await missing.api.close();
     }
-  });
-
-  it("still reads the offered day ranges", async () => {
-    assert.equal((await api.request("GET", "/api/v1/shop/insights?days=90")).status, 200);
-    assert.equal(store.calls.at(-1).args.days, 90);
-    const before = store.calls.length;
-    assert.equal((await api.request("GET", "/api/v1/shop/insights?days=7")).status, 400);
-    assert.equal(store.calls.length, before);
   });
 
   it("logs a post with its officer and returns its tracked-link code", async () => {

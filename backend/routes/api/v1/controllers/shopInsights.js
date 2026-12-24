@@ -7,7 +7,6 @@ Authentication/Authorization Requirements:
 
 Expected Request Information:
 - GET /insights: query { drop? } (a drop's id; without it, the drop on sale, or else the latest to open)
-- GET /insights?days=: 14, 30, or 90, for orders from every drop in that many days
 - POST /insights/posts: body { publishedAt, format, title, url? }
   (publishedAt is an ISO date no more than a day ahead; format is reel, post, story, or other; title is up to 80
   characters; url is an optional http(s) link to the post, up to 300 characters)
@@ -16,12 +15,9 @@ Expected Request Information:
 Expected Response Information:
 - GET /insights: 200 { status: "success", drops: [{ id, name }], summary: { drop: { id, name, opensAt, closesAt },
   windowDays, daily: [{ date, orders }], totals: { orders, units, salesCents },
-  products: [{ sku, name, units, sizes: [{ size, units }] }], heardFrom, posts } } (paid and pending orders only;
-  heardFrom and posts are as below; summary is null when nothing has ever been on sale)
-- GET /insights?days=: 200 { status: "success", insights: { days, windowDays, daily: [{ date, orders, units }],
-  totals: { orders, units }, times: [{ day, minute, units, items: [{ name, size, quantity }], referral, heardFrom }], heardFrom: { instagram, discord, friend, class, email, other, unanswered },
-  referrals: [{ code, orders }], posts: [{ id, publishedAt, day, minute, format, title, url, refCode, before, after,
-  windowOpen, viaLink }] } } (dropped orders are not counted; minute is minutes since Pacific midnight)
+  products: [{ sku, name, units, sizes: [{ size, units }] }], heardFrom: { instagram, discord, friend,
+  class, email, other, unanswered }, posts: [{ id, publishedAt, day, format, title, url, refCode, before, after,
+  windowOpen, viaLink }] } } (paid and pending orders only; summary is null when nothing has ever been on sale)
 - POST /insights/posts: 201 { status: "success", post: { id, publishedAt, format, title, url, refCode } }
 - DELETE /insights/posts/:postId: 200 { status: "success" }
   - 400 Invalid input
@@ -43,7 +39,6 @@ import {
   MAX_POST_TITLE,
   MAX_POST_URL,
   POST_FORMATS,
-  RANGE_DAYS,
 } from "../utils/shopInsights.js";
 
 const OBJECT_ID_PATTERN = /^[a-f0-9]{24}$/i;
@@ -99,27 +94,13 @@ export function createShopInsightsRouter({ catalog, insightsStore = defaultInsig
     next();
   });
 
-  async function sendDropInsights(req, res, next) {
+  router.get("/insights", requireReviewer, async (req, res, next) => {
     const dropId = req.query.drop;
     if (dropId !== undefined && (typeof dropId !== "string" || dropId === "")) {
       return sendError(res, 400, "Choose one drop.");
     }
     try {
       return sendSuccess(res, await insightsStore.getDropInsights(req.models, { dropId, activeCatalog: catalog, nowMs: now() }));
-    } catch (failure) {
-      return next(failure);
-    }
-  }
-
-  router.get("/insights", requireReviewer, async (req, res, next) => {
-    if (req.query.days === undefined) return sendDropInsights(req, res, next);
-    const days = Number(req.query.days);
-    if (!RANGE_DAYS.includes(days)) {
-      return sendError(res, 400, `days must be one of ${RANGE_DAYS.join(", ")}.`);
-    }
-    try {
-      const insights = await insightsStore.getInsights(req.models, { days, nowMs: now() });
-      return sendSuccess(res, { insights });
     } catch (failure) {
       return next(failure);
     }

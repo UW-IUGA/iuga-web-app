@@ -23,6 +23,7 @@ function WeekView({ anchor, events, onSelectDay }) {
                 onPickEvent={pickEvent}
                 openEventKey={popoverSelection?.key}
                 onPickColumn={tapDays ? onSelectDay : undefined}
+        onViewDay={onSelectDay}
             />
             <EventPopover
                 selected={popoverSelection}

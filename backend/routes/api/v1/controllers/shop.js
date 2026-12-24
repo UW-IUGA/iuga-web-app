@@ -36,12 +36,12 @@ import {
 } from "../utils/shopCatalog.js";
 import { requireAuth } from "../utils/auth.js";
 import * as defaultCheckoutStore from "../utils/shopCheckoutStore.js";
-import { ShopHoldError } from "../utils/shopCheckoutStore.js";
 import { createShopReviewRouter } from "./shopReview.js";
 import { createShopInsightsRouter } from "./shopInsights.js";
 import { createShopPickupRouter } from "./shopPickup.js";
 import { normalizeHeardFrom, normalizeReferral } from "../utils/shopOrderSource.js";
 import { checkoutStatusAt, holdTotalCents, normalizePhoneNumber, normalizeVenmoUsername } from "../utils/shopHolds.js";
+import { HttpError } from "../../../../errorUtil.js";
 
 const OBJECT_ID_PATTERN = /^[a-f0-9]{24}$/i;
 const CHECKOUT_PAUSED_MESSAGE =
@@ -74,7 +74,7 @@ function publicPurchase(purchase) {
 }
 
 function sendHoldFailure(res, error) {
-  if (error instanceof ShopHoldError) {
+  if (error instanceof HttpError) {
     return sendError(res, error.status, error.message);
   }
   console.error("Shop hold request failed:", error);

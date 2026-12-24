@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import ShopPage from "./Shop";
 import { ShopCartProvider } from "../context/ShopCartContext";
@@ -69,10 +69,16 @@ test("still explains a canceled checkout to a student returning from payment", (
     expect(screen.getByText("Checkout canceled. Your items are still in your cart.")).toBeVisible();
 });
 
-test("disables the empty navbar cart while the shop is closed", async () => {
-    renderShop();
-    const cart = await screen.findByRole("button", { name: "Shopping cart, the shop is closed" });
-    expect(cart).toBeDisabled();
+test.each([false, true])("hides the navbar cart while the shop is closed (saved items: %s)", async (hasSavedItems) => {
+    if (hasSavedItems) {
+        sessionStorage.setItem("iuga_shop_cart", JSON.stringify([
+            { sku: merch.sku, size: "M", quantity: 1 },
+        ]));
+        fetch.mockResolvedValue(catalogResponse({ items: [merch] }));
+    }
+
+    await act(async () => { renderShop(); });
+    expect(screen.queryByRole("button", { name: /cart/i })).not.toBeInTheDocument();
 });
 
 test("enables the navbar cart while a sale is open", async () => {

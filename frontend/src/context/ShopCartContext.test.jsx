@@ -352,7 +352,7 @@ describe("starting checkout from the cart", () => {
         expect(screen.getByRole("dialog")).toBeInTheDocument();
         expect(checkout).toHaveBeenCalledTimes(1);
         expect(currentPathname()).toBe("/shop");
-        expect(screen.getByRole("button", { name: "Cart, 1 item" })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Cart, 1 item" })).not.toBeInTheDocument();
     });
 
     test("a 409 from a hold request shows the server's reason instead of the catalog notice", async () => {

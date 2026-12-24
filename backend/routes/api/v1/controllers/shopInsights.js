@@ -40,7 +40,6 @@ import {
   MAX_POST_URL,
   POST_FORMATS,
 } from "../utils/shopInsights.js";
-import { HttpError } from "../../../../errorUtil.js";
 
 const OBJECT_ID_PATTERN = /^[a-f0-9]{24}$/i;
 
@@ -80,12 +79,6 @@ function readPost(body, nowMs) {
   return { fields: { publishedAt: new Date(postedMs), format: body.format, title, url } };
 }
 
-function sendInsightsFailure(res, error) {
-  if (error instanceof HttpError) return sendError(res, error.status, error.message);
-  console.error(error);
-  return sendError(res, 500);
-}
-
 /**
  * @behavior Router for the shop insights routes, mounted under /shop.
  * @param options.catalog — the shop's current catalog, which names the drop on sale
@@ -96,12 +89,12 @@ export function createShopInsightsRouter({ catalog, insightsStore = defaultInsig
   const router = express.Router();
   const requireReviewer = requirePermission("shop.purchases.review");
 
-  router.use("/insights", (req, res, next) => {
+  router.use("/insights", (_req, res, next) => {
     res.set("Cache-Control", "private, no-store");
     next();
   });
 
-  router.get("/insights", requireReviewer, async (req, res) => {
+  router.get("/insights", requireReviewer, async (req, res, next) => {
     const dropId = req.query.drop;
     if (dropId !== undefined && (typeof dropId !== "string" || dropId === "")) {
       return sendError(res, 400, "Choose one drop.");
@@ -109,28 +102,28 @@ export function createShopInsightsRouter({ catalog, insightsStore = defaultInsig
     try {
       return sendSuccess(res, await insightsStore.getDropInsights(req.models, { dropId, activeCatalog: catalog, nowMs: now() }));
     } catch (failure) {
-      return sendInsightsFailure(res, failure);
+      return next(failure);
     }
   });
 
-  router.post("/insights/posts", requireReviewer, async (req, res) => {
+  router.post("/insights/posts", requireReviewer, async (req, res, next) => {
     const { fields, error } = readPost(req.body, now());
     if (error) return sendError(res, 400, error);
     try {
       const post = await insightsStore.createPost(req.models, { ...fields, createdBy: req.session.userId });
       return res.status(201).json({ status: "success", post: publicPost(post) });
     } catch (failure) {
-      return sendInsightsFailure(res, failure);
+      return next(failure);
     }
   });
 
-  router.delete("/insights/posts/:postId", requireReviewer, async (req, res) => {
+  router.delete("/insights/posts/:postId", requireReviewer, async (req, res, next) => {
     if (!OBJECT_ID_PATTERN.test(req.params.postId)) return sendError(res, 404, "Post not found.");
     try {
       await insightsStore.deletePost(req.models, { postId: req.params.postId });
       return sendSuccess(res, {});
     } catch (failure) {
-      return sendInsightsFailure(res, failure);
+      return next(failure);
     }
   });
 

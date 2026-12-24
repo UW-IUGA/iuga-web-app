@@ -21,7 +21,6 @@ Expected Response Information:
 
 import express from "express";
 import { CREATIVE_COMMITTEE } from "../../../../committeeRecruitment.js";
-import { sendError } from "../helpers/sendError.js";
 import { sendSuccess } from "../helpers/sendSuccess.js";
 
 const router = express.Router();
@@ -30,7 +29,7 @@ const router = express.Router();
 Purpose: Read the Creative Committee application status.
 Authentication/Authorization Requirements: None (public).
 */
-router.get("/creative", async (req, res) => {
+router.get("/creative", async (req, res, next) => {
     res.set("Cache-Control", "no-store");
 
     try {
@@ -54,8 +53,7 @@ router.get("/creative", async (req, res) => {
             },
         });
     } catch (error) {
-        console.error("Could not read Creative Committee application status:", error);
-        return sendError(res, 500);
+        return next(error);
     }
 });
 

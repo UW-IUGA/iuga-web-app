@@ -41,17 +41,16 @@ export function createShopPickupRouter({ pickupStore = defaultPickupStore, now =
     next();
   });
 
-  router.get("/pickup", async (req, res) => {
+  router.get("/pickup", async (req, res, next) => {
     try {
       const settings = await pickupStore.findPickupSchedule(req.models);
       return sendSuccess(res, { pickup: upcomingPickup(settings, now()) });
     } catch (failure) {
-      console.error(failure);
-      return sendError(res, 500);
+      return next(failure);
     }
   });
 
-  router.put("/pickup", requirePermission("shop.purchases.review"), async (req, res) => {
+  router.put("/pickup", requirePermission("shop.purchases.review"), async (req, res, next) => {
     const nowMs = now();
     const { fields, error } = readPickupSchedule(req.body, nowMs);
     if (error) return sendError(res, 400, error);
@@ -59,8 +58,7 @@ export function createShopPickupRouter({ pickupStore = defaultPickupStore, now =
       const saved = await pickupStore.savePickupSchedule(req.models, fields);
       return sendSuccess(res, { pickup: upcomingPickup(saved, nowMs) });
     } catch (failure) {
-      console.error(failure);
-      return sendError(res, 500);
+      return next(failure);
     }
   });
 

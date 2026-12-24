@@ -34,7 +34,6 @@ function storedPurchase(overrides = {}) {
   };
 }
 
-// Records every store call. Each method returns its entry in `results`; an HttpError or Error is thrown.
 function fakeStore(results = {}) {
   const calls = [];
   const defaults = {

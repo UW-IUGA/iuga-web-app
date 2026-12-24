@@ -1,10 +1,10 @@
 import { cleanName, officerRoleName } from "../roles.js";
 import { DISCORD_ERROR } from "../platform/client.js";
+import { DUPLICATE_KEY } from "../../errorUtil.js";
 
 const NAME_LIMIT = 80;
 const SUGGESTION_LIMIT = 25;
 const ROLE_CACHE_MS = 60_000;
-const DUPLICATE_KEY = 11000;
 const LEAN = { lean: true };
 
 function keyOf(name) {

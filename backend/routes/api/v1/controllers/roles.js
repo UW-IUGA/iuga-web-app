@@ -15,6 +15,7 @@ import mongoose from "mongoose";
 import { sendError } from "../helpers/sendError.js";
 import { sendSuccess } from "../helpers/sendSuccess.js";
 import { isKnownPermission, requirePermission } from "../utils/auth.js";
+import { DUPLICATE_KEY } from "../../../../errorUtil.js";
 
 const USER_PAGE_SIZE = 25;
 const USER_SEARCH_MAX_LENGTH = 120;
@@ -118,7 +119,7 @@ router.post("/", requirePermission("users.roles.manage"), async (req, res) => {
     });
     return res.status(201).json({ status: "success", role });
   } catch (err) {
-    if (err.code === 11000) return sendError(res, 409, "A role with that name already exists");
+    if (err?.code === DUPLICATE_KEY) return sendError(res, 409, "A role with that name already exists");
     console.error(err);
     return sendError(res, 500);
   }
@@ -149,7 +150,7 @@ router.patch(
       if (!role) return sendError(res, 404, "Role not found");
       return sendSuccess(res, { role });
     } catch (err) {
-      if (err.code === 11000) return sendError(res, 409, "A role with that name already exists");
+      if (err?.code === DUPLICATE_KEY) return sendError(res, 409, "A role with that name already exists");
       console.error(err);
       return sendError(res, 500);
     }

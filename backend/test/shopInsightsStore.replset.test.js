@@ -6,7 +6,6 @@ import {
   createPost,
   deletePost,
   getDropInsights,
-  getInsights,
 } from "../routes/api/v1/utils/shopInsights.js";
 
 // Runs only against a real MongoDB. Start one with
@@ -148,9 +147,10 @@ run("shop insights posts on MongoDB", () => {
     // A dropped order through the same link is not counted.
     await models.Order.create([order("paid"), order("not_paid")]);
 
-    const insights = await getInsights(models, { days: 14, nowMs: NOW_MS });
+    const activeCatalog = { catalogId: "between-sales", name: null, opensAt: null, closesAt: null };
+    const { summary } = await getDropInsights(models, { activeCatalog, nowMs: NOW_MS });
     assert.deepEqual(
-      insights.posts.map(({ title, refCode, viaLink }) => ({
+      summary.posts.map(({ title, refCode, viaLink }) => ({
         title,
         refCode,
         viaLink,
@@ -162,9 +162,9 @@ run("shop insights posts on MongoDB", () => {
     );
 
     await deletePost(models, { postId: post._id });
-    const remaining = await getInsights(models, { days: 14, nowMs: NOW_MS });
+    const remaining = await getDropInsights(models, { activeCatalog, nowMs: NOW_MS });
     assert.deepEqual(
-      remaining.posts.map(({ title }) => title),
+      remaining.summary.posts.map(({ title }) => title),
       ["Sizes are up"],
     );
     await assert.rejects(deletePost(models, { postId: post._id }), {

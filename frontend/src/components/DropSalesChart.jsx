@@ -92,7 +92,7 @@ export default function DropSalesChart({ daily, posts }) {
         </div>
         <div
           ref={plotRef}
-          className="shopInsights__plot shopInsights__plot--line"
+          className="shopInsights__plot"
           tabIndex={0}
           role="group"
           aria-label="Orders since opening. Use the left and right arrow keys to read each day."

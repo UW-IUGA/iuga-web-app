@@ -1,12 +1,10 @@
 /*
- * Purpose: Shop insights for officers: orders per day, the social posts officers log, and how each post
- *          lines up with orders (the days before and after it, orders that arrived through its tracked link,
- *          and what buyers answered when asked how they heard about the sale).
+ * Purpose: Shop insights for officers: how one drop sold, the social posts officers log, and how each post lines
+ *          up with that drop's orders (the days before and after it, orders that arrived through its tracked
+ *          link, and what buyers answered when asked how they heard about the sale).
  * Authentication/Authorization Requirements: None here; the insights routes check shop.purchases.review.
- * Expected Request Information: The models, a day range, and the clock.
+ * Expected Request Information: The models, a drop, and the clock.
  * Expected Response Information: Plain summaries the insights routes send as they are.
- *
- * Dropped orders (status not_paid) never count: they were never paid for, so they say little about a post.
  */
 
 import { randomBytes } from "node:crypto";
@@ -18,11 +16,9 @@ export const TIME_ZONE = "America/Los_Angeles";
 export const DAY_MS = 24 * 60 * 60 * 1000;
 // How many days before and after a post are compared.
 export const POST_WINDOW_DAYS = 3;
-export const RANGE_DAYS = [14, 30, 90];
 export const POST_FORMATS = ["reel", "post", "story", "other"];
 export const MAX_POST_TITLE = 80;
 export const MAX_POST_URL = 300;
-const MAX_PURCHASES = 50000;
 // Dropped and refunded orders are not sales, so a drop's orders, items, and dollars leave them out.
 const SOLD_STATUSES = ["pending", "paid"];
 const SIZE_ORDER = ["XS", "S", "M", "L", "XL", "2XL"];
@@ -66,8 +62,8 @@ function toSummaryOrder({ payment, attribution, ...order }) {
   return { ...order, status: payment.status, referral: attribution?.refCode, heardFrom: attribution?.heardFrom };
 }
 
-function units(purchase) {
-  return (purchase.lines ?? []).reduce((sum, line) => sum + (line.qty ?? 0), 0);
+function units(order) {
+  return order.lines.reduce((sum, line) => sum + line.qty, 0);
 }
 
 // Each post beside the orders in the POST_WINDOW_DAYS before and after it. windowOpen: that time is not over yet.
@@ -81,7 +77,6 @@ function comparePosts({ posts, orders, linkOrders, nowMs }) {
       id: String(post._id),
       publishedAt: new Date(postedMs).toISOString(),
       day: dayKey(postedMs),
-      minute: minuteOfDay(postedMs),
       format: post.format,
       title: post.title,
       url: post.url ?? null,
@@ -168,101 +163,10 @@ export function summarizeDrop({ drop, orders, posts, nowMs }) {
 }
 
 /*
- * @behavior Summarizes counted orders (dropped ones are left out) for the last `days` days: a row per day,
- *           each order's Pacific day and minute of the day with its items and source (no buyer details), range totals, what buyers answered at checkout, which tracked links brought orders, and for
- *           each post in the range the orders in the POST_WINDOW_DAYS before and after it. A window that
- *           has not ended yet is marked open, so the page can say "so far".
- */
-export function summarizeInsights({ purchases, posts, linkOrders = {}, nowMs, days }) {
-  const counted = purchases.filter((purchase) => purchase.status !== "not_paid");
-  const keys = dayKeys(nowMs, days);
-  const inRange = new Set(keys);
-  const daily = new Map(keys.map((key) => [key, { date: key, orders: 0, units: 0 }]));
-  const heardFrom = Object.fromEntries([...HEARD_FROM, "unanswered"].map((choice) => [choice, 0]));
-  const referrals = new Map();
-  const times = [];
-  let orders = 0;
-  let unitTotal = 0;
-
-  for (const purchase of counted) {
-    const ms = new Date(purchase.confirmedAt).getTime();
-    const day = daily.get(dayKey(ms));
-    if (!day) continue;
-    const count = units(purchase);
-    times.push({
-      day: day.date,
-      minute: minuteOfDay(ms),
-      units: count,
-      items: (purchase.lines ?? []).map((line) => ({
-        name: line.name ?? null,
-        size: line.size ?? null,
-        quantity: line.qty ?? 0,
-      })),
-      referral: purchase.referral ?? null,
-      heardFrom: purchase.heardFrom ?? null,
-    });
-    day.orders += 1;
-    day.units += count;
-    orders += 1;
-    unitTotal += count;
-    heardFrom[purchase.heardFrom ?? "unanswered"] += 1;
-    if (purchase.referral) referrals.set(purchase.referral, (referrals.get(purchase.referral) ?? 0) + 1);
-  }
-
-  const postSummaries = comparePosts({
-    posts: posts.filter((post) => inRange.has(dayKey(new Date(post.publishedAt).getTime()))),
-    orders: counted,
-    linkOrders,
-    nowMs,
-  });
-
-  return {
-    days,
-    windowDays: POST_WINDOW_DAYS,
-    daily: [...daily.values()],
-    totals: { orders, units: unitTotal },
-    times: times.sort((a, b) => a.day.localeCompare(b.day) || a.minute - b.minute),
-    heardFrom,
-    referrals: [...referrals]
-      .map(([code, count]) => ({ code, orders: count }))
-      .sort((a, b) => b.orders - a.orders || a.code.localeCompare(b.code)),
-    posts: postSummaries,
-  };
-}
-
-/*
- * @behavior Reads what the summary needs: counted orders from the range plus the window before its first
- *           day, the posts in the range, and every counted order ever placed through those posts' links.
- */
-export async function getInsights(models, { days, nowMs }) {
-  const purchases = await models.Order.find({
-    confirmedAt: { $gte: new Date(nowMs - (days + POST_WINDOW_DAYS + 1) * DAY_MS) },
-    "payment.status": { $ne: "not_paid" },
-  })
-    .select("confirmedAt payment.status lines.name lines.size lines.qty attribution")
-    .limit(MAX_PURCHASES)
-    .lean();
-  const posts = await models.PromotionalPost.find({
-    publishedAt: { $gte: new Date(nowMs - (days + 1) * DAY_MS) },
-  })
-    .sort({ publishedAt: 1, _id: 1 })
-    .lean();
-  const codes = posts.map((post) => post.refCode);
-  const grouped = codes.length
-    ? await models.Order.aggregate([
-      { $match: { "attribution.refCode": { $in: codes }, "payment.status": { $ne: "not_paid" } } },
-      { $group: { _id: "$attribution.refCode", orders: { $sum: 1 } } },
-    ])
-    : [];
-  const linkOrders = Object.fromEntries(grouped.map((row) => [row._id, row.orders]));
-  return summarizeInsights({ purchases: purchases.map(toSummaryOrder), posts, linkOrders, nowMs, days });
-}
-
-/*
  * @behavior Reads how one drop sold, with the list of drops an officer can switch to.
  * @param dropId — the drop to read; without it, the drop on sale, or else the latest to open
  * @returns { drops, summary }; summary is null when nothing has ever been on sale
- * @exceptions ShopInsightsError 404 when dropId names no drop
+ * @exceptions HttpError 404 when dropId names no drop
  */
 export async function getDropInsights(models, { dropId, activeCatalog, nowMs }) {
   const orderDates = await models.Order.aggregate([
@@ -272,7 +176,7 @@ export async function getDropInsights(models, { dropId, activeCatalog, nowMs }) 
   ]);
   const drops = listDrops({ activeCatalog, orderDates, nowMs });
   const drop = dropId === undefined ? drops[0] : drops.find(({ id }) => id === dropId);
-  if (!drop && dropId !== undefined) throw new ShopInsightsError(404, "Drop not found.");
+  if (!drop && dropId !== undefined) throw new HttpError(404, "Drop not found.");
   if (!drop) return { drops: [], summary: null };
 
   const orders = await models.Order.find({ "catalog.id": drop.id })

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { confirmHold, ShopHoldError } from "../shop/checkoutStore.js";
+import { confirmHold } from "../shop/checkoutStore.js";
+import { HttpError } from "../errorUtil.js";
 
 const nowMs = Date.parse("2026-12-09T20:00:00Z");
 const holdId = "64b000000000000000000001";
@@ -37,7 +38,7 @@ for (const [caseName, drop, status, expiresAt, expectedStatus] of [
     const { models, calls } = modelsWith({ _id: holdId, userId, catalog: { id: drop }, status, expiresAt: new Date(expiresAt) });
     await assert.rejects(
       confirmHold(models, { holdId, catalogId, userId, nowMs, venmoUsername: "care.bag", phoneNumber: "2065550123" }),
-      (error) => error instanceof ShopHoldError && error.status === expectedStatus,
+      (error) => error instanceof HttpError && error.status === expectedStatus,
     );
     assert.deepEqual(calls, []);
   });

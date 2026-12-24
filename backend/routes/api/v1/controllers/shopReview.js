@@ -49,7 +49,8 @@ import { sendError } from "../helpers/sendError.js";
 import { sendSuccess } from "../helpers/sendSuccess.js";
 import { requirePermission } from "../utils/auth.js";
 import * as defaultReviewStore from "../../../../shop/purchaseReview.js";
-import { PICKUP_BOARD_LIMIT, ShopReviewError } from "../../../../shop/purchaseReview.js";
+import { PICKUP_BOARD_LIMIT } from "../../../../shop/purchaseReview.js";
+import { HttpError } from "../../../../errorUtil.js";
 
 const OBJECT_ID_PATTERN = /^[a-f0-9]{24}$/i;
 const STATUSES = new Set(["pending", "paid", "not_paid", "refunded"]);
@@ -114,7 +115,7 @@ function publicOrder(record) {
 
 // A stock counter that is missing or too low needs a maintainer, so its facts go to the log. The response stays generic.
 function sendReviewFailure(res, error) {
-  if (error instanceof ShopReviewError) {
+  if (error instanceof HttpError) {
     if (error.details) {
       const { purchaseId, counter, reason, catalogId, sku, quantity, current } = error.details;
       console.error(

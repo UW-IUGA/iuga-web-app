@@ -9,10 +9,10 @@ import {
   findCheckoutSettings,
   getHold,
   removeLineFromHold,
-  ShopHoldError,
   sweepExpiredHolds,
 } from "../shop/checkoutStore.js";
 import { invalidateLimits } from "../shop/limits.js";
+import { HttpError } from "../errorUtil.js";
 
 // Runs only against a real replica set. Start one with
 // scripts/start-replica-set-mongodb.sh and pass SHOP_REPLSET_URI.
@@ -71,7 +71,7 @@ run("shop checkout store on a replica set", () => {
 
   async function assertRejected(promise, status, messagePattern) {
     await assert.rejects(promise, (error) => {
-      assert.ok(error instanceof ShopHoldError, `expected ShopHoldError, got ${error?.name}`);
+      assert.ok(error instanceof HttpError, `expected HttpError, got ${error?.name}`);
       assert.equal(error.status, status);
       assert.match(error.message, messagePattern);
       return true;
@@ -151,7 +151,7 @@ run("shop checkout store on a replica set", () => {
     const rejected = results.filter((result) => result.status === "rejected");
     assert.equal(fulfilled.length, 1);
     assert.equal(rejected.length, 1);
-    assert.ok(rejected[0].reason instanceof ShopHoldError);
+    assert.ok(rejected[0].reason instanceof HttpError);
     assert.equal(rejected[0].reason.status, 409);
     assert.equal(await counter(catalogId, "info-hoodie"), 24);
   });

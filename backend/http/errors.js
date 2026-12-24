@@ -1,11 +1,15 @@
+import { HttpError } from "../errorUtil.js";
 import { sendError } from "../routes/api/v1/helpers/sendError.js";
 
 /*
- * @behavior Convert parser and unexpected Express errors into the API error envelope.
+ * @behavior Convert deliberate, parser, and unexpected Express errors into the API error envelope.
  * @param error — the failure raised by an earlier middleware or route
  * @returns a stable client response without exposing server details
  */
-export function httpErrorHandler(error, _req, res, _next) {
+export function httpErrorHandler(error, req, res, _next) {
+  if (error instanceof HttpError) {
+    return sendError(res, error.status, error.message);
+  }
   if (error?.type === "entity.too.large" || error?.status === 413) {
     return sendError(res, 413, "Request body is too large");
   }
@@ -16,7 +20,9 @@ export function httpErrorHandler(error, _req, res, _next) {
     return sendError(res, 403, "Origin is not allowed");
   }
 
-  console.error("Unhandled HTTP error:", error?.message ?? "unknown error");
+  // Error messages and query strings can hold names and emails, so neither is logged.
+  const path = req.originalUrl?.split("?")[0];
+  console.error("Unhandled HTTP error:", req.method, path, error?.name ?? "Error", error?.code ?? "unknown");
   return sendError(res, 500);
 }
 

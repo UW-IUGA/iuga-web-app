@@ -5,7 +5,7 @@ Purpose: Persist manual Venmo shop holds and purchases in MongoDB transactions. 
          per-student limits and the Venmo username saved by an earlier purchase.
 Authentication/Authorization Requirements: N/A (called by the shop controller after its session checks)
 Expected Request Information: req.models, the signed-in user's id, validated cart lines, and nowMs.
-Expected Response Information: hold or purchase documents, or throws ShopHoldError with an HTTP status.
+Expected Response Information: hold or purchase documents, or throws HttpError with an HTTP status.
 
 Requires a MongoDB replica set. Transactions are unavailable on a standalone server.
 Expired holds are released in their own committed transaction before the error is thrown, because
@@ -20,20 +20,12 @@ import {
   removeHoldLine,
 } from "./holds.js";
 import { currentLimits, limitFor } from "./limits.js";
-import { DUPLICATE_KEY } from "../errorUtil.js";
+import { DUPLICATE_KEY, HttpError } from "../errorUtil.js";
 
 const SWEEP_BATCH_LIMIT = 100;
 
 const VENMO_USERNAME_MISMATCH_MESSAGE =
   "This doesn't match the Venmo username on your account. Email iuga@uw.edu to change it.";
-
-export class ShopHoldError extends Error {
-  constructor(status, message) {
-    super(message);
-    this.name = "ShopHoldError";
-    this.status = status;
-  }
-}
 
 export async function withTransaction(models, work) {
   const session = await models.InventoryHold.startSession();
@@ -68,7 +60,7 @@ async function reserveLine(models, session, { userId, catalogId, line }) {
     { session },
   );
   if (stock.matchedCount !== 1) {
-    throw new ShopHoldError(409, `Not enough ${line.name} left in this drop.`);
+    throw new HttpError(409, `Not enough ${line.name} left in this drop.`);
   }
 
   const limit = limitFor(await currentLimits(models), sku);
@@ -78,7 +70,7 @@ async function reserveLine(models, session, { userId, catalogId, line }) {
     { session },
   );
   if (student.matchedCount !== 1) {
-    throw new ShopHoldError(409, `${line.name} is limited to ${limit} per student.`);
+    throw new HttpError(409, `${line.name} is limited to ${limit} per student.`);
   }
 }
 
@@ -128,14 +120,14 @@ async function expireInTransaction(models, session, hold) {
 async function activeHoldOrError(models, session, { holdId, userId, catalogId, nowMs }) {
   const hold = await loadOwnedHold(models, session, { holdId, userId, catalogId });
   if (!hold) {
-    return { error: new ShopHoldError(404, "Hold not found.") };
+    return { error: new HttpError(404, "Hold not found.") };
   }
   if (hold.status !== "active") {
-    return { error: new ShopHoldError(409, `This hold is ${hold.status}.`) };
+    return { error: new HttpError(409, `This hold is ${hold.status}.`) };
   }
   if (isHoldDeadlinePassed(new Date(hold.expiresAt).getTime(), nowMs)) {
     await expireInTransaction(models, session, hold);
-    return { error: new ShopHoldError(409, "This hold has expired. Its items have been released.") };
+    return { error: new HttpError(409, "This hold has expired. Its items have been released.") };
   }
   return { hold };
 }
@@ -168,7 +160,7 @@ export async function sweepExpiredHolds(models, nowMs) {
  * @param nowMs — current timestamp in milliseconds
  * @param maintenanceAtMs — announced maintenance time, or null; the hold ends no later than it
  * @returns the created hold document
- * @throws ShopHoldError 409 when any line exceeds stock or the per-student limit
+ * @throws HttpError 409 when any line exceeds stock or the per-student limit
  */
 export async function createHold(models, { userId, catalogId, catalogVersion, lines, nowMs, maintenanceAtMs = null }) {
   await sweepExpiredHolds(models, nowMs);
@@ -209,13 +201,13 @@ export async function createHold(models, { userId, catalogId, catalogVersion, li
 /*
  * @behavior Load one of the student's holds for the checkout page. Expires it first if its deadline has passed.
  * @returns the hold document, with status "expired" when the deadline has passed
- * @throws ShopHoldError 404 when the hold is outside this drop or is not owned by this student
+ * @throws HttpError 404 when the hold is outside this drop or is not owned by this student
  */
 export async function getHold(models, { holdId, userId, catalogId, nowMs }) {
   return withTransaction(models, async (session) => {
     const hold = await loadOwnedHold(models, session, { holdId, userId, catalogId });
     if (!hold) {
-      throw new ShopHoldError(404, "Hold not found.");
+      throw new HttpError(404, "Hold not found.");
     }
     if (hold.status === "active" && isHoldDeadlinePassed(new Date(hold.expiresAt).getTime(), nowMs)) {
       await expireInTransaction(models, session, hold);
@@ -227,7 +219,7 @@ export async function getHold(models, { holdId, userId, catalogId, nowMs }) {
 
 /*
  * @behavior Cancel an active hold and release its units.
- * @throws ShopHoldError 404 when the hold is not found, 409 when it is not active or has expired
+ * @throws HttpError 404 when the hold is not found, 409 when it is not active or has expired
  */
 export async function cancelHold(models, { holdId, userId, catalogId, nowMs }) {
   const outcome = await withTransaction(models, async (session) => {
@@ -237,7 +229,7 @@ export async function cancelHold(models, { holdId, userId, catalogId, nowMs }) {
     }
     const closed = await closeActiveHold(models, session, holdId, "cancelled");
     if (!closed) {
-      return { error: new ShopHoldError(409, "This hold is no longer active.") };
+      return { error: new HttpError(409, "This hold is no longer active.") };
     }
     await releaseLines(models, session, closed);
     return { hold: { ...closed, status: "cancelled" } };
@@ -251,7 +243,7 @@ export async function cancelHold(models, { holdId, userId, catalogId, nowMs }) {
 /*
  * @behavior Remove one line from an active hold and release its units. The deadline does not change.
  *           Removing the last line cancels the hold.
- * @throws ShopHoldError 404 when the hold or line is not found, 409 when the hold is not active or has expired
+ * @throws HttpError 404 when the hold or line is not found, 409 when the hold is not active or has expired
  */
 export async function removeLineFromHold(models, { holdId, userId, catalogId, sku, size, nowMs }) {
   const outcome = await withTransaction(models, async (session) => {
@@ -262,7 +254,7 @@ export async function removeLineFromHold(models, { holdId, userId, catalogId, sk
     const { hold } = checked;
     const { lines, removed } = removeHoldLine(hold.lines, sku, size);
     if (!removed) {
-      return { error: new ShopHoldError(404, "That line is not in this hold.") };
+      return { error: new HttpError(404, "That line is not in this hold.") };
     }
 
     await releaseLines(models, session, {
@@ -301,7 +293,7 @@ export async function findSavedVenmoUsername(models, userId, session = null) {
  *           snapshot of the lines and prices, keeps the units consumed, and saves the Venmo username
  *           and phone number to the student's profile. A student who already has a saved Venmo
  *           username must confirm with the same one; the hold stays active when it differs.
- * @throws ShopHoldError 404 when the hold is not found, 409 when it is not active, has expired,
+ * @throws HttpError 404 when the hold is not found, 409 when it is not active, has expired,
  *         or the Venmo username differs from the saved one
  */
 export async function confirmHold(models, { holdId, userId, catalogId, venmoUsername, phoneNumber, referral = null, heardFrom = null, nowMs }) {
@@ -313,11 +305,11 @@ export async function confirmHold(models, { holdId, userId, catalogId, venmoUser
     const { hold } = checked;
     const savedUsername = await findSavedVenmoUsername(models, userId, session);
     if (savedUsername !== null && savedUsername !== venmoUsername) {
-      return { error: new ShopHoldError(409, VENMO_USERNAME_MISMATCH_MESSAGE) };
+      return { error: new HttpError(409, VENMO_USERNAME_MISMATCH_MESSAGE) };
     }
     const closed = await closeActiveHold(models, session, holdId, "confirmed");
     if (!closed) {
-      return { error: new ShopHoldError(409, "This hold is no longer active.") };
+      return { error: new HttpError(409, "This hold is no longer active.") };
     }
 
     const [purchase] = await models.Order.create(

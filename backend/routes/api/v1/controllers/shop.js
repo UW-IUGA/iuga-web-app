@@ -36,12 +36,12 @@ import {
 } from "../../../../shop/catalog.js";
 import { requireAuth } from "../utils/auth.js";
 import * as defaultCheckoutStore from "../../../../shop/checkoutStore.js";
-import { ShopHoldError } from "../../../../shop/checkoutStore.js";
 import { createShopReviewRouter } from "./shopReview.js";
 import { createShopInsightsRouter } from "./shopInsights.js";
 import { createShopPickupRouter } from "./shopPickup.js";
 import { normalizeHeardFrom, normalizeReferral } from "../../../../shop/orderSource.js";
 import { checkoutStatusAt, holdTotalCents, normalizePhoneNumber, normalizeVenmoUsername } from "../../../../shop/holds.js";
+import { HttpError } from "../../../../errorUtil.js";
 
 const OBJECT_ID_PATTERN = /^[a-f0-9]{24}$/i;
 const CHECKOUT_PAUSED_MESSAGE =
@@ -74,10 +74,10 @@ function publicPurchase(purchase) {
 }
 
 function sendHoldFailure(res, error) {
-  if (error instanceof ShopHoldError) {
+  if (error instanceof HttpError) {
     return sendError(res, error.status, error.message);
   }
-  console.error("Shop hold request failed:", error);
+  console.error("Shop hold request failed:", error?.name ?? "Error", error?.code ?? "unknown");
   return sendError(res, 500, "Unable to update your hold right now. Please try again.");
 }
 
@@ -128,7 +128,7 @@ export function createShopRouter({
     try {
       limits = await checkoutStore.findLimits(req.models);
     } catch (error) {
-      console.error("Shop catalog limits failed:", error);
+      console.error("Shop catalog limits failed:", error?.name ?? "Error", error?.code ?? "unknown");
       return sendError(res, 500, "Unable to load the shop catalog right now. Please try again.");
     }
     const catalogData = publicCatalog(catalog, currentMs, limits);
@@ -319,7 +319,7 @@ export function createShopRouter({
         shop: { checkoutPaused, maintenanceAt: upcoming ? new Date(maintenanceAtMs).toISOString() : null },
       });
     } catch (error) {
-      console.error("Shop status failed:", error);
+      console.error("Shop status failed:", error?.name ?? "Error", error?.code ?? "unknown");
       return sendError(res, 500, "Unable to load the shop status right now.");
     }
   });

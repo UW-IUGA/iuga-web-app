@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { createShopRouter } from "../routes/api/v1/controllers/shop.js";
 import { shopCatalog } from "./shopCatalogFixture.js";
-import { ShopReviewError } from "../shop/purchaseReview.js";
 import { makeTestApi, roleAssignmentsGranting } from "./testApi.js";
+import { HttpError } from "../errorUtil.js";
 
 const OFFICER_ID = "64b0000000000000000000aa";
 const PURCHASE_ID = "64b0000000000000000000ff";
@@ -234,7 +234,7 @@ describe("shop purchase review routes", () => {
     });
 
     it("reports a stale cursor from the store as a bad request", async () => {
-      await withRoutes(fakeReviewStore({ listPurchases: new ShopReviewError(400, "This page of results is out of date. Search again.") }), async (local) => {
+      await withRoutes(fakeReviewStore({ listPurchases: new HttpError(400, "This page of results is out of date. Search again.") }), async (local) => {
         const result = await local.request("GET", "/api/v1/shop/purchases?cursor=old");
         assert.equal(result.status, 400);
         assert.match(result.body.message, /out of date/);
@@ -375,7 +375,7 @@ describe("shop purchase review routes", () => {
     });
 
     it("answers a refused change after pickup with a conflict and its reason, without saving a note it was not given", async () => {
-      const refusing = fakeReviewStore({ setPaymentStatus: new ShopReviewError(409, PICKED_UP_MESSAGE) });
+      const refusing = fakeReviewStore({ setPaymentStatus: new HttpError(409, PICKED_UP_MESSAGE) });
       const refusingApi = await makeTestApi({
         router: createShopRouter({ catalog: shopCatalog, now: () => NOW_MS, reviewStore: refusing }),
         mountPath: "/api/v1/shop",
@@ -574,7 +574,7 @@ describe("shop purchase review routes", () => {
 
     it("passes the store's conflict and not-paid errors through with their messages", async () => {
       await withRoutes(fakeReviewStore({
-        setPickup: new ShopReviewError(409, "Only paid orders can be picked up."),
+        setPickup: new HttpError(409, "Only paid orders can be picked up."),
       }), async (local) => {
         const result = await local.request("PATCH", `/api/v1/shop/purchases/${PURCHASE_ID}/pickup`, { pickedUp: true, expectedRevision: 0 });
         assert.equal(result.status, 409);
@@ -608,7 +608,7 @@ describe("shop purchase review routes", () => {
 
     it("passes the store's conflict and consistency errors through with their messages", async () => {
       const conflict = fakeReviewStore({
-        setPaymentStatus: new ShopReviewError(409, "Another officer updated this order. Review the latest details before choosing an action."),
+        setPaymentStatus: new HttpError(409, "Another officer updated this order. Review the latest details before choosing an action."),
       });
       await withRoutes(conflict, async (local) => {
         const result = await local.request("PATCH", `/api/v1/shop/purchases/${PURCHASE_ID}/payment`, { status: "not_paid", expectedRevision: 0 });
@@ -624,7 +624,7 @@ describe("shop purchase review routes", () => {
       console.error = (...args) => logged.push(args.join(" "));
       try {
         const store = fakeReviewStore({
-          setPaymentStatus: new ShopReviewError(500, "Stock counts for this order are missing or inconsistent. Nothing changed; ask a maintainer to check the shop counters.", details),
+          setPaymentStatus: new HttpError(500, "Stock counts for this order are missing or inconsistent. Nothing changed; ask a maintainer to check the shop counters.", details),
         });
         await withRoutes(store, async (local) => {
           const result = await local.request("PATCH", `/api/v1/shop/purchases/${PURCHASE_ID}/payment`, { status: "not_paid", expectedRevision: 0 });
@@ -649,7 +649,7 @@ describe("shop purchase review routes", () => {
       console.error = (...args) => logged.push(args.join(" "));
       try {
         const store = fakeReviewStore({
-          setPaymentStatus: new ShopReviewError(409, "Another officer updated this order. Review the latest details before choosing an action."),
+          setPaymentStatus: new HttpError(409, "Another officer updated this order. Review the latest details before choosing an action."),
         });
         await withRoutes(store, async (local) => {
           const result = await local.request("PATCH", `/api/v1/shop/purchases/${PURCHASE_ID}/payment`, { status: "not_paid", expectedRevision: 0 });

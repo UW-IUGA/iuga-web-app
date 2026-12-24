@@ -5,7 +5,7 @@ Purpose: Officer review of accepted manual Venmo purchases: bounded oldest-first
          decision and its stock effect commit together or not at all.
 Authentication/Authorization Requirements: N/A (called by the shop review controller after its permission check)
 Expected Request Information: req.models, validated filters or decision fields, the officer's user id, and nowMs.
-Expected Response Information: review records, or throws ShopReviewError with an HTTP status.
+Expected Response Information: review records, or throws HttpError with an HTTP status.
 
 Requires a MongoDB replica set for payment decisions. Transactions are unavailable on a standalone server.
 */
@@ -14,6 +14,7 @@ import mongoose from "mongoose";
 import { unitCapFor } from "./holds.js";
 import { currentLimits, limitFor } from "./limits.js";
 import { withTransaction } from "./checkoutStore.js";
+import { HttpError } from "../errorUtil.js";
 
 const RECENT_HISTORY_LIMIT = 20;
 // The pickup board lists every ready order in one response; past this many, the board says it was cut short.
@@ -29,16 +30,6 @@ const STATUS_LABELS = { pending: "Pending", paid: "Paid", not_paid: "Not paid", 
 // status can change to any other, so an officer can correct a mistake. Stock moves only when a change
 // crosses between the two groups.
 export const HOLDS_STOCK = new Set(["pending", "paid"]);
-
-// `details` carries facts for the server log only; the response sends just the status and message.
-export class ShopReviewError extends Error {
-  constructor(status, message, details) {
-    super(message);
-    this.name = "ShopReviewError";
-    this.status = status;
-    this.details = details;
-  }
-}
 
 function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -72,7 +63,7 @@ function decodeCursor(cursor, query) {
     }
     return { confirmedAt, id: new mongoose.Types.ObjectId(i) };
   } catch {
-    throw new ShopReviewError(400, "This page of results is out of date. Search again.");
+    throw new HttpError(400, "This page of results is out of date. Search again.");
   }
 }
 
@@ -198,7 +189,7 @@ function reviewFields() {
  * @param limit — page size
  * @param cursor — nextCursor from the previous page of the same query, or undefined
  * @returns { purchases: review records, nextCursor: string | null }
- * @throws ShopReviewError 400 when the cursor is malformed or belongs to a different query
+ * @throws HttpError 400 when the cursor is malformed or belongs to a different query
  */
 export async function listPurchases(models, { status, balance = "all", followUp, pickup = "all", q, limit, cursor }) {
   const query = { status, balance, followUp, pickup, q };
@@ -341,7 +332,7 @@ export async function countPurchases(models) {
  * @behavior Read one purchase as a review record, for the order's detail view and for refreshing it after
  *           a decision, a conflict, or a lost response. Unlike the list, it includes the buyer's private
  *           phone number so an officer can follow up; null when the buyer has none.
- * @throws ShopReviewError 404 when the purchase does not exist
+ * @throws HttpError 404 when the purchase does not exist
  */
 export async function getPurchase(models, purchaseId) {
   const rows = await models.Order.aggregate([
@@ -350,7 +341,7 @@ export async function getPurchase(models, purchaseId) {
     ...reviewFields(),
   ]);
   if (rows.length === 0) {
-    throw new ShopReviewError(404, "Order not found.");
+    throw new HttpError(404, "Order not found.");
   }
   const [record] = await toReviewRecords(models, rows);
   if (record.buyer) {
@@ -435,7 +426,7 @@ function quantitiesBySku(lines) {
 // The 500 for a stock counter that is missing or too low. `row` is the counter as read in the same transaction
 // (null when it does not exist), so the log shows what the update saw. Buyer fields are left out on purpose.
 function counterError({ counter, purchase, sku, quantity, row, field }) {
-  return new ShopReviewError(500, COUNTER_MESSAGE, {
+  return new HttpError(500, COUNTER_MESSAGE, {
     purchaseId: String(purchase._id),
     counter,
     reason: row ? "too low" : "missing",
@@ -488,7 +479,7 @@ async function retakeStock(models, session, purchase) {
     if (stock.matchedCount !== 1) {
       const exists = await models.DropInventory.exists({ catalogId: purchase.catalogId, sku }).session(session);
       throw exists
-        ? new ShopReviewError(409, `Not enough ${name} left in this drop to take this order's items again. Nothing changed.`)
+        ? new HttpError(409, `Not enough ${name} left in this drop to take this order's items again. Nothing changed.`)
         : counterError({ counter: "drop stock", purchase, sku, quantity, row: null, field: "reservedUnits" });
     }
     const limit = limitFor(limits, sku);
@@ -500,7 +491,7 @@ async function retakeStock(models, session, purchase) {
     if (student.matchedCount !== 1) {
       const exists = await models.UserProductCount.exists({ userId: purchase.userId, sku }).session(session);
       throw exists
-        ? new ShopReviewError(409, `${name} is limited to ${limit} per student, so this order can't take its items again. Nothing changed.`)
+        ? new HttpError(409, `${name} is limited to ${limit} per student, so this order can't take its items again. Nothing changed.`)
         : counterError({ counter: "student allowance", purchase, sku, quantity, row: null, field: "units" });
     }
   }
@@ -528,10 +519,10 @@ function amountBeforePaid(totalCents, history) {
 async function purchaseAtRevision(models, session, purchaseId, expectedRevision) {
   const purchase = await models.Order.findById(purchaseId, null, { session }).lean();
   if (!purchase) {
-    throw new ShopReviewError(404, "Order not found.");
+    throw new HttpError(404, "Order not found.");
   }
   if ((purchase.review?.revision ?? 0) !== expectedRevision) {
-    throw new ShopReviewError(409, CONFLICT_MESSAGE);
+    throw new HttpError(409, CONFLICT_MESSAGE);
   }
   return {
     ...purchase,
@@ -597,7 +588,7 @@ async function saveReview(models, session, purchase, expectedRevision, changes, 
     { session },
   );
   if (updated.matchedCount !== 1) {
-    throw new ShopReviewError(409, CONFLICT_MESSAGE);
+    throw new HttpError(409, CONFLICT_MESSAGE);
   }
 }
 
@@ -615,7 +606,7 @@ async function saveReview(models, session, purchase, expectedRevision, changes, 
  *           afterPickup. The pickup mark stays. Each such change writes one audit line to the server log, with
  *           no buyer details, once it has been saved.
  * @param note — trimmed reason for the change, or undefined
- * @throws ShopReviewError 404 missing purchase; 409 stale revision, a picked-up order changed without a note, or
+ * @throws HttpError 404 missing purchase; 409 stale revision, a picked-up order changed without a note, or
  *         no room to retake; 500 missing or inconsistent counters (nothing is changed)
  */
 export async function setPaymentStatus(models, { purchaseId, status, note, expectedRevision, changedBy, nowMs }) {
@@ -625,7 +616,7 @@ export async function setPaymentStatus(models, { purchaseId, status, note, expec
       return null;
     }
     if (isAfterPickupChange(purchase, status) && !note) {
-      throw new ShopReviewError(409, PICKED_UP_REASON_MESSAGE);
+      throw new HttpError(409, PICKED_UP_REASON_MESSAGE);
     }
     const { changes, history } = await paymentChange(models, session, purchase, status, changedBy, new Date(nowMs), note);
     await saveReview(models, session, purchase, expectedRevision, changes, history);
@@ -642,7 +633,7 @@ export async function setPaymentStatus(models, { purchaseId, status, note, expec
  *           Once it covers the order total the order becomes Paid in the same transaction, as if marked
  *           paid (a Not paid order retakes its stock or nothing changes). A smaller amount keeps the status.
  *           Requesting the current amount with the current revision changes nothing.
- * @throws ShopReviewError 404 missing purchase; 409 stale revision, a Paid or Refunded order, or no room to
+ * @throws HttpError 404 missing purchase; 409 stale revision, a Paid or Refunded order, or no room to
  *         retake; 500 missing or inconsistent counters (nothing is changed)
  */
 export async function setAmountReceived(models, { purchaseId, amountReceivedCents, expectedRevision, changedBy, nowMs }) {
@@ -652,7 +643,7 @@ export async function setAmountReceived(models, { purchaseId, amountReceivedCent
       return;
     }
     if (purchase.status !== "pending" && purchase.status !== "not_paid") {
-      throw new ShopReviewError(409, `The amount received can't change on a ${STATUS_LABELS[purchase.status]} order.`);
+      throw new HttpError(409, `The amount received can't change on a ${STATUS_LABELS[purchase.status]} order.`);
     }
     const at = new Date(nowMs);
     let changes = { "payment.receivedCents": amountReceivedCents };
@@ -676,7 +667,7 @@ export async function setAmountReceived(models, { purchaseId, amountReceivedCent
  *           payment status, amount received, or stock.
  * @param followUpStatus — contacted | will_pay | says_paid | none
  * @param note — trimmed note text, or undefined
- * @throws ShopReviewError 404 when the purchase does not exist, 409 when the revision is stale
+ * @throws HttpError 404 when the purchase does not exist, 409 when the revision is stale
  */
 export async function setFollowUp(models, { purchaseId, followUpStatus, note, expectedRevision, changedBy, nowMs }) {
   const purchase = await models.Order.findById(
@@ -684,10 +675,10 @@ export async function setFollowUp(models, { purchaseId, followUpStatus, note, ex
     { "review.revision": 1, followUp: 1 },
   ).lean();
   if (!purchase) {
-    throw new ShopReviewError(404, "Order not found.");
+    throw new HttpError(404, "Order not found.");
   }
   if ((purchase.review?.revision ?? 0) !== expectedRevision) {
-    throw new ShopReviewError(409, CONFLICT_MESSAGE);
+    throw new HttpError(409, CONFLICT_MESSAGE);
   }
   const current = purchase.followUp?.status ?? "none";
   if (current === "none" && followUpStatus === "none" && !note) {
@@ -707,7 +698,7 @@ export async function setFollowUp(models, { purchaseId, followUpStatus, note, ex
     },
   );
   if (updated.matchedCount !== 1) {
-    throw new ShopReviewError(409, CONFLICT_MESSAGE);
+    throw new HttpError(409, CONFLICT_MESSAGE);
   }
   return getPurchase(models, purchaseId);
 }
@@ -719,7 +710,7 @@ export async function setFollowUp(models, { purchaseId, followUpStatus, note, ex
  *           its current revision, changes nothing. Never changes payment status, amount received, follow-up,
  *           or stock.
  * @param pickedUp — true to mark picked up, false to clear the mark
- * @throws ShopReviewError 404 when the purchase does not exist; 409 when the revision is stale, or when a
+ * @throws HttpError 404 when the purchase does not exist; 409 when the revision is stale, or when a
  *         purchase that is not paid is marked picked up
  */
 export async function setPickup(models, { purchaseId, pickedUp, expectedRevision, changedBy, nowMs }) {
@@ -728,16 +719,16 @@ export async function setPickup(models, { purchaseId, pickedUp, expectedRevision
     { "review.revision": 1, "payment.status": 1, "pickup.at": 1 },
   ).lean();
   if (!purchase) {
-    throw new ShopReviewError(404, "Order not found.");
+    throw new HttpError(404, "Order not found.");
   }
   if ((purchase.review?.revision ?? 0) !== expectedRevision) {
-    throw new ShopReviewError(409, CONFLICT_MESSAGE);
+    throw new HttpError(409, CONFLICT_MESSAGE);
   }
   if (Boolean(purchase.pickup?.at) === pickedUp) {
     return getPurchase(models, purchaseId);
   }
   if (pickedUp && purchase.payment.status !== "paid") {
-    throw new ShopReviewError(409, "Only paid orders can be picked up.");
+    throw new HttpError(409, "Only paid orders can be picked up.");
   }
   const at = new Date(nowMs);
   const updated = await models.Order.updateOne(
@@ -759,7 +750,7 @@ export async function setPickup(models, { purchaseId, pickedUp, expectedRevision
     },
   );
   if (updated.matchedCount !== 1) {
-    throw new ShopReviewError(409, CONFLICT_MESSAGE);
+    throw new HttpError(409, CONFLICT_MESSAGE);
   }
   return getPurchase(models, purchaseId);
 }
@@ -770,12 +761,12 @@ export async function setPickup(models, { purchaseId, pickedUp, expectedRevision
  *           sees the new entry before deciding.
  * @param title — trimmed topic text
  * @param note — trimmed description, or undefined
- * @throws ShopReviewError 404 when the purchase does not exist, 409 when the revision is stale
+ * @throws HttpError 404 when the purchase does not exist, 409 when the revision is stale
  */
 export async function addNote(models, { purchaseId, title, note, expectedRevision, changedBy, nowMs }) {
   const purchase = await models.Order.findById(purchaseId, { "review.revision": 1 }).lean();
   if (!purchase) {
-    throw new ShopReviewError(404, "Order not found.");
+    throw new HttpError(404, "Order not found.");
   }
   const updated = await models.Order.updateOne(
     { _id: purchase._id, ...revisionFilter(expectedRevision) },
@@ -785,7 +776,7 @@ export async function addNote(models, { purchaseId, title, note, expectedRevisio
     },
   );
   if (updated.matchedCount !== 1) {
-    throw new ShopReviewError(409, CONFLICT_MESSAGE);
+    throw new HttpError(409, CONFLICT_MESSAGE);
   }
   return getPurchase(models, purchaseId);
 }

@@ -10,7 +10,7 @@
 import { randomBytes } from "node:crypto";
 import { dropForPost, listDrops } from "./drops.js";
 import { HEARD_FROM } from "./orderSource.js";
-import { DUPLICATE_KEY } from "../errorUtil.js";
+import { DUPLICATE_KEY, HttpError } from "../errorUtil.js";
 
 export const TIME_ZONE = "America/Los_Angeles";
 export const DAY_MS = 24 * 60 * 60 * 1000;
@@ -22,13 +22,6 @@ export const MAX_POST_URL = 300;
 // Dropped and refunded orders are not sales, so a drop's orders, items, and dollars leave them out.
 const SOLD_STATUSES = ["pending", "paid"];
 const SIZE_ORDER = ["XS", "S", "M", "L", "XL", "2XL"];
-
-export class ShopInsightsError extends Error {
-  constructor(status, message) {
-    super(message);
-    this.status = status;
-  }
-}
 
 const dayKeyFormat = new Intl.DateTimeFormat("en-CA", {
   timeZone: TIME_ZONE,
@@ -173,7 +166,7 @@ export function summarizeDrop({ drop, orders, posts, nowMs }) {
  * @behavior Reads how one drop sold, with the list of drops an officer can switch to.
  * @param dropId — the drop to read; without it, the drop on sale, or else the latest to open
  * @returns { drops, summary }; summary is null when nothing has ever been on sale
- * @exceptions ShopInsightsError 404 when dropId names no drop
+ * @exceptions HttpError 404 when dropId names no drop
  */
 export async function getDropInsights(models, { dropId, activeCatalog, nowMs }) {
   const orderDates = await models.Order.aggregate([
@@ -183,7 +176,7 @@ export async function getDropInsights(models, { dropId, activeCatalog, nowMs }) 
   ]);
   const drops = listDrops({ activeCatalog, orderDates, nowMs });
   const drop = dropId === undefined ? drops[0] : drops.find(({ id }) => id === dropId);
-  if (!drop && dropId !== undefined) throw new ShopInsightsError(404, "Drop not found.");
+  if (!drop && dropId !== undefined) throw new HttpError(404, "Drop not found.");
   if (!drop) return { drops: [], summary: null };
 
   const orders = await models.Order.find({ "catalog.id": drop.id })
@@ -236,11 +229,11 @@ export async function createPost(models, { publishedAt, format, title, url, crea
       if (error?.code !== DUPLICATE_KEY) throw error;
     }
   }
-  throw new ShopInsightsError(409, "Couldn't make a unique link for this post. Try again.");
+  throw new HttpError(409, "Couldn't make a unique link for this post. Try again.");
 }
 
 // Removes a logged post. Orders that came through its link keep their code.
 export async function deletePost(models, { postId }) {
   const result = await models.PromotionalPost.deleteOne({ _id: postId });
-  if (result.deletedCount === 0) throw new ShopInsightsError(404, "Post not found.");
+  if (result.deletedCount === 0) throw new HttpError(404, "Post not found.");
 }

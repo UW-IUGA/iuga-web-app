@@ -1,5 +1,6 @@
 import express from "express";
 import { once } from "node:events";
+import { httpErrorHandler } from "../http/errors.js";
 
 let nextTestIp = 1;
 
@@ -31,6 +32,7 @@ export async function makeTestApi({ router, mountPath, models, session = {} }) {
     next();
   });
   app.use(mountPath, router);
+  app.use(httpErrorHandler);
 
   const server = app.listen(0);
   await once(server, "listening");

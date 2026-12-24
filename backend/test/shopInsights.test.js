@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { dayKeys, minuteOfDay, summarizeDrop } from "../routes/api/v1/utils/shopInsights.js";
+import { dayKeys, minuteOfDay, summarizeDrop } from "../shop/insights.js";
 
 // Noon Pacific on March 10, 2030.
 const NOW_MS = Date.parse("2030-03-10T19:00:00Z");

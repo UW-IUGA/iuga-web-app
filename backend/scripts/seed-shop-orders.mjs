@@ -20,7 +20,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import mongoose from "mongoose";
 import * as schemas from "../schemas/index.js";
-import { HOLDS_STOCK } from "../routes/api/v1/utils/shopPurchaseReview.js";
+import { HOLDS_STOCK } from "../shop/purchaseReview.js";
 
 const SEED_CATALOG_ID = "seed-fall-2026";
 // Seed users only: a real account can also start with "seed-", so match the seed domain too.

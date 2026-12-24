@@ -6,7 +6,7 @@ import {
   createPost,
   deletePost,
   getDropInsights,
-} from "../routes/api/v1/utils/shopInsights.js";
+} from "../shop/insights.js";
 
 // Runs only against a real MongoDB. Start one with
 // scripts/start-replica-set-mongodb.sh and pass SHOP_REPLSET_URI.

@@ -33,14 +33,14 @@ import express from "express";
 import { sendError } from "../helpers/sendError.js";
 import { sendSuccess } from "../helpers/sendSuccess.js";
 import { requirePermission } from "../utils/auth.js";
-import * as defaultInsightsStore from "../utils/shopInsights.js";
+import * as defaultInsightsStore from "../../../../shop/insights.js";
 import {
   DAY_MS,
   MAX_POST_TITLE,
   MAX_POST_URL,
   POST_FORMATS,
   ShopInsightsError,
-} from "../utils/shopInsights.js";
+} from "../../../../shop/insights.js";
 
 const OBJECT_ID_PATTERN = /^[a-f0-9]{24}$/i;
 

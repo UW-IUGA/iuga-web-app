@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it, mock } from "node:test";
 import { createShopRouter } from "../routes/api/v1/controllers/shop.js";
-import { ShopHoldError } from "../routes/api/v1/utils/shopCheckoutStore.js";
+import { ShopHoldError } from "../shop/checkoutStore.js";
 import { shopCatalog } from "./shopCatalogFixture.js";
 import { makeTestApi } from "./testApi.js";
 

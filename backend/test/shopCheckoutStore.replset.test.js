@@ -11,8 +11,8 @@ import {
   removeLineFromHold,
   ShopHoldError,
   sweepExpiredHolds,
-} from "../routes/api/v1/utils/shopCheckoutStore.js";
-import { invalidateLimits } from "../routes/api/v1/utils/shopLimits.js";
+} from "../shop/checkoutStore.js";
+import { invalidateLimits } from "../shop/limits.js";
 
 // Runs only against a real replica set. Start one with
 // scripts/start-replica-set-mongodb.sh and pass SHOP_REPLSET_URI.

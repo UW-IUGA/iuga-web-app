@@ -6,7 +6,7 @@ import {
   LIMIT_CACHE_MS,
   limitCacheMs,
   limitFor,
-} from "../routes/api/v1/utils/shopLimits.js";
+} from "../shop/limits.js";
 
 const T0 = Date.parse("2026-10-12T21:00:00Z");
 

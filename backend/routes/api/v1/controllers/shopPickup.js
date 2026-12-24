@@ -25,8 +25,8 @@ import express from "express";
 import { sendError } from "../helpers/sendError.js";
 import { sendSuccess } from "../helpers/sendSuccess.js";
 import { requirePermission } from "../utils/auth.js";
-import * as defaultPickupStore from "../utils/shopPickup.js";
-import { readPickupSchedule, upcomingPickup } from "../utils/shopPickup.js";
+import * as defaultPickupStore from "../../../../shop/pickup.js";
+import { readPickupSchedule, upcomingPickup } from "../../../../shop/pickup.js";
 
 /**
  * @behavior Router for the pickup schedule routes, mounted under /shop.

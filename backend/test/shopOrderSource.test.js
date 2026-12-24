@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { HEARD_FROM, normalizeHeardFrom, normalizeReferral } from "../routes/api/v1/utils/shopOrderSource.js";
+import { HEARD_FROM, normalizeHeardFrom, normalizeReferral } from "../shop/orderSource.js";
 import * as schemas from "../schemas/index.js";
 
 describe("shop order source", () => {

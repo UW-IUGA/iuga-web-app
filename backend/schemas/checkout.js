@@ -17,7 +17,7 @@ export const PickupSlot = new mongoose.Schema({
     time; from then on new holds stop, as if paused. null means none is planned.
     pickup: where and when buyers collect orders, set on the admin Schedule page and shown at checkout.
     limits.defaultPerStudent: the most units of one product a student may hold or buy, for every product
-    without its own limit. null means the code default (DEFAULT_PER_STUDENT_LIMIT in shopHolds.js).
+    without its own limit. null means the code default (DEFAULT_PER_STUDENT_LIMIT in backend/shop/holds.js).
     limits.bySku: a product's own limit, keyed by SKU, shared across all drops.
     A missing document means checkout is not paused, no pause is planned, no pickup is set, and every
     product uses the code default.

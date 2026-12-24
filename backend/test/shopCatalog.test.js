@@ -5,7 +5,7 @@ import {
   publicCatalog,
   resolveCartLines,
   saleStateAt,
-} from "../routes/api/v1/utils/shopCatalog.js";
+} from "../shop/catalog.js";
 
 import { shopCatalog } from "./shopCatalogFixture.js";
 

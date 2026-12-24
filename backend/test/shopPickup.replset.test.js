@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, it } from "node:test";
 import mongoose from "mongoose";
 import * as schemas from "../schemas/index.js";
-import { findCheckoutSettings } from "../routes/api/v1/utils/shopCheckoutStore.js";
+import { findCheckoutSettings } from "../shop/checkoutStore.js";
 import {
   findPickupSchedule,
   readPickupSchedule,
   savePickupSchedule,
   upcomingPickup,
-} from "../routes/api/v1/utils/shopPickup.js";
+} from "../shop/pickup.js";
 
 // Runs only against a real replica set. Start one with
 // scripts/start-replica-set-mongodb.sh and pass SHOP_REPLSET_URI.

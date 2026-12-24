@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { createShopRouter } from "../routes/api/v1/controllers/shop.js";
 import { shopCatalog } from "./shopCatalogFixture.js";
-import { ShopReviewError } from "../routes/api/v1/utils/shopPurchaseReview.js";
+import { ShopReviewError } from "../shop/purchaseReview.js";
 import { makeTestApi, roleAssignmentsGranting } from "./testApi.js";
 
 const OFFICER_ID = "64b0000000000000000000aa";

@@ -8,8 +8,8 @@
  */
 
 import { randomBytes } from "node:crypto";
-import { dropForPost, listDrops } from "./shopDrops.js";
-import { HEARD_FROM } from "./shopOrderSource.js";
+import { dropForPost, listDrops } from "./drops.js";
+import { HEARD_FROM } from "./orderSource.js";
 
 export const TIME_ZONE = "America/Los_Angeles";
 export const DAY_MS = 24 * 60 * 60 * 1000;

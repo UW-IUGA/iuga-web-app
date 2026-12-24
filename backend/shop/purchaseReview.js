@@ -11,9 +11,9 @@ Requires a MongoDB replica set for payment decisions. Transactions are unavailab
 */
 
 import mongoose from "mongoose";
-import { unitCapFor } from "./shopHolds.js";
-import { currentLimits, limitFor } from "./shopLimits.js";
-import { withTransaction } from "./shopCheckoutStore.js";
+import { unitCapFor } from "./holds.js";
+import { currentLimits, limitFor } from "./limits.js";
+import { withTransaction } from "./checkoutStore.js";
 
 const RECENT_HISTORY_LIMIT = 20;
 // The pickup board lists every ready order in one response; past this many, the board says it was cut short.

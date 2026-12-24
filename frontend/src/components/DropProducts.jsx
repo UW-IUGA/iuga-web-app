@@ -6,7 +6,7 @@ Expected Response Information: A list with a bar, a count, and a box for each si
 */
 
 const ONLY_SIZE = "One Size";
-// Mirrors SIZE_ORDER in backend/routes/api/v1/utils/shopInsights.js.
+// Mirrors SIZE_ORDER in backend/shop/insights.js.
 const SIZE_ORDER = ["XS", "S", "M", "L", "XL", "2XL"];
 
 // Every size the drop sold in, smallest first, with any size outside the usual run at the end.

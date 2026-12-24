@@ -13,8 +13,8 @@ required before checkout can open. Buyers never supply prices.
 */
 
 import { createHash } from "node:crypto";
-import { DEFAULT_PER_STUDENT_LIMIT } from "./shopHolds.js";
-import { limitFor } from "./shopLimits.js";
+import { DEFAULT_PER_STUDENT_LIMIT } from "./holds.js";
+import { limitFor } from "./limits.js";
 
 /*
  * @behavior Identify what a buyer is agreeing to purchase, so a cart built from outdated products can be refused.

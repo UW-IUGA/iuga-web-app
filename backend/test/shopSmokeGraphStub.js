@@ -18,7 +18,7 @@ if (process.env.IUGA_SHOP_SMOKE !== "1") {
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
-    return specifier.endsWith("/activeShopCatalog.js")
+    return specifier.endsWith("/shop/activeCatalog.js")
       ? nextResolve(new URL("./shopSmokeCatalog.js", import.meta.url).href, context)
       : nextResolve(specifier, context);
   },

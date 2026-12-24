@@ -11,7 +11,7 @@
 
 import { randomBytes } from "node:crypto";
 import { HEARD_FROM } from "./shopOrderSource.js";
-import { DUPLICATE_KEY } from "../../../../errorUtil.js";
+import { DUPLICATE_KEY, HttpError } from "../../../../errorUtil.js";
 
 export const TIME_ZONE = "America/Los_Angeles";
 export const DAY_MS = 24 * 60 * 60 * 1000;
@@ -23,13 +23,6 @@ export const POST_FORMATS = ["reel", "post", "story", "other"];
 export const MAX_POST_TITLE = 80;
 export const MAX_POST_URL = 300;
 const MAX_PURCHASES = 50000;
-
-export class ShopInsightsError extends Error {
-  constructor(status, message) {
-    super(message);
-    this.status = status;
-  }
-}
 
 const dayKeyFormat = new Intl.DateTimeFormat("en-CA", {
   timeZone: TIME_ZONE,
@@ -219,11 +212,11 @@ export async function createPost(models, { publishedAt, format, title, url, crea
       if (error?.code !== DUPLICATE_KEY) throw error;
     }
   }
-  throw new ShopInsightsError(409, "Couldn't make a unique link for this post. Try again.");
+  throw new HttpError(409, "Couldn't make a unique link for this post. Try again.");
 }
 
 // Removes a logged post. Orders that came through its link keep their code.
 export async function deletePost(models, { postId }) {
   const result = await models.PromotionalPost.deleteOne({ _id: postId });
-  if (result.deletedCount === 0) throw new ShopInsightsError(404, "Post not found.");
+  if (result.deletedCount === 0) throw new HttpError(404, "Post not found.");
 }

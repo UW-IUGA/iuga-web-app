@@ -535,14 +535,59 @@ $dumbbell-dot: 10px;
     }
 }
 
+.shopInsights__products {
+    gap: $space-5;
+
+    .shopInsights__heardLabel,
+    .shopInsights__heardCount {
+        font-size: $admin-font-size-body;
+        font-weight: 600;
+    }
+}
+
+// Every product uses the same columns, so one size reads straight down the list.
 .shopInsights__sizes {
     grid-column: 2 / -1;
-    // Sits closer to its own bar than to the next product.
-    margin-top: -$space-2;
-    color: $admin-muted;
+    display: grid;
+    grid-template-columns: repeat(var(--size-columns), minmax(0, 72px));
+    gap: $space-2;
+    margin: 0;
 
     @include media("<tablet") {
         grid-column: 1 / -1;
+    }
+
+    > div {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: $space-1 0;
+        border: 1px solid $admin-border;
+        border-radius: $admin-radius-small;
+        background: $admin-hover;
+    }
+
+    dt {
+        color: $admin-muted;
+        font-size: $admin-font-size-small;
+        font-weight: 600;
+    }
+
+    dd {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+
+    // Nothing sold in this size, so the sizes that did sell stand out.
+    > .shopInsights__size--none {
+        background: transparent;
+
+        dd {
+            color: $admin-muted;
+            font-weight: 400;
+        }
     }
 }
 

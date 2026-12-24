@@ -49,7 +49,7 @@ export function QuantityInput({ label, quantityLabel = `${label} quantity`, quan
     };
 
     return (
-        <div className="shopQuantity" aria-label={quantityLabel}>
+        <div className="shopQuantity" role="group" aria-label={quantityLabel}>
             <button type="button" aria-label={removeAtOne && quantity === 1 ? `Remove ${label} from cart` : `Decrease ${label}`} onClick={onDecrease}>
                 {removeAtOne && quantity === 1 ? <FontAwesomeIcon icon={faTrashCan} aria-hidden="true" /> : "−"}
             </button>

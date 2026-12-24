@@ -349,7 +349,7 @@ describe("starting checkout from the cart", () => {
         expect(await screen.findByText(/catalog has updated or the sale status changed/i)).toBeInTheDocument();
         expect(api.mock.calls.filter(([url]) => url === "/api/v1/shop/catalog").length).toBe(initialCatalogRequests + 1);
         expect(screen.getByRole("button", { name: "Checkout" })).toBeDisabled();
-        expect(screen.getByRole("dialog")).toBeInTheDocument();
+        expect(screen.getByRole("dialog", { name: "Your cart (1)" })).toBeInTheDocument();
         expect(checkout).toHaveBeenCalledTimes(1);
         expect(currentPathname()).toBe("/shop");
         expect(screen.queryByRole("button", { name: "Cart, 1 item" })).not.toBeInTheDocument();

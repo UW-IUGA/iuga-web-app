@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { createShopRouter } from "../routes/api/v1/controllers/shop.js";
 import { shopCatalog } from "./shopCatalogFixture.js";
-import { ShopInsightsError } from "../routes/api/v1/utils/shopInsights.js";
 import { makeTestApi, roleAssignmentsGranting } from "./testApi.js";
+import { HttpError } from "../errorUtil.js";
 
 const OFFICER_ID = "64b0000000000000000000aa";
 const POST_ID = "64b0000000000000000000cc";
@@ -138,7 +138,7 @@ describe("shop insights routes", () => {
     assert.deepEqual(store.calls.at(-1), { name: "deletePost", args: { postId: POST_ID } });
     assert.equal((await api.request("DELETE", "/api/v1/shop/insights/posts/not-an-id")).status, 404);
 
-    const missing = await setup({ store: fakeInsightsStore({ deletePost: new ShopInsightsError(404, "Post not found.") }) });
+    const missing = await setup({ store: fakeInsightsStore({ deletePost: new HttpError(404, "Post not found.") }) });
     try {
       const response = await missing.api.request("DELETE", `/api/v1/shop/insights/posts/${POST_ID}`);
       assert.equal(response.status, 404);

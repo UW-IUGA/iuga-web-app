@@ -166,7 +166,7 @@ export function summarizeDrop({ drop, orders, posts, nowMs }) {
  * @behavior Reads how one drop sold, with the list of drops an officer can switch to.
  * @param dropId — the drop to read; without it, the drop on sale, or else the latest to open
  * @returns { drops, summary }; summary is null when nothing has ever been on sale
- * @exceptions ShopInsightsError 404 when dropId names no drop
+ * @exceptions HttpError 404 when dropId names no drop
  */
 export async function getDropInsights(models, { dropId, activeCatalog, nowMs }) {
   const orderDates = await models.Order.aggregate([
@@ -176,7 +176,7 @@ export async function getDropInsights(models, { dropId, activeCatalog, nowMs }) 
   ]);
   const drops = listDrops({ activeCatalog, orderDates, nowMs });
   const drop = dropId === undefined ? drops[0] : drops.find(({ id }) => id === dropId);
-  if (!drop && dropId !== undefined) throw new ShopInsightsError(404, "Drop not found.");
+  if (!drop && dropId !== undefined) throw new HttpError(404, "Drop not found.");
   if (!drop) return { drops: [], summary: null };
 
   const orders = await models.Order.find({ "catalog.id": drop.id })

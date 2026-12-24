@@ -80,7 +80,7 @@ describe("shop insights routes", () => {
     }
     assert.equal(store.calls.length, before);
 
-    const missing = await setup({ store: fakeInsightsStore({ getDropInsights: new ShopInsightsError(404, "Drop not found.") }) });
+    const missing = await setup({ store: fakeInsightsStore({ getDropInsights: new HttpError(404, "Drop not found.") }) });
     try {
       const response = await missing.api.request("GET", "/api/v1/shop/insights?drop=nope");
       assert.equal(response.status, 404);

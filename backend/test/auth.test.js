@@ -7,6 +7,7 @@ import {
   grantsAllPermissionsLocally,
 } from "../routes/api/v1/utils/auth.js";
 import { makeFakeRes } from "./makeFakeRes.js";
+import { httpErrorHandler } from "../http/errors.js";
 
 describe("requireAuth", () => {
   it("rejects a request with no session", () => {
@@ -80,8 +81,9 @@ function requestWith(session, assignments = []) {
 async function run(middleware, req) {
   const res = makeFakeRes();
   let passed = false;
-  await middleware(req, res, () => {
-    passed = true;
+  await middleware(req, res, (error) => {
+    if (error) httpErrorHandler(error, req, res);
+    else passed = true;
   });
   return { status: res.statusCode, message: res.body?.message, passed };
 }

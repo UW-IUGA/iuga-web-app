@@ -93,13 +93,12 @@ function readRoleFields(body = {}, partial = false) {
 Purpose: List role definitions so authorized officers can manage the role catalog.
 Authentication/Authorization Requirements: users.roles.manage
 */
-router.get("/", requirePermission("users.roles.manage"), async (req, res) => {
+router.get("/", requirePermission("users.roles.manage"), async (req, res, next) => {
   try {
     const roles = await req.models.Role.find().collation({ locale: "en", strength: 2 }).sort({ name: 1 }).lean();
     return sendSuccess(res, { roles });
   } catch (error) {
-    console.error(error);
-    return sendError(res, 500);
+    return next(error);
   }
 });
 
@@ -107,7 +106,7 @@ router.get("/", requirePermission("users.roles.manage"), async (req, res) => {
 Purpose: Create a role definition using only backend-approved permissions.
 Authentication/Authorization Requirements: users.roles.manage
 */
-router.post("/", requirePermission("users.roles.manage"), async (req, res) => {
+router.post("/", requirePermission("users.roles.manage"), async (req, res, next) => {
   const { fields, error } = readRoleFields(req.body);
   if (error) return sendError(res, 400, error);
 
@@ -120,8 +119,7 @@ router.post("/", requirePermission("users.roles.manage"), async (req, res) => {
     return res.status(201).json({ status: "success", role });
   } catch (err) {
     if (err?.code === DUPLICATE_KEY) return sendError(res, 409, "A role with that name already exists");
-    console.error(err);
-    return sendError(res, 500);
+    return next(err);
   }
 });
 
@@ -132,7 +130,7 @@ Authentication/Authorization Requirements: users.roles.manage
 router.patch(
   "/:id",
   requirePermission("users.roles.manage"),
-  async (req, res) => {
+  async (req, res, next) => {
     if (!mongoose.isValidObjectId(req.params.id)) {
       return sendError(res, 400, "Invalid role ID");
     }
@@ -151,8 +149,7 @@ router.patch(
       return sendSuccess(res, { role });
     } catch (err) {
       if (err?.code === DUPLICATE_KEY) return sendError(res, 409, "A role with that name already exists");
-      console.error(err);
-      return sendError(res, 500);
+      return next(err);
     }
   },
 );
@@ -167,7 +164,7 @@ Expected Response Information: 200 { users, page, pageSize, total }; 400 for a s
 router.get(
   "/users",
   requirePermission("users.roles.manage"),
-  async (req, res) => {
+  async (req, res, next) => {
     const search =
       typeof req.query.search === "string" ? req.query.search.trim() : "";
     if (search.length > USER_SEARCH_MAX_LENGTH)
@@ -199,8 +196,7 @@ router.get(
 
       return sendSuccess(res, { users, page, pageSize: USER_PAGE_SIZE, total });
     } catch (error) {
-      console.error(error);
-      return sendError(res, 500);
+      return next(error);
     }
   },
 );
@@ -212,7 +208,7 @@ Authentication/Authorization Requirements: users.roles.manage
 router.get(
   "/users/:id/assignments",
   requirePermission("users.roles.manage"),
-  async (req, res) => {
+  async (req, res, next) => {
     if (!mongoose.isValidObjectId(req.params.id)) {
       return sendError(res, 400, "Invalid user ID");
     }
@@ -228,8 +224,7 @@ router.get(
 
       return sendSuccess(res, { assignments });
     } catch (error) {
-      console.error(error);
-      return sendError(res, 500);
+      return next(error);
     }
   },
 );
@@ -241,7 +236,7 @@ Authentication/Authorization Requirements: users.roles.manage
 router.post(
   "/users/:id/assignments",
   requirePermission("users.roles.manage"),
-  async (req, res) => {
+  async (req, res, next) => {
     if (!mongoose.isValidObjectId(req.params.id)) {
       return sendError(res, 400, "Invalid user ID");
     }
@@ -304,8 +299,7 @@ router.post(
 
       return res.status(201).json({ status: "success", assignment });
     } catch (error) {
-      console.error(error);
-      return sendError(res, 500);
+      return next(error);
     }
   },
 );
@@ -317,7 +311,7 @@ Authentication/Authorization Requirements: users.roles.manage
 router.delete(
   "/users/:id/assignments/:assignmentId",
   requirePermission("users.roles.manage"),
-  async (req, res) => {
+  async (req, res, next) => {
     if (!mongoose.isValidObjectId(req.params.id)) {
       return sendError(res, 400, "Invalid user ID");
     }
@@ -345,8 +339,7 @@ router.delete(
       }
       return sendSuccess(res, { assignment });
     } catch (error) {
-      console.error(error);
-      return sendError(res, 500);
+      return next(error);
     }
   },
 );

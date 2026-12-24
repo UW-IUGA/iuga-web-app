@@ -57,13 +57,12 @@ Expected Response Information:
             eAltLink: { title, url } the event's outside link, when it has one
         }]
 */
-router.get("/", async function (req, res) {
+router.get("/", async function (req, res, next) {
   try {
     const events = await req.models.Event.find({ eUnpublishedAt: null });
     res.json(events.map(toEventSummary));
   } catch (error) {
-    console.log(error);
-    return sendError(res, 500);
+    return next(error);
   }
 });
 
@@ -77,7 +76,7 @@ Expected Response Information:
 - 400 when eId is not a valid id, 404 when no published event has it
 - return the same fields as one event in the list
 */
-router.get("/id/:eId", async function (req, res) {
+router.get("/id/:eId", async function (req, res, next) {
   try {
     const eId = req.params.eId;
     if (!validId(eId)) {
@@ -91,8 +90,7 @@ router.get("/id/:eId", async function (req, res) {
 
     return res.json(toEventSummary(event));
   } catch (error) {
-    console.log(error);
-    return sendError(res, 500);
+    return next(error);
   }
 });
 
@@ -110,7 +108,7 @@ Expected Response Information:
             eThumbnailPath: String event thumbnail URL, when the event has one
         }]
 */
-router.get("/upcoming", async function (req, res) {
+router.get("/upcoming", async function (req, res, next) {
   try {
     const events = await req.models.Event.aggregate([
       {
@@ -141,8 +139,7 @@ router.get("/upcoming", async function (req, res) {
 
     res.json(events);
   } catch (error) {
-    console.log(error);
-    return sendError(res, 500);
+    return next(error);
   }
 });
 

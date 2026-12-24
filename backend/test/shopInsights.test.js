@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { dayKeys, minuteOfDay, summarizeInsights } from "../routes/api/v1/utils/shopInsights.js";
+import { dayKeys, minuteOfDay, summarizeDrop, summarizeInsights } from "../routes/api/v1/utils/shopInsights.js";
 
 // Noon Pacific on March 10, 2030.
 const NOW_MS = Date.parse("2030-03-10T19:00:00Z");
@@ -109,6 +109,83 @@ describe("shop insights summary", () => {
     assert.equal(minuteOfDay(Date.parse("2030-07-08T19:00:00Z")), 12 * 60);
     assert.equal(minuteOfDay(Date.parse("2030-07-08T06:59:00Z")), 23 * 60 + 59);
   });
+});
 
+describe("one drop's summary", () => {
+  // Open October 30 to November 3, 2026: daylight saving ends on November 1.
+  const drop = {
+    id: "fall",
+    name: "Fall",
+    opensAt: "2026-10-30T07:00:00.000Z",
+    closesAt: "2026-11-04T07:00:00.000Z",
+  };
+  const AFTER_CLOSE_MS = Date.parse("2026-12-01T20:00:00Z");
+  const line = (sku, name, size, qty = 1) => ({ sku, name, size, qty });
+  const order = (iso, overrides = {}) =>
+    purchase(iso, { totalCents: 3000, lines: [line("hoodie", "Hoodie", "M")], ...overrides });
+  const summarize = (overrides = {}) => summarizeDrop({ drop, orders: [], posts: [], nowMs: AFTER_CLOSE_MS, ...overrides });
 
+  it("counts paid and pending orders, their items, and their dollars, but not dropped or refunded ones", () => {
+    const summary = summarize({
+      orders: [
+        order("2026-10-30T20:00:00Z", { totalCents: 6200, lines: [line("hoodie", "Hoodie", "M", 2), line("tote", "Tote Bag", "One Size")] }),
+        order("2026-10-31T20:00:00Z", { status: "pending" }),
+        order("2026-10-31T21:00:00Z", { status: "not_paid" }),
+        order("2026-10-31T22:00:00Z", { status: "refunded" }),
+      ],
+    });
+    assert.deepEqual(summary.totals, { orders: 2, units: 4, salesCents: 9200 });
+  });
+
+  it("lists every Pacific day from opening to closing, through the end of daylight saving", () => {
+    const summary = summarize({ orders: [order("2026-11-02T07:30:00Z")] }); // 11:30pm Nov 1
+    assert.deepEqual(summary.daily, [
+      { date: "2026-10-30", orders: 0 },
+      { date: "2026-10-31", orders: 0 },
+      { date: "2026-11-01", orders: 1 },
+      { date: "2026-11-02", orders: 0 },
+      { date: "2026-11-03", orders: 0 },
+    ]);
+  });
+
+  it("stops at today while the drop is open", () => {
+    const summary = summarize({ nowMs: Date.parse("2026-10-31T20:00:00Z") });
+    assert.deepEqual(summary.daily.map(({ date }) => date), ["2026-10-30", "2026-10-31"]);
+  });
+
+  it("stretches the days to include an order placed outside the sale dates", () => {
+    const summary = summarize({ orders: [order("2026-10-28T20:00:00Z"), order("2026-11-05T20:00:00Z")] });
+    assert.equal(summary.daily.at(0).date, "2026-10-28");
+    assert.equal(summary.daily.at(-1).date, "2026-11-05");
+    assert.equal(summary.daily.reduce((sum, day) => sum + day.orders, 0), summary.totals.orders);
+  });
+
+  it("ranks what sold, with each product's sizes from smallest to largest", () => {
+    const summary = summarize({
+      orders: [
+        order("2026-10-30T20:00:00Z", { lines: [line("tote", "Tote Bag", "One Size"), line("hoodie", "Hoodie", "XL")] }),
+        order("2026-10-30T21:00:00Z", { lines: [line("hoodie", "Hoodie", "S", 2), line("hoodie", "Hoodie", "M")] }),
+      ],
+    });
+    assert.deepEqual(summary.products, [
+      { sku: "hoodie", name: "Hoodie", units: 4, sizes: [{ size: "S", units: 2 }, { size: "M", units: 1 }, { size: "XL", units: 1 }] },
+      { sku: "tote", name: "Tote Bag", units: 1, sizes: [{ size: "One Size", units: 1 }] },
+    ]);
+  });
+
+  it("compares each post and its tracked link with counted orders, and tallies checkout answers", () => {
+    const post = { _id: "p1", publishedAt: new Date("2026-10-31T19:00:00Z"), format: "reel", title: "Reel", refCode: "reel-a1b2" };
+    const summary = summarize({
+      posts: [post],
+      orders: [
+        order("2026-10-30T20:00:00Z", { heardFrom: "friend" }),
+        order("2026-10-31T20:00:00Z", { referral: "reel-a1b2" }),
+        order("2026-11-01T20:00:00Z", { referral: "reel-a1b2", status: "refunded" }),
+      ],
+    });
+    const [{ before, after, viaLink, windowOpen }] = summary.posts;
+    assert.deepEqual({ before, after, viaLink, windowOpen }, { before: 1, after: 1, viaLink: 1, windowOpen: false });
+    assert.equal(summary.heardFrom.friend, 1);
+    assert.equal(summary.heardFrom.unanswered, 1);
+  });
 });

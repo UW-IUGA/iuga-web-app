@@ -8,7 +8,7 @@ Authentication/Authorization Requirements:
 - POST /checkout, GET /checkout/:sessionId: Logged in (authenticated session required)
 - /holds routes (manual Venmo checkout): Logged in; every route returns 503 unless manualCheckoutExposed is true
 - /purchases routes (officer order review): see shopReview.js; available whether or not checkout is exposed
-- /insights routes (orders per day beside logged social posts): see shopInsights.js
+- /insights routes (how each drop sold, beside logged social posts): see shopInsights.js
 - /pickup routes (where and when buyers pick up orders): see shopPickup.js
 
 Expected Request Information:
@@ -111,7 +111,7 @@ export function createShopRouter({
 
   // Accepted orders stay reviewable when new checkout is paused or not exposed.
   router.use(createShopReviewRouter({ reviewStore, now }));
-  router.use(createShopInsightsRouter({ insightsStore, now }));
+  router.use(createShopInsightsRouter({ catalog, insightsStore, now }));
   router.use(createShopPickupRouter({ pickupStore, now }));
 
   /*

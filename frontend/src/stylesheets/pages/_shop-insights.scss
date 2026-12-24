@@ -1,4 +1,4 @@
-// Officer Insights page (ShopInsights.jsx): totals, the orders-per-day chart with post marks, post cards,
+// Officer Insights page (ShopInsights.jsx): totals, the sales chart with post marks, what sold, post cards,
 // and checkout answers. It shares the admin frame, buttons, panels, stat cards, and dialog from
 // pages/_shop-orders.scss.
 @use "../abstracts/admin" as *;
@@ -7,7 +7,13 @@
 .shopInsights__controls {
     display: flex;
     flex-wrap: wrap;
+    align-items: flex-end;
     gap: $space-3;
+
+    p {
+        padding-bottom: $space-2;
+        font-size: $admin-font-size-small;
+    }
 }
 
 .shopInsights__overview {
@@ -154,6 +160,46 @@ $chart-axis-width: 48px;
 
 .shopInsights__plot--static {
     cursor: default;
+}
+
+.shopInsights__plot--line {
+    cursor: default;
+}
+
+.shopInsights__line {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+
+    polyline {
+        fill: none;
+        stroke: $admin-accent;
+        stroke-width: 2px;
+        stroke-linejoin: round;
+        // The drawing stretches to the plot's shape; the line keeps its thickness.
+        vector-effect: non-scaling-stroke;
+    }
+}
+
+.shopInsights__lineEnd,
+.shopInsights__lineReading {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border: 2px solid $admin-surface;
+    border-radius: 999px;
+    background: $admin-accent;
+    transform: translate(-50%, 50%);
+    pointer-events: none;
+}
+
+.shopInsights__postDay {
+    position: absolute;
+    top: 0;
+    bottom: 0;
 }
 
 // Only the busiest bar carries its number; the tooltip and table give the rest.
@@ -652,6 +698,62 @@ $dumbbell-dot: 10px;
         grid-template-columns: minmax(120px, 180px) minmax(0, 1fr) 3ch;
         align-items: center;
         gap: $space-3;
+    }
+}
+
+.shopInsights__products {
+    gap: $space-5;
+
+    .shopInsights__heardLabel,
+    .shopInsights__heardCount {
+        font-size: $admin-font-size-body;
+        font-weight: 600;
+    }
+}
+
+// Every product uses the same columns, so one size reads straight down the list.
+.shopInsights__sizes {
+    grid-column: 2 / -1;
+    display: grid;
+    grid-template-columns: repeat(var(--size-columns), minmax(0, 72px));
+    gap: $space-2;
+    margin: 0;
+
+    @include media("<tablet") {
+        grid-column: 1 / -1;
+    }
+
+    > div {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: $space-1 0;
+        border: 1px solid $admin-border;
+        border-radius: $admin-radius-small;
+        background: $admin-hover;
+    }
+
+    dt {
+        color: $admin-muted;
+        font-size: $admin-font-size-small;
+        font-weight: 600;
+    }
+
+    dd {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+
+    // Nothing sold in this size, so the sizes that did sell stand out.
+    > .shopInsights__size--none {
+        background: transparent;
+
+        dd {
+            color: $admin-muted;
+            font-weight: 400;
+        }
     }
 }
 

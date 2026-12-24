@@ -1,25 +1,26 @@
 /*
-Purpose: Officer Insights page: whether a social post lined up with shop sales. Shows orders per day with the
-         posts officers logged marked on it, each post's orders before and after it and through its tracked
-         link, and what buyers answered when checkout asked how they heard about the sale.
+Purpose: Officer Insights page: how one drop sold and whether a social post lined up with its sales. Shows the
+         drop's totals, its orders added up since it opened with logged posts marked, what sold by size, each
+         post's orders before and after it and through its tracked link, and how buyers heard about the sale.
 Authentication/Authorization Requirements: Logged in. The server checks the shop.purchases.review permission
   on every request; without it the page shows no sales.
-Expected Request Information: Calls GET /api/v1/shop/insights?days=, POST /api/v1/shop/insights/posts, and
-  DELETE /api/v1/shop/insights/posts/:id.
-Expected Response Information: An admin bar, range and chart controls, totals, a chart of orders or items
-  per day or of orders by hour of day (with a table for screen readers), a before-and-after comparison of
-  the posts, post cards with tracked links to copy, the checkout answers ranked, and notices for sign-in,
-  access, loading, and failure states.
+Expected Request Information: Calls GET /api/v1/shop/insights, with ?drop= after an officer picks one,
+  POST /api/v1/shop/insights/posts, and DELETE /api/v1/shop/insights/posts/:id.
+Expected Response Information: An admin bar, a drop picker, totals, the sales chart, what sold, a before-and-after
+  comparison of the posts, post cards with tracked links to copy, the checkout answers ranked, and notices for
+  sign-in, access, loading, and failure states.
 */
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useAuthContext } from "../context/AuthContext";
 import AdminBar from "../components/AdminBar";
 import { Modal, ModalButtons } from "../components/AdminModal";
+import DropProducts from "../components/DropProducts";
+import DropSalesChart from "../components/DropSalesChart";
+import { formatCents } from "../utils/shopFormat";
 import { HEARD_FROM_CHOICES } from "../utils/shopReferral";
 
 const API = "/api/v1/shop/insights";
-const RANGES = [14, 30, 90];
 const POST_FORMATS = [
   { value: "reel", label: "Reel" },
   { value: "post", label: "Post" },
@@ -828,50 +829,77 @@ function HeardFrom({ heardFrom }) {
   );
 }
 
+const saleDay = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: TIME_ZONE });
+
+// "Oct 13 to Dec 1, 2026", or one date for a one-day drop.
+function formatSaleDates({ opensAt, closesAt }) {
+  const [opened, closed] = [opensAt, closesAt].map((iso) => saleDay.format(new Date(iso)));
+  if (opened === closed) return opened;
+  const [openedDay, openedYear] = opened.split(", ");
+  return closed.endsWith(openedYear) ? `${openedDay} to ${closed}` : `${opened} to ${closed}`;
+}
+
 export default function ShopInsightsPage() {
   const { isAuthenticated, user, signIn } = useAuthContext();
-  const [days, setDays] = useState(30);
-  const [chartView, setChartView] = useState("orders");
   const [view, setView] = useState("loading");
-  const [insights, setInsights] = useState(null);
-  const [reloadKey, setReloadKey] = useState(0);
+  const [drops, setDrops] = useState([]);
+  const [summary, setSummary] = useState(null);
+  const [loadingDropId, setLoadingDropId] = useState(null);
+  const [failedLoad, setFailedLoad] = useState(null);
   const [formOpen, setFormOpen] = useState(false);
   const [savedPost, setSavedPost] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const [status, setStatus] = useState("");
+  const latestRequest = useRef(null);
   const logButton = useRef(null);
 
-  const reload = useCallback(() => setReloadKey((key) => key + 1), []);
+  // Resolves to the drop's summary, or null when it didn't load. A newer call replaces one still running.
+  const loadDrop = useCallback(async (dropId) => {
+    latestRequest.current?.abort();
+    const request = new AbortController();
+    latestRequest.current = request;
+    setLoadingDropId(dropId ?? null);
+    setFailedLoad(null);
+    try {
+      const query = dropId ? `?drop=${encodeURIComponent(dropId)}` : "";
+      const response = await fetch(`${API}${query}`, { signal: request.signal });
+      const body = response.ok ? await response.json() : null;
+      if (request.signal.aborted) return null;
+      setLoadingDropId(null);
+      if (response.status === 401) setView("signedOut");
+      else if (response.status === 403) setView("forbidden");
+      else if (!body) setFailedLoad({ dropId });
+      else {
+        setDrops(body.drops);
+        setSummary(body.summary);
+        setView("loaded");
+      }
+      return body?.summary ?? null;
+    } catch {
+      if (request.signal.aborted) return null;
+      setLoadingDropId(null);
+      setFailedLoad({ dropId });
+      return null;
+    }
+  }, []);
 
   useEffect(() => {
     if (!isAuthenticated) {
       setView("signedOut");
-      setInsights(null);
+      setSummary(null);
       return undefined;
     }
-    const controller = new AbortController();
-    setView((previous) => (previous === "ready" ? "ready" : "loading"));
-    fetch(`${API}?days=${days}`, { signal: controller.signal })
-      .then(async (response) => {
-        if (response.status === 401) return setView("signedOut");
-        if (response.status === 403) return setView("forbidden");
-        if (!response.ok) return setView("error");
-        const body = await response.json();
-        setInsights(body.insights);
-        setView("ready");
-        return undefined;
-      })
-      .catch((error) => {
-        if (error.name !== "AbortError") setView("error");
-      });
-    return () => controller.abort();
-  }, [isAuthenticated, user, days, reloadKey]);
+    setView((shown) => (shown === "loaded" ? shown : "loading"));
+    loadDrop();
+    return () => latestRequest.current?.abort();
+  }, [isAuthenticated, user, loadDrop]);
 
-  const onSaved = (post) => {
+  const onSaved = async (post) => {
     setFormOpen(false);
-    setSavedPost(post);
     setStatus(`Saved ${post.title}.`);
-    reload();
+    const reloaded = await loadDrop(summary.drop.id);
+    const countsForAnotherDrop = reloaded !== null && !reloaded.posts.some(({ id }) => id === post.id);
+    setSavedPost({ ...post, countsForAnotherDrop });
   };
 
   const deletePost = async (post) => {
@@ -883,15 +911,16 @@ export default function ShopInsightsPage() {
       }
       if (savedPost?.id === post.id) setSavedPost(null);
       setStatus(`Deleted ${post.title}.`);
-      reload();
+      loadDrop(summary.drop.id);
     } catch {
       setStatus("Not deleted — check your connection and try again.");
     }
   };
 
-  const linkOrders = insights?.posts.reduce((sum, post) => sum + post.viaLink, 0) ?? 0;
-  const ready = view === "ready" && insights;
-  const overlaps = ready ? overlappingPosts(insights.posts, insights.windowDays) : new Set();
+  const linkOrders = summary?.posts.reduce((sum, post) => sum + post.viaLink, 0) ?? 0;
+  const loaded = view === "loaded" && summary;
+  const overlaps = loaded ? overlappingPosts(summary.posts, summary.windowDays) : new Set();
+  const failedToSwitch = loaded && failedLoad?.dropId && failedLoad.dropId !== summary.drop.id;
 
   return (
     <div className="shopAdmin">
@@ -900,7 +929,7 @@ export default function ShopInsightsPage() {
         <div className="shopAdmin__heading">
           <h1 className="shopAdmin__title">Insights</h1>
           <p className="shopAdmin__muted">
-            See how sales line up with your social posts. Dropped orders aren't counted.
+            See how a drop sold and which posts helped. Dropped and refunded orders aren't counted.
           </p>
         </div>
 
@@ -922,13 +951,13 @@ export default function ShopInsightsPage() {
           </section>
         )}
 
-        {view === "loading" && <p role="status">Loading insights…</p>}
+        {view === "loading" && !failedLoad && <p role="status">Loading insights…</p>}
 
-        {view === "error" && (
+        {view === "loading" && failedLoad && (
           <section className="shopAdmin__panel">
             <h2>Insights didn't load</h2>
             <p>Check your connection and try again.</p>
-            <button type="button" className="shopAdmin__button" onClick={reload}>
+            <button type="button" className="shopAdmin__button" onClick={() => loadDrop()}>
               Try again
             </button>
           </section>
@@ -938,30 +967,49 @@ export default function ShopInsightsPage() {
           {status}
         </p>
 
-        {ready && (
+        {view === "loaded" && !summary && (
+          <section className="shopAdmin__panel">
+            <h2>No drops yet</h2>
+            <p>Sales show here once the shop's first drop opens.</p>
+          </section>
+        )}
+
+        {loaded && (
           <>
             <div className="shopInsights__controls">
-              <div className="shopAdmin__segmented" role="group" aria-label="Date range">
-                {RANGES.map((range) => (
-                  <button
-                    key={range}
-                    type="button"
-                    className="shopAdmin__segment"
-                    aria-pressed={days === range}
-                    onClick={() => setDays(range)}
-                  >
-                    {range} days
-                  </button>
-                ))}
-              </div>
+              <label className="shopInsights__field">
+                <span>Drop</span>
+                <select
+                  value={loadingDropId ?? summary.drop.id}
+                  onChange={(event) => {
+                    setSavedPost(null);
+                    loadDrop(event.target.value);
+                  }}
+                >
+                  {drops.map(({ id, name }) => (
+                    <option key={id} value={id}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <p className="shopAdmin__muted">{formatSaleDates(summary.drop)}</p>
             </div>
+
+            {failedLoad && (
+              <p className="shopInsights__error" role="alert">
+                {failedToSwitch
+                  ? `${drops.find(({ id }) => id === failedLoad.dropId).name} didn't load. This is still ${summary.drop.name}.`
+                  : "This drop didn't refresh, so it may be out of date. Reload the page to try again."}
+              </p>
+            )}
 
             <div className="shopAdmin__overview shopInsights__overview" role="group" aria-label="Totals">
               {[
-                ["Orders", insights.totals.orders, `last ${insights.days} days`],
-                ["Items sold", insights.totals.units, `last ${insights.days} days`],
+                ["Orders", summary.totals.orders, "in this drop"],
+                ["Items sold", summary.totals.units, "in this drop"],
+                ["Sales", formatCents(summary.totals.salesCents), "paid and unconfirmed orders"],
                 ["From tracked links", linkOrders, "orders through a post's link"],
-                ["Said Instagram", insights.heardFrom.instagram ?? 0, "at checkout"],
               ].map(([label, value, note]) => (
                 <div key={label} className="shopAdmin__stat">
                   <span className="shopAdmin__statLabel">{label}</span>
@@ -971,37 +1019,20 @@ export default function ShopInsightsPage() {
               ))}
             </div>
 
-            <section className="shopInsights__section" aria-labelledby="insightsChartTitle">
-              <div className="shopInsights__sectionHead">
-                <h2 id="insightsChartTitle">
-                  {CHART_VIEWS.find((option) => option.value === chartView).title}
-                </h2>
-                <div className="shopAdmin__segmented" role="group" aria-label="Chart">
-                  {CHART_VIEWS.map(({ value, label }) => (
-                    <button
-                      key={value}
-                      type="button"
-                      className="shopAdmin__segment"
-                      aria-pressed={chartView === value}
-                      onClick={() => setChartView(value)}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              {chartView === "hours" ? (
-                <HourChart key={insights.days} times={insights.times ?? []} days={insights.days} />
-              ) : (
-                <Chart
-                  key={insights.days}
-                  daily={insights.daily}
-                  times={insights.times ?? []}
-                  posts={insights.posts}
-                  view={chartView}
-                />
-              )}
-            </section>
+            {summary.totals.orders === 0 ? (
+              <p className="shopInsights__empty">No orders yet. They show here as they come in.</p>
+            ) : (
+              <>
+                <section className="shopInsights__section" aria-labelledby="insightsChartTitle">
+                  <h2 id="insightsChartTitle">Orders since opening</h2>
+                  <DropSalesChart key={summary.drop.id} daily={summary.daily} posts={summary.posts} />
+                </section>
+                <section className="shopInsights__section" aria-labelledby="insightsSoldTitle">
+                  <h2 id="insightsSoldTitle">What sold</h2>
+                  <DropProducts products={summary.products} />
+                </section>
+              </>
+            )}
 
             <section className="shopInsights__section" aria-labelledby="insightsPostsTitle">
               <div className="shopInsights__sectionHead">
@@ -1040,27 +1071,28 @@ export default function ShopInsightsPage() {
                   <p>
                     <strong>{savedPost.title}</strong> is logged. Share this link instead of the plain shop link
                     so its orders are counted.
+                    {savedPost.countsForAnotherDrop && " It counts for another drop, so it isn't listed here."}
                   </p>
                   <CopyLink refCode={savedPost.refCode} label="Tracked link" />
                 </div>
               )}
 
-              {insights.posts.length === 0 ? (
+              {summary.posts.length === 0 ? (
                 <p className="shopInsights__empty">
-                  No posts logged in the last {insights.days} days. Log one to see how sales moved around it.
+                  No posts logged for {summary.drop.name}. Log one to see how sales moved around it.
                 </p>
               ) : (
                 <>
-                {insights.posts.length >= 2 && (
-                  <PostCompare posts={insights.posts} windowDays={insights.windowDays} />
+                {summary.posts.length >= 2 && (
+                  <PostCompare posts={summary.posts} windowDays={summary.windowDays} />
                 )}
                 <ol className="shopInsights__posts">
-                  {insights.posts.map((post, index) => (
+                  {summary.posts.map((post, index) => (
                     <PostCard
                       key={post.id}
                       post={post}
                       number={index + 1}
-                      windowDays={insights.windowDays}
+                      windowDays={summary.windowDays}
                       overlaps={overlaps.has(post.id)}
                       onDelete={setDeleting}
                     />
@@ -1075,7 +1107,7 @@ export default function ShopInsightsPage() {
                 <h2 id="insightsHeardTitle">How buyers heard about the sale</h2>
               </div>
               <p className="shopAdmin__muted">From the optional question at checkout.</p>
-              <HeardFrom heardFrom={insights.heardFrom} />
+              <HeardFrom heardFrom={summary.heardFrom} />
             </section>
 
             <p className="shopInsights__footnote shopAdmin__muted">

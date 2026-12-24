@@ -565,11 +565,11 @@ export function ShopCartProvider({ children }) {
   return (
     <ShopCartContext.Provider value={value}>
       {cartHost &&
+        catalog?.saleState === "open" &&
         createPortal(
           <CartTrigger
             totalQuantity={totalQuantity}
             isCartOpen={isCartOpen}
-            disabled={catalog?.saleState !== "open" && cart.length === 0}
             onToggle={toggleCart}
           />,
           cartHost,

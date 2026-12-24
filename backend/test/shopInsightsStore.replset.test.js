@@ -5,6 +5,7 @@ import * as schemas from "../schemas/index.js";
 import {
   createPost,
   deletePost,
+  getDropInsights,
   getInsights,
 } from "../routes/api/v1/utils/shopInsights.js";
 
@@ -61,6 +62,52 @@ run("shop insights posts on MongoDB", () => {
       },
       { kind: undefined, format: "post", postedAt: undefined, publishedAt },
     );
+  });
+
+  it("keeps each drop's orders and posts apart, and lists both drops", async () => {
+    const order = (dropId, confirmedAt, status = "paid") => ({
+      holdId: new mongoose.Types.ObjectId(),
+      userId: new mongoose.Types.ObjectId(),
+      catalog: { id: dropId, version: "v1" },
+      payment: { status, venmo: "example-student" },
+      lines: [{ sku: "hoodie", name: "Hoodie", size: "M", qty: 1, unitPriceCents: 4000 }],
+      totalCents: 4000,
+      confirmedAt: new Date(confirmedAt),
+      attribution: { heardFrom: "friend" },
+    });
+    await models.Order.create([
+      order("popup-a", "2030-02-01T20:00:00Z"),
+      order("popup-a", "2030-03-01T20:00:00Z"),
+      order("popup-b", "2030-03-01T20:00:00Z"),
+      order("popup-b", "2030-03-05T20:00:00Z", "pending"),
+      order("popup-b", "2030-03-06T20:00:00Z", "refunded"),
+      order("all-dropped", "2030-03-07T20:00:00Z", "not_paid"),
+    ]);
+    const post = (title, publishedAt) =>
+      createPost(models, { publishedAt: new Date(publishedAt), format: "post", title, url: null, createdBy: officerId });
+    await post("Popup A teaser", "2030-01-20T20:00:00Z");
+    await post("Popup B restock", "2030-03-03T20:00:00Z");
+
+    const activeCatalog = { catalogId: "between-sales", name: null, opensAt: null, closesAt: null };
+    const read = (dropId) => getDropInsights(models, { dropId, activeCatalog, nowMs: NOW_MS });
+
+    const latest = await read();
+    assert.deepEqual(latest.drops.map(({ id }) => id), ["popup-b", "popup-a"]);
+    assert.equal(latest.summary.drop.id, "popup-b");
+    assert.deepEqual(latest.summary.totals, { orders: 2, units: 2, salesCents: 8000 });
+    assert.equal(latest.summary.heardFrom.friend, 2);
+    assert.deepEqual(latest.summary.posts.map(({ title }) => title), ["Popup B restock"]);
+
+    const earlier = await read("popup-a");
+    assert.equal(earlier.summary.totals.orders, 2);
+    assert.deepEqual(earlier.summary.posts.map(({ title }) => title), ["Popup A teaser"]);
+
+    await assert.rejects(read("all-dropped"), { status: 404 });
+  });
+
+  it("has no summary before anything has been on sale", async () => {
+    const activeCatalog = { catalogId: "between-sales", name: null, opensAt: null, closesAt: null };
+    assert.deepEqual(await getDropInsights(models, { activeCatalog, nowMs: NOW_MS }), { drops: [], summary: null });
   });
 
   it("logs posts, counts paid orders placed through a link, then removes one post", async () => {

@@ -57,6 +57,7 @@ test.each(["/", "/events", "/resources", "/shop"])("the navbar opens the real ba
     fireEvent.click(await screen.findByRole("button", { name: "Cart, 2 items" }));
     const bag = screen.getByRole("dialog", { name: "Your cart (2)" });
     expect(await within(bag).findByText("Campus shirt")).toBeInTheDocument();
+    expect(within(bag).getByRole("group", { name: "Campus shirt size M quantity" })).toBeInTheDocument();
     expect(within(bag).getByText("Subtotal").parentElement).toHaveTextContent("Subtotal$50.00");
     fireEvent.click(within(bag).getByRole("button", { name: "Close cart" }));
 

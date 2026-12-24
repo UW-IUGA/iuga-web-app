@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { createShopRouter } from "../routes/api/v1/controllers/shop.js";
 import { shopCatalog } from "./shopCatalogFixture.js";
-import { pacificDate, readPickupSchedule, upcomingPickup } from "../routes/api/v1/utils/shopPickup.js";
+import { pacificDate, readPickupSchedule, upcomingPickup } from "../shop/pickup.js";
 import { makeTestApi, roleAssignmentsGranting } from "./testApi.js";
 
 // Friday, December 4, 2026 at 5 pm Pacific (Saturday in UTC).

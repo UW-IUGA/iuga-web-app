@@ -5,13 +5,13 @@
  * Expected Request Information: The shop page's query string (?from=<code>).
  * Expected Response Information: The remembered code for this browser tab, or null.
  *
- * The server checks the code again (normalizeReferral in backend/routes/api/v1/utils/shopInsights.js).
+ * The server checks the code again (normalizeReferral in backend/shop/orderSource.js).
  */
 
 const STORAGE_KEY = "iuga.shop.referral";
 const REFERRAL_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 
-// Mirrors HEARD_FROM in backend/routes/api/v1/utils/shopInsights.js.
+// Mirrors HEARD_FROM in backend/shop/orderSource.js.
 export const HEARD_FROM_CHOICES = [
   { value: "instagram", label: "Instagram" },
   { value: "discord", label: "Discord" },

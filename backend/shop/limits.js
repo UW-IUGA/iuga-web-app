@@ -10,7 +10,7 @@
  * default). A change made through the app calls invalidateLimits(), so it applies at once.
  */
 
-import { DEFAULT_PER_STUDENT_LIMIT } from "./shopHolds.js";
+import { DEFAULT_PER_STUDENT_LIMIT } from "./holds.js";
 
 const DEFAULT_CACHE_SECONDS = 60;
 

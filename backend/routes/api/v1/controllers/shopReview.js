@@ -48,8 +48,8 @@ import express from "express";
 import { sendError } from "../helpers/sendError.js";
 import { sendSuccess } from "../helpers/sendSuccess.js";
 import { requirePermission } from "../utils/auth.js";
-import * as defaultReviewStore from "../utils/shopPurchaseReview.js";
-import { PICKUP_BOARD_LIMIT } from "../utils/shopPurchaseReview.js";
+import * as defaultReviewStore from "../../../../shop/purchaseReview.js";
+import { PICKUP_BOARD_LIMIT } from "../../../../shop/purchaseReview.js";
 import { HttpError } from "../../../../errorUtil.js";
 
 const OBJECT_ID_PATTERN = /^[a-f0-9]{24}$/i;

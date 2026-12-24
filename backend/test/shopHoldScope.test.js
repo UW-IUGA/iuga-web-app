@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { confirmHold } from "../routes/api/v1/utils/shopCheckoutStore.js";
+import { confirmHold } from "../shop/checkoutStore.js";
 import { HttpError } from "../errorUtil.js";
 
 const nowMs = Date.parse("2026-12-09T20:00:00Z");

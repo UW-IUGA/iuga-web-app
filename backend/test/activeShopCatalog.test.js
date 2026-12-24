@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { activeShopCatalog } from "../routes/api/v1/utils/activeShopCatalog.js";
-import { catalogVersionFor, resolveCartLines, saleStateAt } from "../routes/api/v1/utils/shopCatalog.js";
+import { activeShopCatalog } from "../shop/activeCatalog.js";
+import { catalogVersionFor, resolveCartLines, saleStateAt } from "../shop/catalog.js";
 import { shopCatalog } from "./shopCatalogFixture.js";
 
 it("sells nothing between sales", () => {

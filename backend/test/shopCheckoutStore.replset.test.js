@@ -10,8 +10,8 @@ import {
   getHold,
   removeLineFromHold,
   sweepExpiredHolds,
-} from "../routes/api/v1/utils/shopCheckoutStore.js";
-import { invalidateLimits } from "../routes/api/v1/utils/shopLimits.js";
+} from "../shop/checkoutStore.js";
+import { invalidateLimits } from "../shop/limits.js";
 import { HttpError } from "../errorUtil.js";
 
 // Runs only against a real replica set. Start one with

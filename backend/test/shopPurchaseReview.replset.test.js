@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import mongoose from "mongoose";
 import * as schemas from "../schemas/index.js";
-import { createHold } from "../routes/api/v1/utils/shopCheckoutStore.js";
-import { invalidateLimits } from "../routes/api/v1/utils/shopLimits.js";
+import { createHold } from "../shop/checkoutStore.js";
+import { invalidateLimits } from "../shop/limits.js";
 import {
   addNote,
   countPurchases,
@@ -14,7 +14,7 @@ import {
   setAmountReceived,
   setPaymentStatus,
   setPickup,
-} from "../routes/api/v1/utils/shopPurchaseReview.js";
+} from "../shop/purchaseReview.js";
 import { HttpError } from "../errorUtil.js";
 
 // Runs only against a real replica set. Start one with

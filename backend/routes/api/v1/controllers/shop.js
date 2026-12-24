@@ -33,14 +33,14 @@ import {
   publicCatalog,
   resolveCartLines,
   saleStateAt,
-} from "../utils/shopCatalog.js";
+} from "../../../../shop/catalog.js";
 import { requireAuth } from "../utils/auth.js";
-import * as defaultCheckoutStore from "../utils/shopCheckoutStore.js";
+import * as defaultCheckoutStore from "../../../../shop/checkoutStore.js";
 import { createShopReviewRouter } from "./shopReview.js";
 import { createShopInsightsRouter } from "./shopInsights.js";
 import { createShopPickupRouter } from "./shopPickup.js";
-import { normalizeHeardFrom, normalizeReferral } from "../utils/shopOrderSource.js";
-import { checkoutStatusAt, holdTotalCents, normalizePhoneNumber, normalizeVenmoUsername } from "../utils/shopHolds.js";
+import { normalizeHeardFrom, normalizeReferral } from "../../../../shop/orderSource.js";
+import { checkoutStatusAt, holdTotalCents, normalizePhoneNumber, normalizeVenmoUsername } from "../../../../shop/holds.js";
 import { HttpError } from "../../../../errorUtil.js";
 
 const OBJECT_ID_PATTERN = /^[a-f0-9]{24}$/i;

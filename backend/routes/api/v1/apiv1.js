@@ -6,7 +6,7 @@ import eventsRouter from "./controllers/events.js";
 import rolesRouter from "./controllers/roles.js";
 import recruitmentRouter from "./controllers/recruitment.js";
 import { createShopRouter } from "./controllers/shop.js";
-import { activeShopCatalog } from "./utils/activeShopCatalog.js";
+import { activeShopCatalog } from "../../../shop/activeCatalog.js";
 import { createStripeClient } from "./utils/stripeClient.js";
 
 router.use("/user", usersRouter);

@@ -5,10 +5,10 @@ Authentication/Authorization Requirements: N/A (pure utility module, not a route
 Expected Request Information: N/A
 Expected Response Information: N/A
 
-When a sale ends, move its catalogId, name, and dates from activeShopCatalog.js into PAST_DROPS.
+When a sale ends, move its catalogId, name, and dates from activeCatalog.js into PAST_DROPS.
 */
 
-import { saleStateAt } from "./shopCatalog.js";
+import { saleStateAt } from "./catalog.js";
 
 const PAST_DROPS = [
   {

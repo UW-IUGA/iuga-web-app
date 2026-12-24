@@ -10,7 +10,7 @@ import {
   normalizePhoneNumber,
   normalizeVenmoUsername,
   removeHoldLine,
-} from "../routes/api/v1/utils/shopHolds.js";
+} from "../shop/holds.js";
 
 describe("hold duration setting", () => {
   it("defaults to 15 minutes when SHOP_HOLD_MINUTES is unset or empty", () => {

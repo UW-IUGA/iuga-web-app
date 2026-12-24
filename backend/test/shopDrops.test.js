@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { dropForPost, listDrops } from "../routes/api/v1/utils/shopDrops.js";
+import { dropForPost, listDrops } from "../shop/drops.js";
 
 const NOW_MS = Date.parse("2027-02-10T20:00:00Z");
 const springDrop = {

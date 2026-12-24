@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import apiv1Router from "../routes/api/v1/apiv1.js";
 import { createShopRouter } from "../routes/api/v1/controllers/shop.js";
-import { activeShopCatalog } from "../routes/api/v1/utils/activeShopCatalog.js";
+import { activeShopCatalog } from "../shop/activeCatalog.js";
 import { shopCatalog } from "./shopCatalogFixture.js";
 import { createStripeClient } from "../routes/api/v1/utils/stripeClient.js";
 import { makeTestApi } from "./testApi.js";

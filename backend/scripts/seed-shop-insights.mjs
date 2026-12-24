@@ -28,7 +28,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import mongoose from "mongoose";
 import * as schemas from "../schemas/index.js";
-import { dayKey, dayKeys, minuteOfDay } from "../routes/api/v1/utils/shopInsights.js";
+import { dayKey, dayKeys, minuteOfDay } from "../shop/insights.js";
 
 const CATALOG_ID = "seed-insights";
 const CATALOG_VERSION = "seed";

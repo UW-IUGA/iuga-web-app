@@ -18,9 +18,9 @@ import {
   holdTotalCents,
   isHoldDeadlinePassed,
   removeHoldLine,
-} from "./shopHolds.js";
-import { currentLimits, limitFor } from "./shopLimits.js";
-import { DUPLICATE_KEY, HttpError } from "../../../../errorUtil.js";
+} from "./holds.js";
+import { currentLimits, limitFor } from "./limits.js";
+import { DUPLICATE_KEY, HttpError } from "../errorUtil.js";
 
 const SWEEP_BATCH_LIMIT = 100;
 

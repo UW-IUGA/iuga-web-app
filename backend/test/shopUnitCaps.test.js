@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { DROP_UNIT_CAP, unitCapFor } from "../routes/api/v1/utils/shopHolds.js";
+import { DROP_UNIT_CAP, unitCapFor } from "../shop/holds.js";
 
 describe("unitCapFor", () => {
   it("caps each finals tier at the bags on hand and every other product at the 24-unit cap", () => {

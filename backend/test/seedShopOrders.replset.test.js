@@ -4,8 +4,8 @@ import { fileURLToPath } from "node:url";
 import { after, before, describe, it } from "node:test";
 import mongoose from "mongoose";
 import * as schemas from "../schemas/index.js";
-import { setPaymentStatus } from "../routes/api/v1/utils/shopPurchaseReview.js";
-import { unitCapFor } from "../routes/api/v1/utils/shopHolds.js";
+import { setPaymentStatus } from "../shop/purchaseReview.js";
+import { unitCapFor } from "../shop/holds.js";
 
 // Runs only against a real replica set. Start one with
 // scripts/start-replica-set-mongodb.sh and pass SHOP_REPLSET_URI.

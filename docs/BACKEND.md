@@ -29,7 +29,7 @@ backend/
 ├── app.js                   ← Express app config and middleware order
 ├── http/
 │   ├── boundary.js          ← Shared body-size and browser-origin policy
-│   ├── errors.js            ← Safe JSON responses for parser/server errors
+│   ├── errors.js            ← Safe JSON responses and logs for errors
 │   ├── session.js           ← Session signing secret and cookie policy
 │   └── spaRoutes.js         ← SPA shell routes served from the compiled frontend
 ├── models.js                ← Database connection + model registration

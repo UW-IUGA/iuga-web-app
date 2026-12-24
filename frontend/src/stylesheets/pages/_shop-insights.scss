@@ -94,76 +94,12 @@ $chart-axis-width: 48px;
     }
 }
 
-.shopInsights__gridY,
-.shopInsights__gridX {
-    position: absolute;
-    pointer-events: none;
-}
-
 .shopInsights__gridY {
+    position: absolute;
     left: 0;
     right: 0;
+    pointer-events: none;
     border-top: 1px solid $admin-border;
-}
-
-.shopInsights__gridX {
-    top: 0;
-    bottom: 0;
-    border-left: 1px dotted $admin-border;
-}
-
-.shopInsights__columns {
-    position: absolute;
-    inset: 0;
-    display: flex;
-}
-
-.shopInsights__column {
-    position: relative;
-    flex: 1 1 0;
-    min-width: 0;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-
-    &--active {
-        background: $admin-hover;
-    }
-}
-
-// The bar takes the middle of its day, leaving an even gap on both sides.
-.shopInsights__bar {
-    width: 64%;
-    max-width: 28px;
-    min-height: 2px;
-    border-radius: 3px 3px 0 0;
-    background: $admin-accent;
-    opacity: 0.8;
-
-    &--empty {
-        min-height: 0;
-    }
-}
-
-.shopInsights__column--selected {
-    background: $admin-accent-soft;
-    box-shadow: inset 0 -2px 0 $admin-accent;
-}
-
-.shopInsights__plot {
-    cursor: pointer;
-}
-
-.shopInsights__column--active .shopInsights__bar {
-    opacity: 1;
-}
-
-.shopInsights__plot--static {
-    cursor: default;
-}
-
-.shopInsights__plot--line {
-    cursor: default;
 }
 
 .shopInsights__line {
@@ -200,19 +136,6 @@ $chart-axis-width: 48px;
     position: absolute;
     top: 0;
     bottom: 0;
-}
-
-// Only the busiest bar carries its number; the tooltip and table give the rest.
-.shopInsights__barValue {
-    position: absolute;
-    left: 50%;
-    margin-bottom: 4px;
-    transform: translateX(-50%);
-    color: $admin-text;
-    font-size: 11px;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    pointer-events: none;
 }
 
 .shopInsights__postLine {
@@ -290,95 +213,6 @@ $chart-axis-width: 48px;
 .shopInsights__tooltipMuted {
     color: $admin-muted;
     white-space: normal;
-}
-
-.shopInsights__tooltipHint {
-    margin-top: 2px;
-    color: $admin-muted;
-    font-size: 11px;
-}
-
-.shopInsights__dayDetails {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: $space-2;
-    margin-top: $space-2;
-    padding: $space-4;
-    border: 1px solid $admin-border;
-    border-radius: $admin-radius;
-    background: $admin-accent-tint;
-    font-size: $admin-font-size-body;
-
-    h3 {
-        font-size: $admin-font-size-body;
-        font-weight: 700;
-
-        &:focus-visible {
-            @include admin-focus;
-        }
-    }
-}
-
-.shopInsights__dayDetailsHead {
-    display: flex;
-    align-self: stretch;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: $space-3;
-}
-
-.shopInsights__dayPost {
-    display: flex;
-    align-items: center;
-    gap: $space-2;
-}
-
-.shopInsights__sold {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    display: flex;
-    flex-wrap: wrap;
-    gap: $space-2;
-
-    li {
-        padding: 2px $space-2;
-        border: 1px solid $admin-border;
-        border-radius: 999px;
-        background: $admin-surface;
-        font-size: $admin-font-size-small;
-    }
-}
-
-.shopInsights__orders {
-    align-self: stretch;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    border-top: 1px solid $admin-border;
-
-    li {
-        display: grid;
-        grid-template-columns: 72px minmax(0, 1fr) auto;
-        gap: $space-3;
-        padding: $space-2 0;
-        border-bottom: 1px solid $admin-border;
-        font-size: $admin-font-size-small;
-
-        @include media("<tablet") {
-            grid-template-columns: 64px minmax(0, 1fr);
-
-            > :last-child {
-                grid-column: 2;
-            }
-        }
-    }
-}
-
-.shopInsights__orderTime {
-    font-variant-numeric: tabular-nums;
-    font-weight: 600;
 }
 
 .shopInsights__xAxis {

@@ -21,6 +21,7 @@ import { fileURLToPath } from "node:url";
 import mongoose from "mongoose";
 import * as schemas from "../schemas/index.js";
 import { HOLDS_STOCK } from "../shop/purchaseReview.js";
+import { DUPLICATE_KEY } from "../errorUtil.js";
 
 const SEED_CATALOG_ID = "seed-fall-2026";
 // Seed users only: a real account can also start with "seed-", so match the seed domain too.
@@ -142,10 +143,6 @@ function stableSeedHoldId(orderIndex) {
   return new mongoose.Types.ObjectId(createHash("sha256").update(identity).digest("hex").slice(0, 24));
 }
 
-function isDuplicateKeyError(error) {
-  return error?.code === 11000;
-}
-
 async function getOrCreateSeedStudent(User, student) {
   try {
     const user = await User.findOneAndUpdate(
@@ -155,7 +152,7 @@ async function getOrCreateSeedStudent(User, student) {
     ).lean();
     if (user) return user;
   } catch (error) {
-    if (!isDuplicateKeyError(error)) throw error;
+    if (error?.code !== DUPLICATE_KEY) throw error;
   }
 
   const existing = await User.findOne({ email: student.email }).lean();
@@ -167,7 +164,7 @@ async function createOrFindSeedHold(InventoryHold, holdId, holdData) {
   try {
     return await InventoryHold.create({ _id: holdId, ...holdData });
   } catch (error) {
-    if (!isDuplicateKeyError(error)) throw error;
+    if (error?.code !== DUPLICATE_KEY) throw error;
     const existing = await InventoryHold.findById(holdId).lean();
     if (existing) return existing;
     throw error;
@@ -178,7 +175,7 @@ async function createOrFindSeedPurchase(Order, purchaseData, order, orderIndex) 
   try {
     return await Order.create(purchaseData);
   } catch (error) {
-    if (!isDuplicateKeyError(error)) throw error;
+    if (error?.code !== DUPLICATE_KEY) throw error;
     const existing = await Order.findOne({ holdId: purchaseData.holdId }).lean();
     if (existing && purchaseMatchesOrder(existing, purchaseData, order)) return existing;
     if (existing) {
@@ -234,7 +231,7 @@ async function setStockCounter({ Model, filter, field, value }) {
     await write();
   } catch (error) {
     // Two runs can create the same counter at once; the second write then updates it.
-    if (!isDuplicateKeyError(error)) throw error;
+    if (error?.code !== DUPLICATE_KEY) throw error;
     await write();
   }
 }

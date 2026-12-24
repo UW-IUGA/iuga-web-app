@@ -270,3 +270,29 @@ describe("role assignment API", () => {
     assert.ok(update.$set.deactivated.at instanceof Date);
   });
 });
+
+describe("role names", () => {
+  const duplicate = async () => {
+    throw Object.assign(new Error("E11000 duplicate key error"), { code: 11000 });
+  };
+
+  for (const [method, path] of [["POST", "/roles"], ["PATCH", `/roles/${roleId}`]]) {
+    it(`answers 409 when ${method} uses a name another role has`, async () => {
+      const models = makeModels();
+      models.Role = { create: duplicate, findByIdAndUpdate: duplicate };
+      const api = await makeTestApi({
+        router: rolesRouter,
+        mountPath: "/roles",
+        models,
+        session: { isAuthenticated: true, userId },
+      });
+      try {
+        const response = await api.request(method, path, { name: "Lead", permissions: [] });
+        assert.equal(response.status, 409);
+        assert.equal(response.body.message, "A role with that name already exists");
+      } finally {
+        await api.close();
+      }
+    });
+  }
+});

@@ -10,6 +10,7 @@
 import { randomBytes } from "node:crypto";
 import { dropForPost, listDrops } from "./drops.js";
 import { HEARD_FROM } from "./orderSource.js";
+import { DUPLICATE_KEY } from "../errorUtil.js";
 
 export const TIME_ZONE = "America/Los_Angeles";
 export const DAY_MS = 24 * 60 * 60 * 1000;
@@ -232,7 +233,7 @@ export async function createPost(models, { publishedAt, format, title, url, crea
       });
       return post.toObject();
     } catch (error) {
-      if (error?.code !== 11000) throw error;
+      if (error?.code !== DUPLICATE_KEY) throw error;
     }
   }
   throw new ShopInsightsError(409, "Couldn't make a unique link for this post. Try again.");

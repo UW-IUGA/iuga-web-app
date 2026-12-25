@@ -36,6 +36,7 @@ frontend/src/
 │   ├── EventCategoryPills.jsx ← Category labels on homepage event rows
 │   ├── EventThumbnail.jsx     ← Event photo or contour cover on homepage event rows
 │   ├── GradientLine.jsx
+│   ├── merchViewer/           ← Past merch a visitor can turn
 │   ├── PastEventCard.jsx      ← Past event recap with a cover photo and thumbnails
 │   ├── PhotoLightbox.jsx      ← Full-size photo viewer for a set of photos
 │   ├── ResourceCard.jsx
@@ -271,6 +272,8 @@ Checkout from the bag calls `POST /api/v1/shop/holds` and navigates to `/shop/ch
 `/shop` is a gallery of past drops: it lists each drop in `assets/data/PastDropsData.js` with its sale dates, no prices or cart controls, and points students to the IUGA Discord for the next drop. See [Past drops](#past-drops). The navbar cart appears only while the catalog's sale is `open`; the provider loads `GET /api/v1/shop/catalog` on every page so the cart knows the sale state.
 
 ### Past drops
+
+`components/merchViewer/MerchViewer.jsx` shows one product that a visitor can turn by click, sideways swipe, or keyboard. It finds the garment by SKU in `merchViewer/garments.js`, which says where the front and back sit in the product photo. A product with no back view has no turn control. A SKU missing from `garments.js` shows its plain photo.
 
 To add a drop, add its products to `ShopData.js` and the drop to `PastDropsData.js`, with its product SKUs and the dates from `PAST_DROPS` in `backend/shop/drops.js`.
 

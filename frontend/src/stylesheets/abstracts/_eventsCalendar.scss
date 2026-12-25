@@ -145,7 +145,7 @@ $calendar-popover-shadow: var(--calendar-popover-shadow);
 
 // The calendar's strong button: a pill in the one strong fill, which presses
 // down a pixel. Shared by Today (CalendarControls), the sign-up link
-// (EventRsvp), View Photos (PastEvents) and View day (EventPopover), so they
+// (EventRsvp) and View day (EventPopover), so they
 // cannot drift apart. Each sets its own height and padding.
 @mixin calendar-strong-button {
     font-size: 14px;

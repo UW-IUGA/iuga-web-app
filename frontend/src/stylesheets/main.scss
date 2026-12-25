@@ -17,16 +17,16 @@
 @use "components/alertDialog";
 @use "components/adminBar";
 @use "components/dropdown";
-@use "components/emailContactDialog";
 @use "components/electionfaqCard";
 @use "components/homeEvents";
 @use "components/eventCategoryPills";
 @use "components/eventsCalendar";
+// After the calendar, whose element resets would otherwise undo the dialog on the Events page.
+@use "components/emailContactDialog";
 @use "components/contourCover";
 @use "components/eventThumbnail";
 @use "components/gradientLine";
 @use "components/pageHeader";
-@use "components/pastEventCard";
 @use "components/photoLightbox";
 @use "components/pastEventsLightbox";
 @use "components/resourceCard";

@@ -37,7 +37,7 @@ The page shows a loading message before the first list arrives. If loading fails
 
 `useCalendarView.js` keeps the selected view and date in the URL. Year is the default, so its `view` parameter is omitted. Dates use the Pacific calendar day (`YYYY-MM-DD`), which keeps the selected day stable across reloads and time zones. Changing views keeps the date; selecting a day from a calendar view switches to the day view. Each navigation step adds a browser history entry, so Back retraces it. Other query parameters are preserved.
 
-`CalendarControls.jsx` provides Today, previous and next, the current date range, and the view switch. Year view covers the whole archive and has no previous/next controls. On smaller screens, the date range becomes a date picker and the view switch becomes a dropdown. Month, week, and day views also show `MiniMonth` beside the main view; selecting a date there changes the selected date without changing the current view. The colour key lists the calendar's event categories and is also the tag filter (`Legend.jsx`, `hooks/useTagFilter.js`): each category is a checkbox, and turning one off hides its events from every view and from the mini month and date picker. An event shows while any of its categories is on, and is drawn in the colour of one that is; an event with no category is drawn and filtered as Academic. Every category is on by default. The filter lives in the URL beside the view and date, as `tags` listing the categories that are on (`/events?tags=academic,social`), left out while all are on; changing it replaces the current history entry, so Back still steps through views and dates. Show all turns every category back on. Previous events are not filtered: they carry no categories. A sideways swipe across the main view can move month, week, or day just like the arrows; the arrows remain available for keyboard and assistive technology users. Diagonal drags scroll without stepping, and edge swipes remain available for the browser's Back gesture. Steps are immediate under reduced motion.
+`CalendarControls.jsx` provides Today, previous and next, the current date range, and the view switch. Year view covers the whole archive and has no previous/next controls. On smaller screens, the date range becomes a date picker and the view switch becomes a dropdown. Month, week, and day views also show `MiniMonth` beside the main view; selecting a date there changes the selected date without changing the current view. The colour key lists the calendar's event categories and is also the tag filter (`Legend.jsx`, `hooks/useTagFilter.js`): each category is a checkbox, and turning one off hides its events from every view and from the mini month and date picker. An event shows while any of its categories is on, and is drawn in the colour of one that is; an event with no category is drawn and filtered as Academic. Every category is on by default. The filter lives in the URL beside the view and date, as `tags` listing the categories that are on (`/events?tags=academic,social`), left out while all are on; changing it replaces the current history entry, so Back still steps through views and dates. Show all turns every category back on. The full list of previous events has its own category filter, which the calendar's does not change. A sideways swipe across the main view can move month, week, or day just like the arrows; the arrows remain available for keyboard and assistive technology users. Diagonal drags scroll without stepping, and edge swipes remain available for the browser's Back gesture. Steps are immediate under reduced motion.
 
 Calendar dates and times use `America/Los_Angeles`. `normalizeEvent` converts the API's `e*` fields into the values used by the views and maps the stored `Professional` label to the displayed `Career` label. `utils/calendar/calendar.js` contains the date formatting, event grouping, month grids, and time-grid calculations.
 
@@ -64,9 +64,20 @@ The Organizers row in `EventDetail` turns the event's organizer text into each h
 
 To add an organizer, add a profile in that format: to a `resources` category if it belongs on the Resources page, or to `unlistedOrganizations` if not. No code changes are needed.
 
-## Previous event recaps
+## Previous events
 
-The `Previous events` section below the calendar is a separate, local collection. `PastEvents.jsx` reads entries from `assets/data/PastEventsData.js`; it does not fetch them from the event API. Each entry has event copy and a list of photos. `PastEventCard.jsx` shows the recap, and `PhotoLightbox.jsx` opens the photos in a viewer rendered outside the calendar's layout.
+Below the calendar, `PastEvents.jsx` shows a wall of photo albums chosen by IUGA, a link to every previous event, and an email draft for organizations that want to collaborate. The albums are recaps listed by id in `photoAlbums` at the end of `assets/data/PastEventsData.js`. To change them, edit that list: its order is the order on the page, the first album is the large photo, and each album shows its recap's first photo. The wall is laid out for six.
+
+`/events/past` (`pages/PastEventsArchive.jsx`) lists every previous event. It joins two sources into one list (`utils/pastEvents.js`):
+
+- **Published events** from the event API. An event joins the list once it ends, with no code change. One with no end time counts as an hour long.
+- **Recaps** in `assets/data/PastEventsData.js`, which add photos, a fuller story, co-hosts, or an event that was never published.
+
+A recap names its published event in `eventId`. That event is then listed once: its name, date, place, and categories come from the published record, and its co-hosts, story, and photos from the recap. The ids are the live site's, so staging can list such an event twice.
+
+The list shows rows by quarter, twelve at first. Its category filter lives in the URL (`/events/past?category=Career`), so a filtered list can be shared. Other organizations' events are listed under their own host. If published events cannot load, the recaps still show, with a way to retry.
+
+Each event has its own page at `/events/past/<id>` (`pages/PastEvent.jsx`) with its story and photos. Its breadcrumb leads to Events for a photo album, and through Previous events for any other event. The id is the recap's, or the published event's; a published event's id keeps working after it gains a recap. An event with no photos shows its published image, or a contour drawing when it has none or the image is missing.
 
 The photo viewer keeps its arrows and caption in a fixed, viewport-sized frame while photos load or change. The full photo sits over a blurred copy of its thumbnail, so photos of different proportions fit without moving the controls. Arrow buttons, arrow keys, taps on either half of the photo, and swipes move through the set. Clicking the caption does not navigate.
 
@@ -83,7 +94,10 @@ Each photo has a full-size WebP and a smaller thumbnail in `assets/gallery/past-
 | `frontend/src/hooks/useCalendarView.js` | Reads and updates the selected view and date in the URL. |
 | `frontend/src/components/eventsCalendar/` | Calendar controls, views, event details, and previous-event section. |
 | `frontend/src/utils/calendar/calendar.js` | Event normalization, grids, and Pacific dates and times for both the homepage and calendar. |
-| `frontend/src/assets/data/PastEventsData.js` | Local previous-event copy and photo references. |
+| `frontend/src/utils/pastEvents.js` | Joins published events with recaps; addresses, quarters, and dates. |
+| `frontend/src/pages/PastEventsArchive.jsx` | The full list of previous events. |
+| `frontend/src/pages/PastEvent.jsx` | One previous event's page. |
+| `frontend/src/assets/data/PastEventsData.js` | Previous-event recaps, photo references, and the photo albums on the Events page. |
 | `frontend/src/stylesheets/components/eventsCalendar/` | Styles for the calendar components, scoped to `.eventsCalendar`. |
 | `backend/routes/api/v1/controllers/events.js` | Public event list and details. |
 | `backend/eventPublication.js` | Saves an approved Discord submission's event and its approval in one transaction. |
@@ -92,6 +106,8 @@ Each photo has a full-size WebP and a smaller thumbnail in `assets/gallery/past-
 
 - `frontend/src/pages/Events.test.jsx` covers calendar navigation and the event list on `/events`.
 - `frontend/src/components/eventsCalendar/` has focused tests for the views, date picker, event details, organizers, and the sign-up link.
+- `frontend/src/utils/pastEvents.test.js` covers joining published events with recaps, quarters, and dates.
+- `frontend/src/components/eventsCalendar/PastEvents.test.jsx`, `frontend/src/pages/PastEventsArchive.test.jsx`, and `frontend/src/pages/PastEvent.test.jsx` cover the photo wall, the full list, and the event page.
 - `frontend/src/utils/eventOrganizer.test.js` covers organizer matching and co-host splitting.
 - `frontend/src/pages/Events.a11y.test.jsx` checks the calendar and its overlays with axe.
 - `frontend/src/components/eventsCalendar/calendarStyles.test.js` and `contrast.test.js` check the compiled calendar styles and colour contrast.

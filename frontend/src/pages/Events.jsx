@@ -5,7 +5,7 @@ Expected Request Information: Optional query parameters view (year, week or day;
   and date (YYYY-MM-DD, today when absent), so any view can be shared or bookmarked.
 Expected Response Information: The controls and the chosen view, with the mini month and colour key
   beside month, week and day. While the list loads, or if it fails, the calendar says so.
-  Below it, the previous events.
+  Below it, photo albums from previous events.
 */
 
 import { useEffect, useMemo, useRef, useState } from "react";

@@ -12,7 +12,7 @@ import ShopCheckoutNotices from "../components/ShopCheckoutNotices";
 import { DISCORD_INVITE_URL } from "../utils/discordInvite";
 import { captureReferral } from "../utils/shopReferral";
 
-function PastDrop({ drop }) {
+function PastDrop({ drop, isFirst }) {
     const titleId = `drop-${drop.id}`;
 
     return (
@@ -25,9 +25,9 @@ function PastDrop({ drop }) {
                 </p>
             </div>
             <ul className="pastDrop__pieces">
-                {drop.products.map((product) => (
+                {drop.products.map((product, index) => (
                     <li className="pastDrop__piece" key={product.sku}>
-                        <MerchViewer product={product} />
+                        <MerchViewer product={product} hasHint={isFirst && index === 0} />
                         <h3>{product.name}</h3>
                         <p>{product.material}</p>
                     </li>
@@ -51,8 +51,8 @@ function ShopPage() {
                     intro="IUGA merch from earlier drops. The shop is closed until the next one."
                 />
                 <ShopCheckoutNotices />
-                {pastDrops.map((drop) => (
-                    <PastDrop key={drop.id} drop={drop} />
+                {pastDrops.map((drop, index) => (
+                    <PastDrop key={drop.id} drop={drop} isFirst={index === 0} />
                 ))}
                 <section className="pastDropsPage__next" aria-labelledby="next-drop-title">
                     <h2 id="next-drop-title">Hear about the next drop</h2>

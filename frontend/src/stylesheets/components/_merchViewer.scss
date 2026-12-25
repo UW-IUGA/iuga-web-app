@@ -1,0 +1,107 @@
+/*
+Purpose: One piece of merch a visitor can turn (merchViewer/MerchViewer.jsx).
+*/
+@use "../abstracts" as *;
+
+// The tile stays light in both themes, so marks drawn on it stay dark.
+$merch-viewer-mark: #18181b;
+
+// The product photos have white backgrounds, so the photo multiplies into a tile that is light in both themes.
+.merchViewer {
+    position: relative;
+    isolation: isolate;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: $radius-card;
+    background: $color-shop-hero;
+}
+
+.merchViewer__photo {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    mix-blend-mode: multiply;
+    opacity: 0;
+    transition: opacity $duration-fade ease;
+
+    &[data-shown="true"] {
+        opacity: 1;
+    }
+}
+
+.merchViewer__crop {
+    position: relative;
+    overflow: hidden;
+
+    img {
+        position: absolute;
+        max-width: none;
+        height: auto;
+        // Lifts the photos' near-white backdrop to white so its edges vanish into the tile.
+        filter: brightness(1.02);
+    }
+}
+
+.merchViewer__plainPhoto {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    mix-blend-mode: multiply;
+}
+
+.merchViewer button.merchViewer__turn {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: inherit;
+    background: none;
+    cursor: grab;
+    // Sideways swipes turn the piece; scrolling and zooming the page still work.
+    touch-action: pan-y pinch-zoom;
+
+    &::before {
+        content: none;
+    }
+
+    &:active {
+        cursor: grabbing;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $merch-viewer-mark;
+        outline-offset: -4px;
+    }
+}
+
+.merchViewer__sides {
+    position: absolute;
+    bottom: $space-3;
+    left: 50%;
+    display: flex;
+    gap: 6px;
+    transform: translateX(-50%);
+
+    // Small tiles leave little room under the garment.
+    @include media("<tablet") {
+        bottom: $space-1;
+    }
+
+    span {
+        width: 7px;
+        height: 7px;
+        border-radius: $radius-pill;
+        background: $merch-viewer-mark;
+        opacity: 0.55;
+        transition: opacity $duration-fade ease;
+
+        &[data-current="true"] {
+            opacity: 1;
+            box-shadow: 0 0 0 1px $merch-viewer-mark;
+        }
+    }
+}

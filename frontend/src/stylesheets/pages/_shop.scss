@@ -512,61 +512,6 @@
     }
 }
 
-.shopPage--betweenDrops {
-    .shopPage__hero {
-        margin-bottom: $space-9;
-    }
-
-    .shopPage__heroIntro {
-        padding: $space-6 0 $space-2;
-
-        h1 {
-            margin: 0 0 $space-3;
-        }
-
-        p {
-            max-width: 44ch;
-            margin: 0;
-            line-height: 1.5;
-        }
-    }
-
-    .shopCard__info {
-        text-align: start;
-    }
-
-    .shopPage__nextDrop {
-        margin: $space-8 0 0;
-        line-height: 1.5;
-
-        a {
-            color: theme(heading);
-            font-weight: $font-weight-bold;
-            text-underline-offset: 0.2em;
-        }
-    }
-
-    @include media("<tablet") {
-        padding-top: $space-7;
-
-        .shopPage__hero {
-            margin-bottom: $space-6;
-        }
-
-        .shopPage__heroTop {
-            padding-bottom: $space-2;
-        }
-
-        .shopPage__heroIntro {
-            padding: $space-4 0 0;
-        }
-
-        .shopPage__collectionHeader {
-            margin-bottom: $space-4;
-        }
-    }
-}
-
 .shopQuantity {
     display: inline-flex;
     min-height: 40px;

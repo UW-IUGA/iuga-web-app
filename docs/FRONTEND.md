@@ -41,6 +41,7 @@ frontend/src/
 │   ├── ResourceCard.jsx
 │   ├── RolePage.jsx
 │   ├── AdminBar.jsx           ← Officer admin bar: IUGA Admin brand, a link to each admin page, back to site, sign out
+│   ├── ShopCheckoutNotices.jsx ← Payment and cart messages for students returning from checkout
 │   └── ShopMaintenanceBanner.jsx ← Site-wide maintenance countdown for students with items in their cart
 ├── context/
 │   └── AuthContext.jsx   ← Authentication state (React Context)

@@ -1,6 +1,10 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import MerchViewer from "./MerchViewer";
+import { createGarmentRenderer } from "./garmentRenderer";
+
+// jsdom has no WebGL, so these tests stand in for the drawing and check what the visitor can do around it.
+vi.mock("./garmentRenderer", () => ({ createGarmentRenderer: vi.fn() }));
 
 const hoodie = { sku: "info-hoodie", name: "Hoodie", image: "hoodie.png" };
 const tote = { sku: "info-tote-bag", name: "Tote Bag", image: "tote.png" };
@@ -8,6 +12,41 @@ const tote = { sku: "info-tote-bag", name: "Tote Bag", image: "tote.png" };
 const showBack = () => screen.getByRole("button", { name: "Show the back of the Hoodie" });
 const showFront = () => screen.getByRole("button", { name: "Show the front of the Hoodie" });
 const visiblePhoto = () => screen.getByRole("img").getAttribute("alt");
+
+const modelControls = () => ({
+    follow: vi.fn(),
+    rest: vi.fn(),
+    hint: vi.fn(),
+    dragBy: vi.fn(),
+    turnTo: vi.fn(),
+    destroy: vi.fn(),
+});
+
+let observers;
+
+class FakeIntersectionObserver {
+    constructor(callback) {
+        this.callback = callback;
+        this.disconnect = vi.fn();
+        this.observe = vi.fn();
+        observers.push(this);
+    }
+}
+
+const comeNearScreen = async () => {
+    await act(async () => {
+        observers[0].callback([{ isIntersecting: true }]);
+        await vi.dynamicImportSettled();
+    });
+};
+
+function setReducedMotion(isReduced) {
+    vi.stubGlobal("matchMedia", (query) => ({
+        matches: isReduced && query.includes("reduce"),
+        addEventListener: () => {},
+        removeEventListener: () => {},
+    }));
+}
 
 // jsdom's pointer events carry no pointer details, so these add them.
 function point(target, type, clientX, { pointerId = 1, pointerType = "touch", buttons = 1 } = {}) {
@@ -27,10 +66,17 @@ function drag(target, from, to, { ends = "pointerup" } = {}) {
 }
 
 beforeEach(() => {
+    observers = [];
+    vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
+    setReducedMotion(false);
     Element.prototype.setPointerCapture = vi.fn();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    createGarmentRenderer.mockReset();
 });
 
 afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
     delete Element.prototype.setPointerCapture;
 });
 
@@ -110,5 +156,72 @@ describe("turning with the product photos", () => {
         render(<MerchViewer product={{ sku: "info-hat", name: "Hat", image: "hat.png" }} />);
         expect(screen.getByRole("img", { name: "Hat" })).toHaveAttribute("src", "hat.png");
         expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    });
+});
+
+describe("the 3D garment", () => {
+    test("loads only once the piece comes near the screen, then follows each turn", async () => {
+        const model = modelControls();
+        createGarmentRenderer.mockResolvedValue(model);
+        render(<MerchViewer product={hoodie} />);
+        await act(async () => {});
+        expect(createGarmentRenderer).not.toHaveBeenCalled();
+
+        await comeNearScreen();
+        expect(createGarmentRenderer).toHaveBeenCalledTimes(1);
+
+        fireEvent.click(showBack());
+        expect(model.turnTo).toHaveBeenLastCalledWith(1);
+    });
+
+    test("follows a mouse that comes back after being released outside the piece", async () => {
+        const model = modelControls();
+        createGarmentRenderer.mockResolvedValue(model);
+        render(<MerchViewer product={hoodie} />);
+        await comeNearScreen();
+        const mouse = { pointerType: "mouse" };
+        point(showBack(), "pointerdown", 200, mouse);
+        point(showBack(), "pointermove", 100, { ...mouse, buttons: 0 });
+        expect(model.dragBy).not.toHaveBeenCalled();
+        expect(model.follow).toHaveBeenCalled();
+    });
+
+    test("is never loaded for a visitor who asked for less motion", async () => {
+        setReducedMotion(true);
+        render(<MerchViewer product={hoodie} />);
+        await act(async () => {});
+        expect(observers).toHaveLength(0);
+        fireEvent.click(showBack());
+        expect(visiblePhoto()).toMatch(/back/i);
+    });
+
+    test("leaves the photos working when it cannot be drawn", async () => {
+        createGarmentRenderer.mockRejectedValue(new Error("WebGL is unavailable"));
+        render(<MerchViewer product={hoodie} />);
+        await comeNearScreen();
+        fireEvent.click(showBack());
+        expect(visiblePhoto()).toMatch(/back/i);
+    });
+
+    test("leaves the photos working when the browser drops it", async () => {
+        const model = modelControls();
+        createGarmentRenderer.mockResolvedValue(model);
+        render(<MerchViewer product={hoodie} />);
+        await comeNearScreen();
+        act(() => createGarmentRenderer.mock.calls[0][0].onLost());
+        expect(model.destroy).toHaveBeenCalled();
+        fireEvent.click(showBack());
+        expect(visiblePhoto()).toMatch(/back/i);
+    });
+
+    test("is released when it finishes loading after the visitor has left", async () => {
+        const model = modelControls();
+        let finishLoading;
+        createGarmentRenderer.mockReturnValue(new Promise((resolve) => { finishLoading = resolve; }));
+        const { unmount } = render(<MerchViewer product={hoodie} />);
+        await comeNearScreen();
+        unmount();
+        await act(async () => finishLoading(model));
+        expect(model.destroy).toHaveBeenCalledTimes(1);
     });
 });

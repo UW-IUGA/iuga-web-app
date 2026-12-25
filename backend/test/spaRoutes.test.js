@@ -38,6 +38,22 @@ describe("createSpaRouter", () => {
     assert.match(await response.text(), /app shell/);
   });
 
+  it("serves the app shell when the list of previous events is loaded directly", async () => {
+    const response = await fetch(`${baseUrl}/events/past`);
+
+    assert.equal(response.status, 200);
+    assert.match(await response.text(), /app shell/);
+  });
+
+  it("serves the app shell when a past event is loaded directly, by recap name or record id", async () => {
+    for (const id of ["portfolio-clinic", HOLD_ID]) {
+      const response = await fetch(`${baseUrl}/events/past/${id}`);
+
+      assert.equal(response.status, 200);
+      assert.match(await response.text(), /app shell/);
+    }
+  });
+
   it("serves the app shell when the admin home is loaded directly", async () => {
     const response = await fetch(`${baseUrl}/admin`);
 

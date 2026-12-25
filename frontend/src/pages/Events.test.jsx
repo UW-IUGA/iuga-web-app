@@ -235,7 +235,7 @@ describe("Events page: event details and previous events", () => {
     it("lists the previous events under the calendar", async () => {
         await visit("/events?view=month&date=2026-10-20");
 
-        expect(screen.getByRole("heading", { name: "Previous events" })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "What our events are like" })).toBeInTheDocument();
     });
 });
 

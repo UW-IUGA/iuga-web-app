@@ -1,3 +1,4 @@
+import { EVENT_LABELS } from "../../utils/calendar/calendar";
 import { pastEvents } from "./PastEventsData";
 
 describe("pastEvents", () => {
@@ -6,7 +7,10 @@ describe("pastEvents", () => {
         pastEvents.forEach((event) => {
             expect(event.id).toBeTruthy();
             expect(event.name).toBeTruthy();
-            expect(event.when).toBeTruthy();
+            expect(event.start.getTime()).not.toBeNaN();
+            expect(event.organizers).toBeTruthy();
+            expect(event.labels.length).toBeGreaterThan(0);
+            expect(EVENT_LABELS).toEqual(expect.arrayContaining(event.labels));
             expect(event.summary).toBeTruthy();
             expect(event.photos.length).toBeGreaterThan(0);
         });

@@ -1,15 +1,14 @@
 /*
-Purpose: Style the previous events under the calendar: a grid of recap cards on the calendar's own surface.
-Expected Request Information: Classes emitted by PastEvents and PastEventCard, inside an .eventsCalendar root.
-  The photo viewer is portalled out, so it is styled in components/pastEventsLightbox.
+Purpose: Style previous events: the photo wall under the calendar, the full list, and each event's own page.
+Expected Request Information: Classes emitted by PastEvents, Breadcrumb, the PastEvent components, and the
+  PastEventsArchive and PastEvent pages, inside an .eventsCalendar root. The photo viewer is portalled out, so it is styled in
+  components/pastEventsLightbox.
 Expected Response Information: The same palette, type, radii and focus ring as the rest of the calendar.
 */
 @use "../../abstracts" as *;
 @use "../../abstracts/eventsCalendar" as *;
 
 .eventsCalendar {
-    // Previous events: a grid of recap cards under the calendar, on the
-    // calendar's own card surface rather than the old page's white cards.
     .pastEvents {
         margin-top: $calendar-space-xl;
         padding-top: $calendar-space-xl;
@@ -18,6 +17,7 @@ Expected Response Information: The same palette, type, radii and focus ring as t
         display: flex;
         flex-direction: column;
         gap: $calendar-space-lg;
+        color: $calendar-text;
     }
 
     .pastEvents__title {
@@ -27,89 +27,414 @@ Expected Response Information: The same palette, type, radii and focus ring as t
         color: $calendar-heading;
     }
 
-    .pastEvents__list {
-        display: grid;
-        grid-template-columns: 1fr;
-        gap: $calendar-space-lg;
+    .pastEvents__lead {
+        max-width: 60ch;
+        margin-top: -$space-3;
+        font-size: 17px;
+        line-height: 1.5;
+        color: $calendar-text-soft;
+    }
 
-        @include media(">=#{$calendar-tablet}") {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+    // The first album is twice the size of the rest. Corners, gaps and captions follow Home's photos.
+    .photoWall {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-auto-rows: 170px;
+        gap: $space-3;
+        list-style: none;
+
+        @include media(">=#{$calendar-desktop}") {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-auto-rows: 240px;
+        }
+
+        li:first-child {
+            grid-column: span 2;
+            grid-row: span 2;
+        }
+
+        // An album left alone on the last row of two fills it.
+        @include media("<#{$calendar-desktop}") {
+            li:last-child:nth-child(even) {
+                grid-column: span 2;
+            }
+        }
+
+        a {
+            position: relative;
+            display: block;
+            overflow: hidden;
+            height: 100%;
+            border-radius: $radius-card;
+            background-color: $calendar-pad;
+            color: $color-white;
+            text-decoration: none;
+
+            &:focus-visible {
+                outline: 2px solid $calendar-text;
+                outline-offset: 2px;
+            }
+        }
+
+        img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform $duration-press $ease-out;
+        }
+
+        @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+            a:hover img {
+                transform: scale(1.02);
+            }
         }
     }
 
-    // The calendar's button reset gives every button a pill and a fill; a photo is neither.
-    .pastEvents .pastEventCard__photo {
-        padding: 0;
-        border-radius: 0;
-        background-color: $calendar-pad;
-        cursor: zoom-in;
+    .photoWall__caption {
+        position: absolute;
+        inset: auto 0 0;
+        display: grid;
+        gap: 2px;
+        padding: $space-14 $space-5 $space-5;
+        font-size: 13px;
+        background: linear-gradient(transparent, rgba($color-black, 0.8));
+
+        strong {
+            font-size: 15px;
+            font-weight: 600;
+            line-height: 1.25;
+        }
     }
 
-    .pastEvents .pastEventCard__cover {
-        min-height: 0;
-        height: auto;
-        aspect-ratio: 16 / 10;
-        border-radius: 0;
+    // The same filled pill as Home's link under its events.
+    .pastEvents__browse {
+        display: inline-flex;
+        align-items: center;
+        align-self: flex-start;
+        min-height: $pill-height + 4px;
+        padding: $space-3 22px;
+        border: 1px solid theme(brand);
+        border-radius: $radius-pill;
+        font-size: $font-size-small;
+        font-weight: $font-weight-medium;
+        text-decoration: none;
+        background: theme(brand);
+        color: theme(on-fill);
+        transition:
+            background-color $duration-press $ease-out,
+            border-color $duration-press $ease-out,
+            transform $duration-press $ease-out;
+
+        @include focus-ring;
+
+        &:hover {
+            border-color: theme(accent);
+            background: theme(accent);
+        }
+
+        &:active {
+            transform: scale(0.97);
+        }
     }
 
-    .pastEvents .pastEventCard {
+    .pastEvents__collaborate {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        column-gap: $space-3;
+        margin-top: $space-8;
+        font-size: $font-size-body;
+        color: theme(text-muted);
+
+        // Reads as a link in the sentence, so it must outrank the site's button padding on small desktops.
+        button.pastEvents__email:not(:disabled) {
+            min-height: $pill-height;
+            padding: 0;
+            font-size: inherit;
+            font-weight: $font-weight-medium;
+            text-decoration: underline;
+            text-underline-offset: 0.2em;
+            background: none;
+            color: theme(accent);
+            cursor: pointer;
+
+            @include focus-ring;
+
+            &:hover {
+                text-decoration-thickness: 2px;
+            }
+        }
+    }
+
+    .pastEventsArchive {
         display: flex;
         flex-direction: column;
-        overflow: hidden;
+        gap: $calendar-space-lg;
+        color: $calendar-text;
+    }
 
-        background-color: $calendar-card-bg;
-        border: 1px solid $calendar-popover-border;
-        border-radius: $calendar-radius-lg;
-        box-shadow: none;
-
-        // In a grid every card reads top to bottom, so none swaps sides.
-        &--reversed .pastEventCard__cover {
-            order: 0;
+    // One line at any width: the current page's name shortens first.
+    .breadcrumb {
+        ol {
+            display: flex;
+            align-items: center;
+            gap: $space-2;
+            min-width: 0;
+            list-style: none;
+            font-size: 15px;
         }
 
-        h3 {
-            margin-bottom: $calendar-space-xs;
-            font-family: $calendar-font-family;
-            font-size: 20px;
-            font-weight: 600;
+        li {
+            display: flex;
+            flex: none;
+            align-items: center;
+            gap: $space-2;
+        }
+
+        svg {
+            font-size: 11px;
+            color: $calendar-text-soft;
+        }
+
+        a {
+            padding-block: $space-3;
+            font-weight: 500;
+            text-decoration: none;
             color: $calendar-text;
+
+            &:hover {
+                text-decoration: underline;
+                text-underline-offset: 0.2em;
+            }
         }
 
-        p {
-            margin-bottom: $calendar-space-md;
-            font-size: 14px;
-            line-height: 155%;
+        .breadcrumb__current {
+            display: block;
+            flex: 0 1 auto;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
             color: $calendar-text-soft;
         }
     }
 
-    .pastEvents .pastEventCard__body {
-        flex: 1;
-        padding: $calendar-space-lg;
-        justify-content: flex-start;
+    .pastEvents__filter {
+        display: flex;
+        flex-wrap: wrap;
+        gap: $calendar-space-sm;
     }
 
-    .pastEvents .pastEventCard__thumbs {
-        margin-bottom: $calendar-space-md;
-        gap: $calendar-space-sm;
+    .pastEvents__filterButton,
+    .pastEvents__more,
+    .pastEvents__note button {
+        min-height: 40px;
+        padding: $calendar-space-sm $calendar-space-lg;
+        border: 1px solid $calendar-control-border;
+        font-size: 14px;
+        font-weight: 500;
+        background-color: transparent;
+        color: $calendar-text;
 
-        .pastEventCard__photo {
-            border-radius: $calendar-radius-sm;
+        &:hover {
+            background-color: $calendar-hover;
         }
     }
 
-    .pastEvents .pastEventCard__more {
-        font-family: $calendar-font-family;
+    .pastEvents__filterButton[aria-pressed="true"] {
+        border-color: $calendar-copy-bg;
+        background-color: $calendar-copy-bg;
+        color: $calendar-copy-text;
     }
 
-    // The same strong pill as Today and Sign in to RSVP, at RSVP's height.
-    // PastEvents passes this class in place of the site's filled pill, so the
-    // button carries only the calendar's style and its focus ring.
-    .pastEvents__viewPhotos {
-        @include calendar-strong-button;
+    .pastEvents__more {
+        align-self: center;
+    }
 
-        min-height: 40px;
-        margin-top: auto;
-        padding: $calendar-space-sm $calendar-space-lg;
+    .pastEvents__note {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: $calendar-space-md;
+        color: $calendar-text-soft;
+    }
+
+    .pastEvents__quarterName {
+        padding-bottom: $calendar-space-sm;
+        border-bottom: 1px solid $calendar-rule;
+        font-size: 1.125rem;
+        font-weight: 600;
+        color: $calendar-heading;
+    }
+
+    .pastEvents__rows {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        column-gap: $calendar-space-xl;
+        list-style: none;
+
+        @include media(">=#{$calendar-desktop}") {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    .pastEventCover {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .pastEventFacts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: $calendar-space-2xs $calendar-space-md;
+        font-size: 13px;
+        color: $calendar-copy-muted;
+    }
+
+    .pastEventFacts__category {
+        display: inline-flex;
+        align-items: center;
+        gap: $calendar-space-xs;
+    }
+
+    .pastEventFacts__color {
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        background-color: var(--category-color);
+    }
+
+    // A row's link covers the whole row, so its picture and text open the event too.
+    .pastEventRow {
+        position: relative;
+        display: grid;
+        grid-template-columns: 104px minmax(0, 1fr);
+        align-items: center;
+        gap: $calendar-space-md;
+        padding-block: $calendar-space-md;
+    }
+
+    .pastEventRow__cover {
+        overflow: hidden;
+        aspect-ratio: 4 / 3;
+        border-radius: $calendar-radius-sm;
+        background-color: $calendar-pad;
+    }
+
+    .pastEventRow__body {
+        display: grid;
+        gap: $calendar-space-2xs;
+        min-width: 0;
+    }
+
+    .pastEventRow__name {
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 1.3;
+        overflow-wrap: anywhere;
+
+        a {
+            color: $calendar-text;
+            text-decoration: none;
+
+            &::after {
+                content: "";
+                position: absolute;
+                inset: 0;
+                border-radius: $calendar-radius-sm;
+            }
+
+            &:focus-visible {
+                outline: none;
+
+                &::after {
+                    outline: 2px solid $calendar-text;
+                }
+            }
+        }
+    }
+
+    .pastEventRow:hover .pastEventRow__name a {
+        text-decoration: underline;
+    }
+
+    .pastEventRow__when {
+        font-size: 14px;
+        color: $calendar-text-soft;
+    }
+
+    .pastEventPage {
+        display: flex;
+        flex-direction: column;
+        gap: $calendar-space-lg;
+        color: $calendar-text;
+    }
+
+    .pastEventPage__header {
+        display: grid;
+        gap: $calendar-space-sm;
+
+        .page__title {
+            max-width: 22ch;
+            font-size: clamp(1.75rem, 4vw, 2.75rem);
+            line-height: 1.1;
+            overflow-wrap: anywhere;
+        }
+    }
+
+    .pastEventPage__when,
+    .pastEventPage__host {
+        color: $calendar-text-soft;
+    }
+
+    // Descriptions typed in Discord keep their line breaks.
+    .pastEventPage__summary {
+        max-width: 68ch;
+        line-height: 1.6;
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+    }
+
+    .pastEventPage__cover {
+        overflow: hidden;
+        max-width: 640px;
+        aspect-ratio: 16 / 10;
+        border-radius: $calendar-radius-lg;
+    }
+
+    .pastEventPage__photosTitle {
+        margin-bottom: $calendar-space-md;
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: $calendar-heading;
+    }
+
+    .pastEventPage__photos {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+        gap: $calendar-space-md;
+        list-style: none;
+
+        button {
+            position: relative;
+            display: block;
+            overflow: hidden;
+            width: 100%;
+            padding: 0;
+            aspect-ratio: 4 / 3;
+            border-radius: $calendar-radius-md;
+            background-color: $calendar-pad;
+            cursor: zoom-in;
+        }
+
+        // Fills the button whatever padding the site's button rules give it.
+        img {
+            position: absolute;
+            inset: 0;
+        }
     }
 }

@@ -102,7 +102,7 @@ The **schemas** live in `backend/schemas/`. `backend/models.js` imports definiti
 ```
 
 **SPA routes** (handled by Express sending the same `index.html`):
-`/`, `/events`, `/resources`, `/get-involved`, `/electionfaq`, `/contact`
+`/`, `/events`, `/events/past`, `/events/past/:id`, `/resources`, `/get-involved`, `/electionfaq`, `/contact`
 
 **API routes** (JSON responses):
 All mounted under `/api/v1` — see [BACKEND.md](./BACKEND.md).

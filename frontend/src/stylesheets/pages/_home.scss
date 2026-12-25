@@ -317,26 +317,6 @@
         outline-color: theme(brand);
     }
 
-    footer {
-        border-top: 1px solid theme(border-subtle);
-        background: theme(page);
-        box-shadow: none;
-
-        &::before {
-            background: none;
-        }
-    }
-
-    .footerBottomRow {
-        padding-top: 0;
-    }
-    .footerCopyright {
-        color: theme(text-muted);
-    }
-    .footerSocials a:hover {
-        background: theme(tint);
-    }
-
     @include media("<sm-desktop") {
         .nav-items-wrapper {
             background: theme(page);

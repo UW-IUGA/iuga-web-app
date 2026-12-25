@@ -62,7 +62,7 @@ function App() {
   const isAdminRoute = isAdminPath(pathname.toLowerCase());
   const checkingAdminAccess =
     isAdminRoute && (authLoading || permissionsLoading);
-  const showSiteChrome = !isAdminRoute || checkingAdminAccess;
+  const showPublicLayout = !isAdminRoute || checkingAdminAccess;
   const { theme } = useTheme();
 
   return (
@@ -81,9 +81,9 @@ function App() {
         theme={theme}
         transition={Bounce}
       />
-      {showSiteChrome && <Navbar signIn={signIn} signOut={signOut} />}
+      {showPublicLayout && <Navbar signIn={signIn} signOut={signOut} />}
       <ShopCartProvider>
-        {showSiteChrome && <ShopMaintenanceBanner />}
+        {showPublicLayout && <ShopMaintenanceBanner />}
         <Routes location={checkingAdminAccess ? "/" : undefined}>
           <Route path="/" element={<HomePage />} />
           <Route path="/events" element={<EventsPage />} />
@@ -131,7 +131,7 @@ function App() {
           <Route path="/privacy" element={<PrivacyPage />} />
         </Routes>
       </ShopCartProvider>
-      {showSiteChrome && <Footer />}
+      {showPublicLayout && <Footer />}
       <AnalyticsTracker />
     </div>
   );

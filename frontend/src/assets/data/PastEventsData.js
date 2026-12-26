@@ -24,8 +24,6 @@ const photo = (name, alt) => ({
   alt,
 });
 
-// The officer who hosted an event, from the roster of the year it ran, so
-// their title matches the About page for that year.
 const hostFrom = (team, name) => {
   const officer = team[groupType.OFFICERS].find((member) => member.name === name);
   if (!officer) throw new Error(`Past event host is not on that year's roster: ${name}`);

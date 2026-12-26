@@ -22,7 +22,6 @@ export const mockUpcomingEvents = [
         eThumbnailPath: "/assets/events/istartup-problem-workshop.webp",
     },
     {
-        // The published event's id, so its recap in PastEventsData joins it here as it does on the live site.
         eId: "6acee493cfa16b20fc23695f",
         eName: "Networking with Accenture",
         eStartDate: new Date(2026, 9, 26, 17, 30).toISOString(),

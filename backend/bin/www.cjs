@@ -62,8 +62,7 @@ const startupStartedAt = Date.now();
       DISCORD_APPROVAL_CHANNEL_ID,
     } = process.env;
     // Deployment candidates share the database but do not receive the live bot's app and guild IDs.
-    if (!DISCORD_PUBLIC_KEY || !DISCORD_BOT_TOKEN || !DISCORD_APP_ID ||
-        !DISCORD_GUILD_ID || !DISCORD_ANNOUNCEMENT_CHANNEL_ID) return;
+    if (!DISCORD_PUBLIC_KEY || !DISCORD_BOT_TOKEN || !DISCORD_APP_ID || !DISCORD_GUILD_ID) return;
 
     const { createDiscordClient } = await import('../discord/platform/client.js');
     const { startEventTimers } = await import('../discord/events/reminders.js');

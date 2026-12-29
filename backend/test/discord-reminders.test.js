@@ -232,3 +232,19 @@ test("the running timer sends reminders and closes past requests until it is sto
   await settle();
   assert.equal(client.edits.length, 2);
 });
+
+test("closes past requests without sending reminders when no announcement channel is set", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { startEventTimers } = await import("../discord/events/reminders.js");
+  const ended = request("ended");
+  const due = event("due", 30, { announcementChannelId: undefined });
+  const posts = [];
+  const stop = startEventTimers({
+    submissions: storage([due, ended]), now: () => now, approvalChannelId: "approvals",
+    client: recordingClient({ async postMessage(channelId) { posts.push(channelId); } }),
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+  stop();
+  assert.equal(ended.status, "expired");
+  assert.deepEqual(posts, []);
+});

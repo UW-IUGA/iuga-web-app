@@ -61,18 +61,17 @@ export async function sendDueEventReminders({ submissions, client, channelId, no
 
 // Each check has its own timer, so a slow Discord reply in one never delays the other.
 export function startEventTimers({ submissions, client, announcementChannelId, approvalChannelId, now, log = console }) {
-  const stopReminders = everyMinute(
-    () => sendDueEventReminders({ submissions, client, channelId: announcementChannelId, now, log }),
-    (error) => log.error(`Discord reminder check failed: ${error.message}`),
-  );
-  const stopExpiry = everyMinute(
+  const stops = [everyMinute(
     () => expirePastRequests({ submissions, client, approvalChannelId, now, log }),
     (error) => log.error(`Discord expired request check failed: ${error.message}`),
-  );
-  return () => {
-    stopReminders();
-    stopExpiry();
-  };
+  )];
+  if (announcementChannelId) {
+    stops.push(everyMinute(
+      () => sendDueEventReminders({ submissions, client, channelId: announcementChannelId, now, log }),
+      (error) => log.error(`Discord reminder check failed: ${error.message}`),
+    ));
+  }
+  return () => stops.forEach((stop) => stop());
 }
 
 function everyMinute(check, onError) {

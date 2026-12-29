@@ -215,7 +215,7 @@ test("the running timer sends reminders and closes past requests until it is sto
   const client = recordingClient({ posts: [], async postMessage(channelId) { this.posts.push(channelId); } });
   const settle = () => new Promise((resolve) => setImmediate(resolve));
   const stop = startEventTimers({
-    submissions: storage(stored), client, channelId: "events", approvalChannelId: "approvals", now: () => now,
+    submissions: storage(stored), client, announcementChannelId: "events", approvalChannelId: "approvals", now: () => now,
   });
   await settle();
   assert.deepEqual(client.posts, ["events"]);

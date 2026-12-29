@@ -71,7 +71,7 @@ const startupStartedAt = Date.now();
     const stop = startEventTimers({
       submissions: models.DiscordEventSubmissions,
       client: createDiscordClient({ botToken: DISCORD_BOT_TOKEN }),
-      channelId: DISCORD_ANNOUNCEMENT_CHANNEL_ID,
+      announcementChannelId: DISCORD_ANNOUNCEMENT_CHANNEL_ID,
       approvalChannelId: DISCORD_APPROVAL_CHANNEL_ID,
     });
     server.once('close', stop);

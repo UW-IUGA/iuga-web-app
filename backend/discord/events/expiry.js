@@ -30,39 +30,39 @@ function pendingAndOver(time) {
  */
 export async function expirePastRequests({ submissions, client, approvalChannelId, now = () => new Date(), log = console }) {
   for (let count = 0; count < BATCH_SIZE; count++) {
-    const expired = await submissions.findOneAndUpdate(
+    const expiredSubmission = await submissions.findOneAndUpdate(
       pendingAndOver(now()),
       { $set: { status: "expired" } },
       { returnDocument: "after", lean: true },
     );
-    if (!expired) return;
+    if (!expiredSubmission) return;
 
-    await closeApprovalCard(expired);
-    await tellOfficer(expired);
+    await closeApprovalCard(expiredSubmission);
+    await tellOfficer(expiredSubmission);
   }
 
-  async function closeApprovalCard(expired) {
-    if (!expired.discordMessageId) return;
+  async function closeApprovalCard(expiredSubmission) {
+    if (!expiredSubmission.discordMessageId) return;
     try {
-      await client.editMessage(approvalChannelId, expired.discordMessageId, {
-        embeds: [statusCard(expired, { color: COLOR_EXPIRED, statusText: "Closed. The event passed before it was reviewed." })],
+      await client.editMessage(approvalChannelId, expiredSubmission.discordMessageId, {
+        embeds: [statusCard(expiredSubmission, { color: COLOR_EXPIRED, statusText: "Closed. The event passed before it was reviewed." })],
         components: [],
         allowed_mentions: NO_MENTIONS,
       });
     } catch (error) {
-      log.error(`Closing the approval card for expired request ${expired._id} failed: ${error.message}`);
+      log.error(`Closing the approval card for expired request ${expiredSubmission._id} failed: ${error.message}`);
     }
   }
 
-  async function tellOfficer(expired) {
-    if (now() - overSince(expired) > DIRECT_MESSAGE_WINDOW) return;
+  async function tellOfficer(expiredSubmission) {
+    if (now() - overSince(expiredSubmission) > DIRECT_MESSAGE_WINDOW) return;
     try {
-      await client.sendDirectMessage(expired.submitterDiscordId, {
+      await client.sendDirectMessage(expiredSubmission.submitterDiscordId, {
         allowed_mentions: NO_MENTIONS,
-        content: `Your event "${expired.eName}" passed before it was reviewed, so it wasn't published and the request is closed.`,
+        content: `Your event "${expiredSubmission.eName}" passed before it was reviewed, so it wasn't published and the request is closed.`,
       });
     } catch (error) {
-      log.error(`Expired request DM for ${expired._id} failed: ${error.message}`);
+      log.error(`Expired request DM for ${expiredSubmission._id} failed: ${error.message}`);
     }
   }
 }

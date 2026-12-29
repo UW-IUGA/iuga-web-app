@@ -57,7 +57,11 @@ export function createEventReviewing({ models, client, roles, config, now }) {
     if (!roles.canReview(reviewer)) return reply("Only moderators or IUGA officers can approve events.");
     if (!isRecordId(id)) return reply(STALE_MESSAGE);
 
-    const isOwnEvent = (submission) => submission.submitterDiscordId === reviewer.user.id;
+    const refusalFor = (submission) => {
+      if (submission.submitterDiscordId === reviewer.user.id) return "You cannot approve your own event.";
+      if (isEventOver(submission, now())) return EVENT_OVER_MESSAGE;
+      return null;
+    };
     let result;
     try {
       result = await publishApprovedEvent({
@@ -65,7 +69,7 @@ export function createEventReviewing({ models, client, roles, config, now }) {
         submissions: submissions(),
         id,
         reviewableStatuses: ["pending"],
-        prepareApproval: (submission) => isOwnEvent(submission) || isEventOver(submission, now()) ? null : {
+        prepareApproval: (submission) => refusalFor(submission) ? null : {
           eventFields: publishedEventFields(submission),
           approvalFields: { reviewerDiscordId: reviewer.user.id },
         },
@@ -76,10 +80,7 @@ export function createEventReviewing({ models, client, roles, config, now }) {
     }
     if (result.kind === "missing") return reply(STALE_MESSAGE);
     if (result.kind === "reviewed") return replyNoLongerPending(id);
-    if (result.kind === "refused") {
-      const refused = await submissions().findById(id);
-      return reply(isOwnEvent(refused) ? "You cannot approve your own event." : EVENT_OVER_MESSAGE);
-    }
+    if (result.kind === "refused") return reply(refusalFor(await submissions().findById(id)));
 
     const approved = result.submission;
     const { problems, latest } = await announceApproved(id, approved);

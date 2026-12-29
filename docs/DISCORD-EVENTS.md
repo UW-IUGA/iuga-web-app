@@ -60,7 +60,7 @@ If the bot's reply offers **Retry Discord cleanup**, use it to retry the Discord
 | "Closed: the requester left the server." | The bot closed the request itself. | Nothing. |
 | "This request has already been reviewed." | Someone else got there first. | Nothing. |
 | "Closed. The event passed before it was reviewed." | Nobody reviewed the event before it ended, so the bot closed the request. | Nothing. |
-| "This event is already over, so its request can't be reviewed." | The event ended before you clicked. | Nothing. |
+| "This event is already over, so it can't be published." | The event ended before you clicked. | Nothing. |
 
 Members can have one open request per RSO. Members with no RSO role and no IUGA officer role who run `/event` are told to use `/rso-verify`.
 

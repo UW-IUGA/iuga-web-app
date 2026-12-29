@@ -1,7 +1,7 @@
 import { statusCard } from "./card.js";
 import { NO_MENTIONS } from "../platform/interactions.js";
 
-export const EVENT_OVER_MESSAGE = "This event is already over, so its request can't be reviewed.";
+export const EVENT_OVER_MESSAGE = "This event is already over, so it can't be published.";
 
 const COLOR_EXPIRED = 0x99aab5;
 // Each closed request edits a card in the same channel, which Discord rate-limits.

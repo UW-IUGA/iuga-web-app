@@ -40,7 +40,7 @@ Officers can't create an RSO on their own. A new RSO exists only after a reviewe
 2. A form pops up with five required fields: event name, When (typed naturally, such as `Dec 1 6-8pm` or `Fri 6:30-8pm`), location, categories (one or more), and description. The RSO comes from the officer's role, so they never type it.
 3. If something's wrong, a **Fix it** button reopens the form with their answers filled in and the problem marked. If it's fine, they see a private preview with the date the bot understood, and click **Send for review** (or **Edit**). Nothing reaches reviewers before Send.
 4. A card appears in `#events-approvals`. Click **Approve** to publish the event to the website, or **Deny** to decline it with an optional reason. You can't approve your own submission. If the bot can't confirm publication, click **Approve** again to check the status. Don't submit the event again.
-5. If nobody reviews the event before its end time, the bot closes the request within a few minutes. The card loses its buttons, and the officer gets a direct message.
+5. If nobody reviews the event before its end time, the bot closes the request within a few minutes. The card loses its buttons, and the officer gets a direct message unless the event ended more than a day ago.
 
 ### Taking a published event off the website
 

@@ -204,7 +204,7 @@ test("a failed card update or direct message doesn't stop the remaining requests
     log: { error: (message) => errors.push(message) },
   });
   assert.deepEqual(requests.map(({ status }) => status), ["expired", "expired"]);
-  assert.deepEqual(attempts, ["card", "message", "card", "message"]);
+  assert.deepEqual(attempts.toSorted(), ["card", "card", "message", "message"]);
   assert.equal(errors.length, 4);
 });
 

@@ -4,6 +4,7 @@ import { after, before, beforeEach, describe, it } from "node:test";
 import mongoose from "mongoose";
 import eventsRouter from "../routes/api/v1/controllers/events.js";
 import * as schemas from "../schemas/index.js";
+import { expirePastRequests } from "../discord/events/expiry.js";
 import { createEventFlow } from "../discord/events/flow.js";
 import { createServerRoles } from "../discord/roles.js";
 import { discordSubmissionsSchema } from "../discord/events/submissions.js";
@@ -14,6 +15,7 @@ const modRoleId = "123456789012345678";
 const reviewerDiscordId = "234567890123456789";
 const submitterDiscordId = "345678901234567890";
 const start = new Date("2026-09-01T18:00:00Z");
+const beforeStart = new Date("2026-08-31T18:00:00Z");
 
 function failAfterInsert() {
   throw new Error("simulated failure after the event insert");
@@ -60,6 +62,7 @@ describe("Discord event publication against a MongoDB replica set", { skip: !uri
     });
     const flow = createEventFlow({
       models,
+      now: () => beforeStart,
       roles: createServerRoles({ modRoleId }),
       config: { announcementChannelId: "123" },
       client: {
@@ -173,6 +176,45 @@ describe("Discord event publication against a MongoDB replica set", { skip: !uri
     assert.equal((await models.DiscordEventSubmissions.findById(request.id)).status, "denied");
     assert.equal(await models.Event.countDocuments(), 0);
     assert.equal(announcementCount, 0);
+  });
+
+  function expireAfterEvent(client) {
+    return expirePastRequests({
+      submissions: models.DiscordEventSubmissions, client, approvalChannelId: "approvals", now: () => start,
+    });
+  }
+
+  it("never publishes a request that expires while its approval is saving", { timeout: 5_000 }, async () => {
+    const { request, approve } = await submitDiscordEvent();
+    const directMessages = [];
+    afterEventInsert = async () => {
+      afterEventInsert = null;
+      await expireAfterEvent({ async sendDirectMessage(userId) { directMessages.push(userId); } });
+    };
+
+    assert.match((await approve()).data.content, /event is already over/);
+    assert.equal((await models.DiscordEventSubmissions.findById(request.id)).status, "expired");
+    assert.equal(await models.Event.countDocuments(), 0);
+    assert.equal(announcementCount, 0);
+    assert.deepEqual(directMessages, [submitterDiscordId]);
+  });
+
+  it("closes only unreviewed requests, once each, when two workers run together", async () => {
+    const approved = await submitDiscordEvent();
+    await approved.approve();
+    const denied = await submitDiscordEvent();
+    await denied.deny();
+    const { request } = await submitDiscordEvent();
+    const directMessages = [];
+    const client = { async sendDirectMessage(userId) { directMessages.push(userId); } };
+    await Promise.all([expireAfterEvent(client), expireAfterEvent(client)]);
+
+    const statusOf = async ({ id }) => (await models.DiscordEventSubmissions.findById(id)).status;
+    assert.deepEqual(
+      await Promise.all([approved.request, denied.request, request].map(statusOf)),
+      ["approved", "denied", "expired"],
+    );
+    assert.equal(directMessages.length, 1);
   });
 
   it("keeps a published event approved when a deny opened before the approval is submitted", async (t) => {

@@ -40,6 +40,7 @@ Officers can't create an RSO on their own. A new RSO exists only after a reviewe
 2. A form pops up with five required fields: event name, When (typed naturally, such as `Dec 1 6-8pm` or `Fri 6:30-8pm`), location, categories (one or more), and description. The RSO comes from the officer's role, so they never type it.
 3. If something's wrong, a **Fix it** button reopens the form with their answers filled in and the problem marked. If it's fine, they see a private preview with the date the bot understood, and click **Send for review** (or **Edit**). Nothing reaches reviewers before Send.
 4. A card appears in `#events-approvals`. Click **Approve** to publish the event to the website, or **Deny** to decline it with an optional reason. You can't approve your own submission. If the bot can't confirm publication, click **Approve** again to check the status. Don't submit the event again.
+5. If nobody reviews the event before its end time, the bot closes the request within a few minutes. The card loses its buttons, and the officer gets a direct message.
 
 ### Taking a published event off the website
 
@@ -58,6 +59,8 @@ If the bot's reply offers **Retry Discord cleanup**, use it to retry the Discord
 | "The bot isn't allowed to give roles…" | The bot lacks Manage Roles, or its role sits too low. | Fix the role order below, then approve again. |
 | "Closed: the requester left the server." | The bot closed the request itself. | Nothing. |
 | "This request has already been reviewed." | Someone else got there first. | Nothing. |
+| "Closed. The event passed before it was reviewed." | Nobody reviewed the event before it ended, so the bot closed the request. | Nothing. |
+| "This event is already over, so its request can't be reviewed." | The event ended before you clicked. | Nothing. |
 
 Members can have one open request per RSO. Members with no RSO role and no IUGA officer role who run `/event` are told to use `/rso-verify`.
 

@@ -1,6 +1,7 @@
 import { createEventAnnouncements } from "./announcements.js";
 import { createEventTakedown, takedownButton } from "./takedown.js";
 import { categoriesOf, statusCard } from "./card.js";
+import { EVENT_OVER_MESSAGE, isEventOver } from "./expiry.js";
 import { NO_MENTIONS, displayName, modalText, neutralizeMentions, reply, updateCard } from "../platform/interactions.js";
 import {
   COLOR_APPROVED,
@@ -27,7 +28,8 @@ export function approvalCardButtons(submissionId) {
 /*
  * @behavior Let moderators (or administrators) approve or deny a submitted event. Approval publishes
  *           exactly one event, then announces it in Discord; denial tells the officer why.
- *           A submission is reviewed once, never by the officer who sent it.
+ *           A submission is reviewed once, never by the officer who sent it, and can't be approved
+ *           after the event is over.
  * @param models — provides DiscordEventSubmissions and Event
  * @param client — Discord REST client with postMessage, createScheduledEvent, and sendDirectMessage
  * @param roles — server roles; decides who may review
@@ -45,11 +47,17 @@ export function createEventReviewing({ models, client, roles, config, now }) {
 
   const takedown = createEventTakedown({ models, roles, client, announcements, now, approvalChannelId: config.approvalChannelId });
 
+  async function replyNoLongerPending(id) {
+    const submission = await submissions().findById(id);
+    return reply(submission?.status === "expired" ? EVENT_OVER_MESSAGE : REVIEWED_MESSAGE);
+  }
+
   async function approve(interaction, id) {
     const reviewer = interaction.member;
     if (!roles.canReview(reviewer)) return reply("Only moderators or IUGA officers can approve events.");
     if (!isRecordId(id)) return reply(STALE_MESSAGE);
 
+    const isOwnEvent = (submission) => submission.submitterDiscordId === reviewer.user.id;
     let result;
     try {
       result = await publishApprovedEvent({
@@ -57,7 +65,7 @@ export function createEventReviewing({ models, client, roles, config, now }) {
         submissions: submissions(),
         id,
         reviewableStatuses: ["pending"],
-        prepareApproval: (submission) => submission.submitterDiscordId === reviewer.user.id ? null : {
+        prepareApproval: (submission) => isOwnEvent(submission) || isEventOver(submission, now()) ? null : {
           eventFields: publishedEventFields(submission),
           approvalFields: { reviewerDiscordId: reviewer.user.id },
         },
@@ -67,8 +75,11 @@ export function createEventReviewing({ models, client, roles, config, now }) {
       return reply("Couldn't confirm publication. Try approving again to check the current status.");
     }
     if (result.kind === "missing") return reply(STALE_MESSAGE);
-    if (result.kind === "reviewed") return reply(REVIEWED_MESSAGE);
-    if (result.kind === "refused") return reply("You cannot approve your own event.");
+    if (result.kind === "reviewed") return replyNoLongerPending(id);
+    if (result.kind === "refused") {
+      const refused = await submissions().findById(id);
+      return reply(isOwnEvent(refused) ? "You cannot approve your own event." : EVENT_OVER_MESSAGE);
+    }
 
     const approved = result.submission;
     const { problems, latest } = await announceApproved(id, approved);
@@ -107,7 +118,7 @@ export function createEventReviewing({ models, client, roles, config, now }) {
 
     const submission = await submissions().findById(id);
     if (!submission) return reply(STALE_MESSAGE);
-    if (submission.status !== "pending") return reply(REVIEWED_MESSAGE);
+    if (submission.status !== "pending") return replyNoLongerPending(id);
     if (submission.submitterDiscordId === reviewer.user.id) return reply("You cannot deny your own event.");
 
     return reasonModal({
@@ -133,7 +144,7 @@ export function createEventReviewing({ models, client, roles, config, now }) {
     if (reason) set.denyReason = reason;
 
     const claimed = await submissions().findOneAndUpdate({ _id: id, status: "pending" }, { $set: set }, { new: true });
-    if (!claimed) return reply(REVIEWED_MESSAGE);
+    if (!claimed) return replyNoLongerPending(id);
 
     try {
       await client.sendDirectMessage(claimed.submitterDiscordId, {

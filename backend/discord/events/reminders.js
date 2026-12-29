@@ -1,4 +1,5 @@
 import { formatWhen } from "./card.js";
+import { expirePastRequests } from "./expiry.js";
 import { neutralizeMentions, NO_MENTIONS } from "../platform/interactions.js";
 
 const MINUTE = 60_000;
@@ -58,15 +59,31 @@ export async function sendDueEventReminders({ submissions, client, channelId, no
   }
 }
 
-export function startEventReminders({ log = console, ...options }) {
+// Each check has its own timer, so a slow Discord reply in one never delays the other.
+export function startEventTimers({ submissions, client, channelId, approvalChannelId, now, log = console }) {
+  const stopReminders = everyMinute(
+    () => sendDueEventReminders({ submissions, client, channelId, now, log }),
+    (error) => log.error(`Discord reminder check failed: ${error.message}`),
+  );
+  const stopExpiry = everyMinute(
+    () => expirePastRequests({ submissions, client, approvalChannelId, now, log }),
+    (error) => log.error(`Discord expired request check failed: ${error.message}`),
+  );
+  return () => {
+    stopReminders();
+    stopExpiry();
+  };
+}
+
+function everyMinute(check, onError) {
   let timer;
   let stopped = false;
 
   async function tick() {
     try {
-      await sendDueEventReminders({ ...options, log });
+      await check();
     } catch (error) {
-      log.error(`Discord reminder check failed: ${error.message}`);
+      onError(error);
     } finally {
       if (!stopped) timer = setTimeout(tick, MINUTE).unref();
     }

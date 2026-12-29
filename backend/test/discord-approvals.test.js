@@ -732,6 +732,27 @@ describe("approval", () => {
     assert.equal(models.DiscordEventSubmissions.docs[0].status, "pending");
   });
 
+  it("approves an event that has started but not ended", async () => {
+    const { models, flow, id, advance } = await pendingSubmission();
+    advance(new Date("2026-12-02T03:59:59Z") - NOW);
+
+    const response = await flow.handle(componentInteraction(mod(), `event-approve:${id}`));
+    assert.equal(response.type, UPDATE_MESSAGE);
+    assert.equal(models.Event.docs.length, 1);
+  });
+
+  it("refuses to approve an event once its end time has passed", async () => {
+    const { models, client, flow, id, advance } = await pendingSubmission();
+    const callsBefore = client.calls.length;
+    advance(new Date("2026-12-02T04:00:00Z") - NOW);
+
+    const response = await flow.handle(componentInteraction(mod(), `event-approve:${id}`));
+    assert.equal(response.data.flags, EPHEMERAL);
+    assert.match(response.data.content, /event is already over/);
+    assert.equal(models.Event.docs.length, 0);
+    assert.equal(client.calls.length, callsBefore);
+  });
+
   it("lets an IUGA officer approve", async () => {
     const { id, models, flow } = await pendingSubmission();
     const iugaOfficer = member(ADMIN_ID, [IUGA_OFFICER_ROLE]);
@@ -782,6 +803,34 @@ describe("approval", () => {
 
     assert.match(logged.mock.calls[0].arguments.join(" "), /simulated insert failure/);
     assert.doesNotMatch(response.data.content, /simulated insert failure/);
+  });
+});
+
+describe("a request that expired before review", () => {
+  async function expiredSubmission() {
+    const context = await pendingSubmission();
+    context.models.DiscordEventSubmissions.docs[0].status = "expired";
+    return context;
+  }
+
+  it("tells a moderator who clicks Approve or Deny that the event is over", async () => {
+    const { models, flow, id } = await expiredSubmission();
+    for (const action of ["event-approve", "event-deny"]) {
+      const response = await flow.handle(componentInteraction(mod(), `${action}:${id}`));
+      assert.equal(response.data.flags, EPHEMERAL, action);
+      assert.match(response.data.content, /event is already over/, action);
+    }
+    assert.equal(models.Event.docs.length, 0);
+  });
+
+  it("stays expired when a deny form opened earlier is submitted", async () => {
+    const { models, client, flow, id } = await expiredSubmission();
+    const callsBefore = client.calls.length;
+    const response = await flow.handle(modalSubmitInteraction(mod(), `event-deny-reason:${id}`, "Too late"));
+
+    assert.match(response.data.content, /event is already over/);
+    assert.equal(models.DiscordEventSubmissions.docs[0].status, "expired");
+    assert.equal(client.calls.length, callsBefore);
   });
 });
 

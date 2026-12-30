@@ -1,36 +1,13 @@
 @use "../abstracts" as *;
 
 footer {
-    position: relative;
-    overflow: hidden;
-    background-color: transparent;
-    box-shadow: 0 -18px 48px theme-alpha(accent, 0.08);
-
-    &::before {
-        position: absolute;
-        inset: -96px 0 0;
-        z-index: 0;
-        background: linear-gradient(
-                to bottom,
-                transparent 0,
-                theme-alpha(social-light, 0.16) 42%,
-                theme-alpha(social-light, 0.42) 100%
-            ),
-            radial-gradient(ellipse 80% 100% at 50% 100%, theme-alpha(accent, 0.13), transparent 78%);
-        content: "";
-        pointer-events: none;
-    }
+    border-top: 1px solid theme(line, #e4dce9);
 }
 
 // On the site's frame, so the logo and the last social link line up with the page.
 .footerContainer {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    gap: $section-divider-gap;
     @include site-frame;
-    padding-block: $padding-content * 2;
+    padding-block: $space-8;
 }
 
 .footerBottomRow {
@@ -38,7 +15,6 @@ footer {
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
     gap: $grid-gap;
-    padding-top: $section-divider-gap;
 
     .footerBrand {
         display: inline-flex;
@@ -70,14 +46,17 @@ footer {
     .footerSocials {
         display: flex;
         align-items: center;
-        gap: $space-3;
+        gap: $space-1;
         justify-content: flex-end;
+        // The last icon, not its larger tap area, lines up with the page edge.
+        margin-right: -10px;
 
         a {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            padding: $space-2;
+            width: $pill-height;
+            height: $pill-height;
             border-radius: $radius-pill;
             transition: background-color 200ms cubic-bezier(0.19, 1, 0.22, 1);
             @include focus-ring;
@@ -89,47 +68,20 @@ footer {
 
         img {
             display: block;
-            width: 32px;
+            width: 24px;
+            height: 24px;
+            object-fit: contain;
             filter: var(--artwork-filter);
         }
     }
 }
 
-#discord-footer-item {
-    width: 28px;
-}
-
-#linkedin-footer-item {
-    width: 24px;
-}
-
-@include media(">=sm-desktop", "<desktop") {
-    .footerBottomRow {
-        .footerSocials img {
-            width: 24px;
-        }
-    }
-
-    #discord-footer-item {
-        width: 22px;
-    }
-
-    #linkedin-footer-item {
-        width: 20px;
-    }
-}
-
 @include media("<tablet") {
-    .footerContainer {
-        gap: $grid-gap;
-    }
-
     .footerBottomRow {
         display: flex;
         flex-direction: column;
         align-items: center;
         gap: $space-4;
-        padding-top: $grid-gap;
 
         .footerBrand {
             order: 1;
@@ -141,10 +93,7 @@ footer {
 
         .footerSocials {
             order: 3;
+            margin-right: 0;
         }
-    }
-
-    .footerSocials {
-        gap: $space-2;
     }
 }

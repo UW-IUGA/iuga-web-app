@@ -127,9 +127,7 @@ $theme-dark-only: (
 // the light theme had before, in every browser, with no relative colour syntax.
 $theme-alphas: (
     accent: (
-        0.08,
         0.1,
-        0.13,
         0.2,
         0.4,
         0.45,
@@ -179,10 +177,6 @@ $theme-alphas: (
     ),
     social-primary: (
         0.35,
-    ),
-    social-light: (
-        0.16,
-        0.42,
     ),
 );
 

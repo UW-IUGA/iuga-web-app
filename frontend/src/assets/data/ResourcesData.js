@@ -267,7 +267,7 @@ export const resources = [
     "rLink": "https://dubhacks.co/",
     "rImage": dubhacks_logo,
     "type": "RSOs",
-    "tags": ["Entrepreneurship"],
+    "tags": ["Entrepreneurship", "Software Engineering"],
     "offers": ["Hackathon"],
     "summary": [
       "Student built, community-driven, and future-focused",
@@ -370,7 +370,7 @@ export const resources = [
     "rLink": "https://linktr.ee/dubstech?utm_source=ig&utm_medium=social&utm_content=link_in_bio",
     "rImage": dubstech_logo,
     "type": "RSOs",
-    "tags": ["DS/ML"],
+    "tags": ["Software Engineering", "DS/ML", "UI/UX"],
     "offers": ["Hackathon"],
     "summary": [
       "UW's largest tech community",
@@ -384,7 +384,7 @@ export const resources = [
     "rLink": "https://www.cseed.co/cseed-teams",
     "rImage": cseed_logo,
     "type": "RSOs",
-    "tags": ["Entrepreneurship"],
+    "tags": ["Entrepreneurship", "Software Engineering", "UI/UX"],
     "offers": ["Project teams"],
     "summary": [
       "Inspiring engineering and design students at UW to build what they care about",

@@ -265,4 +265,11 @@ describe("calendar styles", () => {
         );
         expect(outside.map((rule) => rule.selector)).toEqual([]);
     });
+
+    it("keep the calendar's button style off the collaborate dialog's close button", () => {
+        // The dialog renders inside .eventsCalendar, whose `button` rule outranks a single class.
+        const dialog = sass.compile(resolve(dirname(stylesheet), "../_emailContactDialog.scss")).css;
+
+        expect(dialog).toContain(".emailContactDialog .emailContactDialog__close {");
+    });
 });

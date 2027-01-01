@@ -25,12 +25,13 @@ describe("resource records", () => {
         });
     });
 
-    test("files the career office and F-1 work resources under Jobs & internships, and no club", () => {
+    test("files the career office, F-1 work resources and the career club under Jobs & internships", () => {
         const jobs = resources.filter(({ tags }) => tags.includes("Jobs & internships")).map(({ rName }) => rName);
         expect(jobs.sort()).toEqual([
             "Curricular Practical Training for F-1 Students",
             "On-campus Employment for F-1 Students",
             "Post Completion OPT for F-1 Students",
+            "Software Engineering Career Club (SWECC)",
             "iMentorship",
             "iSchool Career Services (Canvas)",
         ]);
@@ -56,23 +57,27 @@ describe("resource records", () => {
             iOrgs: [
                 "Black in Informatics (Binfo)", "Women in Informatics (Winfo)", "iQueeries", "iMuslims", "iJournal",
             ],
-            "PM/Consulting": [
-                "Product Management Club @ UW", "Product Space @ UW", "Montlake Consulting Group",
-                "UW Consulting Association (UWCA)", "Technology Consulting Association @ UW",
-                "Business Impact Group (BIG)", "Information Consulting Group (ICG)",
+            PM: ["Product Management Club @ UW", "Product Space @ UW", "Web Impact UW"],
+            Consulting: [
+                "Montlake Consulting Group", "UW Consulting Association (UWCA)",
+                "Technology Consulting Association @ UW", "Business Impact Group (BIG)",
+                "Information Consulting Group (ICG)",
             ],
             Entrepreneurship: ["DubHacks", "DubHacksNext", "iStartup Lab", "CSeed"],
             "Software Engineering": [
                 "Husky Coding Project", "Society of Women Engineers UW (SWE UW)", "DubHacks", "CSeed", "DubsTech",
                 "Software Engineering Career Club (SWECC)", "Web Impact UW",
-                "AWS Student Builder Group @ UW", // not on the club list
+                "Information Consulting Group (ICG)",
+                "AWS Student Builder Group @ UW", "Claude Builder Club @ UW", // not on the club list
             ],
             "DS/ML": [
                 "DubsTech", "Data Science Society at UW", "interactive intelligence (i2)",
+                "Information Consulting Group (ICG)",
                 "Claude Builder Club @ UW", "Comet @ UW", // not on the club list
             ],
             "UI/UX": [
-                "UX @ UW Club", "Women in UX", "UX Health @ UW", "CSeed", "DubsTech",
+                "UX @ UW Club", "Women in UX", "UX Health @ UW", "CSeed", "DubsTech", "Web Impact UW",
+                "Information Consulting Group (ICG)",
                 "Figma @ UW", // not on the club list
             ],
             Cybersecurity: ["ThinkCyber UW", "Batman's Kitchen", "ISACA", "WiCyS UW"],

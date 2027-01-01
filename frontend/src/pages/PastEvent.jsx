@@ -90,7 +90,7 @@ function Recap({ event }) {
         </section>
       ) : (
         <div className="pastEventPage__cover">
-          <PastEventCover event={event} isLarge />
+          <PastEventCover event={event} />
         </div>
       )}
     </article>

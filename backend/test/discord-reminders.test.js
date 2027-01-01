@@ -227,10 +227,11 @@ test("the running timer sends reminders and closes past requests until it is sto
   assert.equal(client.edits.length, 2);
 
   stop();
-  stored.push(request("after-stop"));
+  stored.push(request("after-stop"), event("due-after-stop", 30));
   t.mock.timers.tick(60_000);
   await settle();
   assert.equal(client.edits.length, 2);
+  assert.deepEqual(client.posts, ["events"]);
 });
 
 test("closes past requests without sending reminders when no announcement channel is set", async (t) => {

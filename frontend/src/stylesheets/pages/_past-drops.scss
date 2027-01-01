@@ -1,0 +1,122 @@
+/*
+Purpose: The shop page between sales (Shop.jsx): each past drop's pieces, then where to hear about the next one.
+*/
+@use "../abstracts" as *;
+
+.pastDropsPage {
+    padding-bottom: $space-22;
+}
+
+.pastDrop + .pastDrop {
+    margin-top: $space-16;
+}
+
+.pastDrop__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: $space-2 $space-6;
+    margin-bottom: $space-6;
+
+    h2,
+    p {
+        margin: 0;
+    }
+
+    p {
+        color: theme(text-muted);
+        font-size: $font-size-small;
+    }
+}
+
+.pastDrop__pieces {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: $space-8 $space-6;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    @include media("<desktop") {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    @include media("<tablet") {
+        gap: $space-6 $space-3;
+    }
+}
+
+.pastDrop__piece {
+    display: flex;
+    flex-direction: column;
+
+    h3 {
+        margin: $space-4 0 0;
+        color: theme(heading);
+    }
+
+    > p {
+        margin: $space-1 0 0;
+        color: theme(text-muted);
+        font-size: $font-size-small;
+    }
+
+    // The first and last pieces are wider, so a drop of four fills the grid.
+    &:first-child,
+    &:last-child {
+        grid-column: span 2;
+    }
+
+    &:first-child {
+        @include media(">=desktop") {
+            grid-row: span 2;
+        }
+    }
+
+    &:last-child .pastDrop__photo {
+        aspect-ratio: 2 / 1;
+    }
+}
+
+// The product photos have white backgrounds, so the photo multiplies into a tile that is light in both themes.
+.pastDrop__photo {
+    position: relative;
+    isolation: isolate;
+    flex: 1 1 auto;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: $radius-card;
+    background: $color-shop-hero;
+
+    img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        mix-blend-mode: multiply;
+        // Lifts the photos' near-white backdrop to white so its edges vanish into the tile.
+        filter: brightness(1.02);
+    }
+}
+
+.pastDropsPage__next {
+    display: grid;
+    gap: $space-3;
+    justify-items: start;
+    margin-top: $space-16;
+
+    h2,
+    p {
+        margin: 0;
+    }
+
+    h2 {
+        font-size: $font-size-subheading;
+    }
+
+    p {
+        color: theme(text-muted);
+    }
+}

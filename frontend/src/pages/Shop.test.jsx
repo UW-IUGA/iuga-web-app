@@ -41,20 +41,21 @@ function renderShop(path = "/shop") {
     );
 }
 
-test("says the shop is between drops and points to Discord for the next one", () => {
+test("says the shop is closed and points to Discord for the next drop", () => {
     renderShop();
-    expect(screen.getByRole("heading", { level: 1, name: "Between drops" })).toBeVisible();
-    expect(screen.getByText("The shop is closed for now. Here's what we released last.")).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1, name: "Past drops" })).toBeVisible();
+    expect(screen.getByText(/The shop is closed until the next one/)).toBeVisible();
     expect(screen.getByRole("link", { name: "Join the IUGA Discord" })).toHaveAttribute("href", DISCORD_INVITE_URL);
 });
 
-test("lists the past drop with materials but no prices or purchase controls", () => {
+test("lists the past drop with its dates and materials but no prices or purchase controls", () => {
     renderShop();
-    const pastDrops = within(screen.getByRole("region", { name: "Past drops" }));
+    const drop = within(screen.getByRole("region", { name: "Fall Collection 2026" }));
+    expect(drop.getByText("October 13").closest("p")).toHaveTextContent("On sale October 13 to December 1, 2026");
     for (const name of ["Hoodie", "Crewneck", "Baseball Tee", "Tote Bag"]) {
-        expect(pastDrops.getByRole("heading", { name })).toBeVisible();
+        expect(drop.getByRole("heading", { name })).toBeVisible();
     }
-    expect(pastDrops.getByText("50/50 cotton/polyester")).toBeVisible();
+    expect(drop.getByText("50/50 cotton/polyester")).toBeVisible();
     expect(screen.queryByText(/\$\d/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add to cart" })).not.toBeInTheDocument();
 });

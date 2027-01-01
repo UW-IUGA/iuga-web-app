@@ -189,8 +189,12 @@ describe("the 3D garment", () => {
     test("is never loaded for a visitor who asked for less motion", async () => {
         setReducedMotion(true);
         render(<MerchViewer product={hoodie} />);
-        await act(async () => {});
-        expect(observers).toHaveLength(0);
+        // Bring the piece near the screen through any observer it made.
+        await act(async () => {
+            observers.forEach((observer) => observer.callback([{ isIntersecting: true }]));
+            await vi.dynamicImportSettled();
+        });
+        expect(createGarmentRenderer).not.toHaveBeenCalled();
         fireEvent.click(showBack());
         expect(visiblePhoto()).toMatch(/back/i);
     });

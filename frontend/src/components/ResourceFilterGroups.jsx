@@ -8,7 +8,7 @@ Expected Request Information:
 - onToggleTag(tag): turns a tag on or off.
 
 Expected Response Information:
-- The groups in tagGroups order. Who runs it and Club area start open. A group opens once one of its tags is on,
+- The groups in tagGroups order. Category and Club area start open. A group opens once one of its tags is on,
   whether by its box, a link or a search suggestion, and stays open after it is unticked, so the filter is always in
   view. Only a group with nothing on can fold.
 */
@@ -16,7 +16,7 @@ Expected Response Information:
 import { useState } from "react";
 import { tagGroups } from "../assets/data/resourceTaxonomy";
 
-const INITIALLY_OPEN = ["Who runs it", "Club area"];
+const INITIALLY_OPEN = ["Category", "Club area"];
 
 function ResourceFilterGroups({ selectedTags, tagCounts, onToggleTag }) {
     const [openGroups, setOpenGroups] = useState(INITIALLY_OPEN);

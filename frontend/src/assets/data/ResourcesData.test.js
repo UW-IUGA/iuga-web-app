@@ -1,7 +1,7 @@
 import { resources } from "./ResourcesData";
 import { allTags, clubAreas, resourceTypes, tagGroups } from "./resourceTaxonomy";
 
-const typeTags = tagGroups.find((group) => group.label === "Who runs it").tags;
+const typeTags = tagGroups.find((group) => group.label === "Category").tags;
 
 describe("resource records", () => {
     test("gives every resource one to three summary bullets", () => {

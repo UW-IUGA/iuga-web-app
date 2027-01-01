@@ -212,6 +212,11 @@ describe("calendar styles", () => {
         expect(popoverZ).toBeGreaterThan(2);
     });
 
+    it("wrap a long link or word inside an event's details instead of cutting it off", () => {
+        // "anywhere", not "break-word": only it lets the location shrink to fit beside its label.
+        expect(style(".detail__body")["overflow-wrap"]).toBe("anywhere");
+    });
+
     it("keep a focused event clear of the sticky day header (2.4.11)", () => {
         expect(style(".grid__scroll")["scroll-padding-top"]).toBe(style(".grid__head")["min-height"]);
         // The grid's layers stay inside it, under the popover.

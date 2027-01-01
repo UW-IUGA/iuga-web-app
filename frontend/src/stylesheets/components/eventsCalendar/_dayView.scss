@@ -33,6 +33,9 @@ Expected Response Information: A single-day schedule; picking an event opens its
         display: flex;
         flex-direction: column;
         gap: $calendar-space-xs;
+        // Organizers paste links into descriptions and locations, and a link has no
+        // spaces to wrap at. The popover cannot scroll sideways to show the rest.
+        overflow-wrap: anywhere;
     }
 
     // The event's photo, at the top of its detail.

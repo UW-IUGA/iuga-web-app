@@ -94,3 +94,5 @@ function hours({ start, end }) {
 
 export const pastEventWhen = (event) =>
     event.monthOnly ? formatMonthYear(event.start) : `${formatFullDate(event.start)} · ${hours(event)}`;
+
+export const pastEventWhenWhere = (event) => [pastEventWhen(event), event.location].filter(Boolean).join(" · ");

@@ -10,7 +10,7 @@ Expected Response Information:
 */
 
 import { Link } from "react-router-dom";
-import { pastEventPath, pastEventWhen } from "../utils/pastEvents";
+import { pastEventPath, pastEventWhenWhere } from "../utils/pastEvents";
 import PastEventCover from "./PastEventCover";
 import PastEventFacts from "./PastEventFacts";
 
@@ -27,7 +27,7 @@ function PastEventRow({ event, linkRef }) {
                     </Link>
                 </h3>
                 <p className="pastEventRow__when">
-                    {[pastEventWhen(event), event.location].filter(Boolean).join(" · ")}
+                    {pastEventWhenWhere(event)}
                 </p>
                 <PastEventFacts event={event} photoCount={event.photos.length} />
             </div>

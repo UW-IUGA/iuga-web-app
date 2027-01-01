@@ -23,7 +23,7 @@ import { normalizeEvent } from "../utils/calendar/calendar";
 import {
   findPastEvent,
   joinPastEvents,
-  pastEventWhen,
+  pastEventWhenWhere,
   PAST_EVENTS_PATH,
 } from "../utils/pastEvents";
 
@@ -39,9 +39,7 @@ const parentsOf = (event) =>
 function Recap({ event }) {
   const [openIndex, setOpenIndex] = useState(null);
   const closePhoto = useCallback(() => setOpenIndex(null), []);
-  const whenAndWhere = [pastEventWhen(event), event.location]
-    .filter(Boolean)
-    .join(" · ");
+  const whenAndWhere = pastEventWhenWhere(event);
 
   return (
     <article className="pastEventPage">

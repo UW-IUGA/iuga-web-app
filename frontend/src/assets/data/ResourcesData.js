@@ -201,7 +201,7 @@ export const resources = [
     "rDescription": "Black in Informatics is a community-driven organization dedicated to fostering the professional, academic, and personal development of Black students within the Informatics program. Its mission is to amplify the presence and successes of Black students in Informatics, guiding them throughout their journey at UW with resources, mentorship, and specialized learning experiences.",
     "rLink": "https://linktr.ee/binfouw",
     "rImage": binfo_logo,
-    "type": "Student clubs",
+    "type": "RSOs",
     "tags": ["iOrgs", "DEI"],
     "summary": [
       "Community-driven organization fostering the professional, academic, and personal development of Black students in Informatics",
@@ -214,7 +214,7 @@ export const resources = [
     "rDescription": "iMuslims is a student-led organization dedicated to providing Muslim students at the iSchool with resources and community that will allow them to thrive at UW and beyond. We empower students to be information and technology leaders by promoting connection, establishing networks, and building professional skills through event programming. All students are welcome at our events — you can keep up with our org by following us on Instagram @imuslims.uw.",
     "rLink": "https://www.instagram.com/imuslims.uw/",
     "rImage": imuslims_logo,
-    "type": "Student clubs",
+    "type": "RSOs",
     "tags": ["iOrgs", "DEI"],
     "summary": [
       "Student-led resources and community to help Muslim students at the iSchool thrive at UW and beyond",
@@ -227,7 +227,7 @@ export const resources = [
     "rDescription": "iQueeries provides a safe, positive, and nurturing space for LGBTQIA+ and supportive ally students in the Information School. It works to foster a strong, supportive queer community within the iSchool as well as UW at large, and to promote positive change and social justice within the field of information sciences. iQueeries is intersectional: all identities and experiences are welcome and encouraged to share their voices.",
     "rLink": "https://depts.washington.edu/ischoolq/",
     "rImage": iqueeries_logo,
-    "type": "Student clubs",
+    "type": "RSOs",
     "tags": ["iOrgs", "DEI"],
     "summary": [
       "Safe, positive, and nurturing space for LGBTQIA+ and supportive ally students in the iSchool",
@@ -240,7 +240,7 @@ export const resources = [
     "rDescription": "ISACA aims to engage students who are interested in learning about information security and risk. This student group accomplishes this by hosting workshops and events that teach students about basic information security procedures and best practices.",
     "rLink": "https://www.instagram.com/isacauw/",
     "rImage": isaca_logo,
-    "type": "Student clubs",
+    "type": "RSOs",
     "tags": ["Cybersecurity"],
     "summary": [
       "For students interested in learning about information security and risk",
@@ -252,7 +252,7 @@ export const resources = [
     "rDescription": "Women in Informatics supports ways to empower women to thrive as producers of technology. Winfo is a supportive network of women in technology fields who provide students with mentorship, resources and support toward career development and academic pursuits.",
     "rLink": "https://ischool.uw.edu/diversity/resources/student-groups/winfo",
     "rImage": winfo_logo,
-    "type": "Student clubs",
+    "type": "RSOs",
     "tags": ["iOrgs", "DEI"],
     "offers": ["Hackathon", "Career panels"],
     "summary": [
@@ -266,7 +266,7 @@ export const resources = [
     "rDescription": "Student built. Community-driven. Future-focused. DubHacks is a tech and entrepreneurship non-profit in Seattle run by students at the University of Washington. We bring together students of all backgrounds to tackle the issues they are most passionate about.",
     "rLink": "https://dubhacks.co/",
     "rImage": dubhacks_logo,
-    "type": "Student clubs",
+    "type": "RSOs",
     "tags": ["Entrepreneurship"],
     "offers": ["Hackathon"],
     "summary": [
@@ -280,7 +280,7 @@ export const resources = [
     "rDescription": "Building Tomorrow's Founders. A 16-week program transforming exceptional UW students into funded startup founders through intensive mentorship, resources, and community at UW's Top Startup Incubator.",
     "rLink": "https://next.dubhacks.co/",
     "rImage": dubhacksnext_logo,
-    "type": "Student clubs",
+    "type": "RSOs",
     "tags": ["Entrepreneurship"],
     "offers": ["Project teams"],
     "summary": [
@@ -294,7 +294,7 @@ export const resources = [
     "rDescription": "Learn and build with AI. Backed by Claude.",
     "rLink": "https://linktr.ee/claudeatuofwa?utm_source=ig&utm_medium=social&utm_content=link_in_bio",
     "rImage": claude_builder_club_logo,
-    "type": "Student clubs",
+    "type": "RSOs",
     "tags": ["DS/ML"],
     "offers": ["Hackathon"],
     "summary": [
@@ -307,7 +307,7 @@ export const resources = [
     "rDescription": "A community for students of all levels who want to grow their UX skills.",
     "rLink": "https://uxuw.framer.website/?utm_source=ig&utm_medium=social&utm_content=link_in_bio",
     "rImage": ux_uw_logo,
-    "type": "Student clubs",
+    "type": "RSOs",
     "tags": ["UI/UX"],
     "summary": [
       "Community for students who want to grow their UX skills",
@@ -319,7 +319,7 @@ export const resources = [
     "rDescription": "Helping Huskies explore, build & connect through cloud tech ☁️ Powered by AWS.",
     "rLink": "https://bio.site/awssbguw?utm_source=ig&utm_medium=social&utm_content=link_in_bio",
     "rImage": aws_student_builder_group_logo,
-    "type": "Student clubs",
+    "type": "RSOs",
     "tags": ["Software Engineering"],
     "summary": [
       "Helping Huskies explore, build, and connect through cloud tech",
@@ -332,7 +332,7 @@ export const resources = [
     "rLink": "https://linktr.ee/uwproductspace_?utm_source=ig&utm_medium=social&utm_content=link_in_bio",
     "rImage": product_space_logo,
     "rImageInset": true,
-    "type": "Student clubs",
+    "type": "RSOs",
     "tags": ["PM/Consulting"],
     "offers": ["Project teams", "Competition"],
     "summary": [
@@ -345,7 +345,7 @@ export const resources = [
     "rDescription": "Making design accessible for everyone ✨ Bringing Figma closer to UW 🐾💜",
     "rLink": "https://www.instagram.com/figmaatuw/",
     "rImage": figma_uw_logo,
-    "type": "Student clubs",
+    "type": "RSOs",
     "tags": ["UI/UX"],
     "summary": [
       "Making design accessible for everyone",
@@ -357,7 +357,7 @@ export const resources = [
     "rDescription": "Browse at the speed of thought 🪐 Managed by Perplexity Campus Ambassadors :)",
     "rLink": "https://www.instagram.com/uwcomet/",
     "rImage": comet_logo,
-    "type": "Student clubs",
+    "type": "RSOs",
     "tags": ["DS/ML"],
     "summary": [
       "Browse at the speed of thought",
@@ -369,7 +369,7 @@ export const resources = [
     "rDescription": "UW's largest tech community. We host workshops, hackathons, and talks on design, data science, and software engineering.",
     "rLink": "https://linktr.ee/dubstech?utm_source=ig&utm_medium=social&utm_content=link_in_bio",
     "rImage": dubstech_logo,
-    "type": "Student clubs",
+    "type": "RSOs",
     "tags": ["DS/ML"],
     "offers": ["Hackathon"],
     "summary": [
@@ -383,7 +383,7 @@ export const resources = [
     "rDescription": "Inspiring engineering & design students at UW to build what they care about!",
     "rLink": "https://www.cseed.co/cseed-teams",
     "rImage": cseed_logo,
-    "type": "Student clubs",
+    "type": "RSOs",
     "tags": ["Entrepreneurship"],
     "offers": ["Project teams"],
     "summary": [
@@ -395,7 +395,7 @@ export const resources = [
     "rDescription": "Your launchpad for tech teamwork @ the UW. Husky Coding Project is a student organization at University of Washington that aims to provide a space for students, regardless of major or background, to gain group project work experience within the tech field.",
     "rLink": "https://hcp-uw.com/",
     "rImage": husky_coding_project_logo,
-    "type": "Student clubs",
+    "type": "RSOs",
     "tags": ["Software Engineering"],
     "offers": ["Project teams"],
     "summary": [
@@ -409,7 +409,7 @@ export const resources = [
     "rDescription": "The premier technology consultancy.",
     "rLink": "https://linktr.ee/tca_uw?utm_source=ig&utm_medium=social&utm_content=link_in_bio",
     "rImage": tca_logo,
-    "type": "Student clubs",
+    "type": "RSOs",
     "tags": ["PM/Consulting"],
     "offers": ["Project teams", "Career panels"],
     "summary": [
@@ -421,7 +421,7 @@ export const resources = [
     "rDescription": "iJournal is the UW Information School's student-run publication for thought pieces, research, opinions, and creative works about technology, information, and society.",
     "rLink": "https://www.ijournaluw.com/",
     "rImage": ijournal_logo,
-    "type": "Student clubs",
+    "type": "RSOs",
     "tags": ["iOrgs"],
     "summary": [
       "Student-run publication of the UW Information School",
@@ -434,7 +434,7 @@ export const resources = [
     "rDescription": "Product Management Club @ UW is a workshop-style community that offers resources, mentorship, and opportunities to students interested in a career in product management.",
     "rLink": "https://webimpactuw.github.io/pmclub-uw/",
     "rImage": pm_club_logo,
-    "type": "Student clubs",
+    "type": "RSOs",
     "tags": ["PM/Consulting"],
     "offers": ["Career panels"],
     "summary": [
@@ -448,7 +448,7 @@ export const resources = [
     "rDescription": "Montlake Consulting Group members consult on quarter-long strategy projects for Fortune 500 companies and startups.",
     "rLink": "https://montlakeconsulting.com/",
     "rImage": montlake_consulting_group_logo,
-    "type": "Student clubs",
+    "type": "RSOs",
     "tags": ["PM/Consulting"],
     "offers": ["Project teams", "Competition"],
     "summary": [
@@ -462,7 +462,7 @@ export const resources = [
     "rDescription": "UWCA helps members build consulting knowledge and professional skills through weekly meetings, new member training, and client engagements.",
     "rLink": "https://www.uwconsulting.org/",
     "rImage": uw_consulting_association_logo,
-    "type": "Student clubs",
+    "type": "RSOs",
     "tags": ["PM/Consulting"],
     "offers": ["Project teams", "Competition", "Career panels"],
     "summary": [
@@ -476,7 +476,7 @@ export const resources = [
     "rDescription": "Business Impact Group's student consulting teams work with small business clients across Washington State and beyond.",
     "rLink": "https://www.uwbig.com/",
     "rImage": business_impact_group_logo,
-    "type": "Student clubs",
+    "type": "RSOs",
     "tags": ["PM/Consulting"],
     "offers": ["Project teams"],
     "summary": [
@@ -490,7 +490,7 @@ export const resources = [
     "rDescription": "Information Consulting Group is a student-run consulting club at the iSchool that delivers technology and strategy projects for real organizations.",
     "rLink": "https://www.linkedin.com/company/washingtonicg",
     "rImage": information_consulting_group_logo,
-    "type": "Student clubs",
+    "type": "RSOs",
     "tags": ["PM/Consulting"],
     "offers": ["Project teams"],
     "summary": [
@@ -517,7 +517,7 @@ export const resources = [
     "rDescription": "SWE UW helps women and nonbinary engineers succeed in their careers, with programs and events for more than 500 students.",
     "rLink": "https://sweuw.org/",
     "rImage": swe_uw_logo,
-    "type": "Student clubs",
+    "type": "RSOs",
     "tags": ["Software Engineering", "DEI"],
     "offers": ["Hackathon"],
     "summary": [
@@ -531,7 +531,7 @@ export const resources = [
     "rDescription": "SWECC is a student-led community that helps aspiring software engineers build the skills, experience, and connections to succeed in tech.",
     "rLink": "https://www.swecc.org/",
     "rImage": swecc_logo,
-    "type": "Student clubs",
+    "type": "RSOs",
     "tags": ["Software Engineering"],
     "offers": ["Project teams"],
     "summary": [
@@ -545,7 +545,7 @@ export const resources = [
     "rDescription": "Web Impact teaches web design and development and builds free websites for local communities and organizations in Seattle.",
     "rLink": "https://webimpactuw.org/",
     "rImage": web_impact_logo,
-    "type": "Student clubs",
+    "type": "RSOs",
     "tags": ["Software Engineering"],
     "offers": ["Project teams"],
     "summary": [
@@ -558,7 +558,7 @@ export const resources = [
     "rDescription": "The Data Science Society at UW makes data science accessible to students from all disciplines.",
     "rLink": "https://data-science-society-at-uw.github.io/club-website/",
     "rImage": data_science_society_logo,
-    "type": "Student clubs",
+    "type": "RSOs",
     "tags": ["DS/ML"],
     "offers": ["Project teams"],
     "summary": [
@@ -572,7 +572,7 @@ export const resources = [
     "rDescription": "interactive intelligence (i2) is UW's student-led NeuroAI education and research organization.",
     "rLink": "https://uw-i2.org/",
     "rImage": interactive_intelligence_logo,
-    "type": "Student clubs",
+    "type": "RSOs",
     "tags": ["DS/ML"],
     "offers": ["Project teams"],
     "summary": [
@@ -586,7 +586,7 @@ export const resources = [
     "rDescription": "Women in UX connects women at UW in user experience and related fields through community and career-building events.",
     "rLink": "https://students.washington.edu/wiux/",
     "rImage": women_in_ux_logo,
-    "type": "Student clubs",
+    "type": "RSOs",
     "tags": ["UI/UX", "DEI"],
     "summary": [
       "Community for women and gender-expansive designers",
@@ -599,7 +599,7 @@ export const resources = [
     "rDescription": "UX Health is a student-led organization exploring the role of UX design and research in healthcare.",
     "rLink": "https://www.instagram.com/uxhealthuw/",
     "rImage": ux_health_logo,
-    "type": "Student clubs",
+    "type": "RSOs",
     "tags": ["UI/UX"],
     "offers": ["Project teams", "Career panels"],
     "summary": [
@@ -612,7 +612,7 @@ export const resources = [
     "rDescription": "ThinkCyber UW is an inclusive, hands-on cybersecurity community for students of all backgrounds.",
     "rLink": "https://linktr.ee/thinkcyberuw",
     "rImage": thinkcyber_logo,
-    "type": "Student clubs",
+    "type": "RSOs",
     "tags": ["Cybersecurity"],
     "summary": [
       "Inclusive, hands-on cybersecurity community for all backgrounds",
@@ -624,7 +624,7 @@ export const resources = [
     "rDescription": "Batman's Kitchen is UW's cybersecurity club, open to every level of experience.",
     "rLink": "https://www.batmans.kitchen/",
     "rImage": batmans_kitchen_logo,
-    "type": "Student clubs",
+    "type": "RSOs",
     "tags": ["Cybersecurity"],
     "offers": ["Competition"],
     "summary": [
@@ -638,7 +638,7 @@ export const resources = [
     "rDescription": "WiCyS UW is the University of Washington Seattle student chapter of Women in CyberSecurity.",
     "rLink": "https://www.instagram.com/wicys.uw/",
     "rImage": wicys_uw_logo,
-    "type": "Student clubs",
+    "type": "RSOs",
     "tags": ["Cybersecurity", "DEI"],
     "summary": [
       "UW Seattle student chapter of Women in CyberSecurity",

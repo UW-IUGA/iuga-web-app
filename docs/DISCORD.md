@@ -175,7 +175,7 @@ Officers and moderators only ever see a short, generic reply, such as "The appro
 Read them on the VM, from `iuga-web-prod` for production or `iuga-web-staging` for staging:
 
 ```sh
-docker logs iuga-web-prod --tail 200 | grep -E "Approval card post failed|Event publish failed|Denial DM failed|RSO request card post failed|RSO request DM failed|Duplicate RSO role cleanup failed|Discord interaction failed"
+docker logs iuga-web-prod --tail 200 | grep -E "Approval card post failed|Event publish failed|Denial DM failed|Closing the approval card for expired request|Expired request DM|Discord expired request check failed|RSO request card post failed|RSO request DM failed|Duplicate RSO role cleanup failed|Discord interaction failed"
 ```
 
 A failed Discord call logs the route, the HTTP status, Discord's error code and message, and a likely cause when the code is a common one. Example:

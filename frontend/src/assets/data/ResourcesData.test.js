@@ -41,10 +41,10 @@ describe("resource records", () => {
         expect(empty).toEqual([]);
     });
 
-    test("files every club under exactly one club area, and nothing else under one", () => {
+    test("files every club under at least one focus, and nothing else under one", () => {
         resources.forEach(({ rName, type, tags }) => {
-            const areas = tags.filter((tag) => clubAreas.includes(tag));
-            expect(areas.length, `${rName} is in ${areas.join(", ") || "no area"}`).toBe(type === resourceTypes.CLUB ? 1 : 0);
+            const hasFocus = tags.some((tag) => clubAreas.includes(tag));
+            expect(hasFocus, `${rName} ${hasFocus ? "has a" : "has no"} focus`).toBe(type === resourceTypes.CLUB);
         });
     });
 

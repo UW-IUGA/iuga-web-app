@@ -71,7 +71,7 @@ describe("HomePage", () => {
 
     expect(screen.getByRole("link", { name: /RSOs/ })).toHaveAttribute(
       "href",
-      "/resources?tags=Student+clubs",
+      "/resources?tags=RSOs",
     );
     expect(screen.getByRole("link", { name: /^Resources/ })).toHaveAttribute(
       "href",

@@ -28,14 +28,14 @@ const resources = [
         rDescription: "A club still writing its description.",
         rLink: "",
         rImage: null,
-        type: "Student clubs",
+        type: "RSOs",
         tags: [],
         summary: [],
     },
 ];
 
 const club = (rName, fields = {}) => ({
-    rName, rDescription: "A student club.", rLink: "https://example.com", rImage: null, type: "Student clubs", tags: [],
+    rName, rDescription: "A student club.", rLink: "https://example.com", rImage: null, type: "RSOs", tags: [],
     summary: [], ...fields,
 });
 
@@ -120,7 +120,7 @@ describe("ResourcesPage", () => {
         renderResourcesPage();
 
         const club = screen.getByRole("heading", { name: "Example Student Club" }).closest("article");
-        expect(within(club).getByText("Student clubs")).toBeInTheDocument();
+        expect(within(club).getByText("RSOs")).toBeInTheDocument();
         expect(within(club).getByText("A club still writing its description.")).toBeInTheDocument();
         expect(within(club).getByText("Details coming soon")).toBeInTheDocument();
         expect(within(club).queryByRole("link")).not.toBeInTheDocument();
@@ -132,8 +132,8 @@ describe("ResourcesPage", () => {
         const options = (name) => within(screen.getByRole("group", { name }))
             .getAllByRole("checkbox")
             .map((box) => box.closest("label").textContent.replace(/\d+$/, "").trim());
-        expect(options("Who runs it")).toEqual(["Student clubs", "iSchool", "UW"]);
-        expect(options("What it helps with")).toEqual(["Academic", "Jobs & internships", "Mental Health", "DEI"]);
+        expect(options("Category")).toEqual(["RSOs", "iSchool", "UW"]);
+        expect(options("Support")).toEqual(["Academic", "Jobs & internships", "Mental Health", "DEI"]);
     });
 
     // Every club is social, so Social, Career and Community say nothing on this page (they stay on Events).
@@ -191,6 +191,15 @@ describe("ResourcesPage", () => {
         expect(within(card).getByText("tutoring", { selector: "mark" })).toBeInTheDocument();
     });
 
+    test("finds RSOs when searching for clubs", () => {
+        renderResourcesPage([...resources.slice(0, 2), club("DubsTech", { rDescription: "Student-run data group." })]);
+
+        fireEvent.change(screen.getByRole("combobox", { name: "Search" }), { target: { value: "clubs" } });
+
+        expect(resultCards()).toHaveLength(1);
+        expect(screen.getByRole("heading", { name: "DubsTech" })).toBeInTheDocument();
+    });
+
     test("opens an older career link filtered to jobs and internships", () => {
         renderResourcesPage(resources, `/resources?category=${resourceTags.CAREER}`);
 
@@ -205,10 +214,10 @@ describe("ResourcesPage", () => {
         expect(resultCards()).toHaveLength(1);
     });
 
-    test("opens an older student organizations link filtered to student clubs", () => {
+    test("opens an older student organizations link filtered to RSOs", () => {
         renderResourcesPage(resources, `/resources?category=${resourceTags.COMMUNITY}`);
 
-        expect(screen.getByRole("checkbox", { name: /^Student clubs/ })).toBeChecked();
+        expect(screen.getByRole("checkbox", { name: /^RSOs/ })).toBeChecked();
         expect(resultCards()).toHaveLength(1);
         expect(screen.getByRole("heading", { name: "Example Student Club" })).toBeInTheDocument();
     });

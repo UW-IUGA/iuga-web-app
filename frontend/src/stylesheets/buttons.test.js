@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import * as sass from "sass";
 
-const css = sass.compile(resolve(dirname(new URL(import.meta.url).pathname), "main.scss")).css;
+const css = sass.compile(resolve(dirname(fileURLToPath(import.meta.url)), "main.scss")).css;
 
 // Every rule body whose selector list names the selector.
 const rulesFor = (selector) => [...css.matchAll(/(^|\n)([^{}@]+)\{([^}]*)\}/g)]

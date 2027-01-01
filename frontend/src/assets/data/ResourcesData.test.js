@@ -42,16 +42,16 @@ describe("resource records", () => {
         expect(empty).toEqual([]);
     });
 
-    test("files every club under exactly one club area, and anything else under one at most", () => {
-        resources.forEach(({ rName, type, tags }) => {
-            const areas = tags.filter((tag) => clubAreas.includes(tag));
-            expect(areas.length, `${rName} is in ${areas.join(", ") || "no area"}`)
-                .toBe(type === resourceTypes.CLUB ? 1 : Math.min(areas.length, 1));
+    // An iSchool or UW group can also sit in a focus (such as the iStartup Lab), so only clubs need one.
+    test("files every club under at least one focus", () => {
+        resources.filter(({ type }) => type === resourceTypes.CLUB).forEach(({ rName, tags }) => {
+            expect(tags.some((tag) => clubAreas.includes(tag)), `${rName} has no focus`).toBe(true);
         });
     });
 
-    // The iSchool student club list this page is built from, by area, plus the four the page already had (marked).
-    test("lists every club on the club list under its area", () => {
+    // The iSchool student club list this page is built from, by area, plus the clubs the page already had (marked).
+    // A club whose own description names more than one area is listed under each.
+    test("lists every club on the club list under each of its focuses", () => {
         const clubsByArea = {
             iOrgs: [
                 "Black in Informatics (Binfo)", "Women in Informatics (Winfo)", "iQueeries", "iMuslims", "iJournal",
@@ -63,7 +63,7 @@ describe("resource records", () => {
             ],
             Entrepreneurship: ["DubHacks", "DubHacksNext", "iStartup Lab", "CSeed"],
             "Software Engineering": [
-                "Husky Coding Project", "Society of Women Engineers UW (SWE UW)",
+                "Husky Coding Project", "Society of Women Engineers UW (SWE UW)", "DubHacks", "CSeed", "DubsTech",
                 "Software Engineering Career Club (SWECC)", "Web Impact UW",
                 "AWS Student Builder Group @ UW", // not on the club list
             ],
@@ -71,7 +71,10 @@ describe("resource records", () => {
                 "DubsTech", "Data Science Society at UW", "interactive intelligence (i2)",
                 "Claude Builder Club @ UW", "Comet @ UW", // not on the club list
             ],
-            "UI/UX": ["UX @ UW Club", "Women in UX", "UX Health @ UW", "Figma @ UW"], // Figma is not on the club list
+            "UI/UX": [
+                "UX @ UW Club", "Women in UX", "UX Health @ UW", "CSeed", "DubsTech",
+                "Figma @ UW", // not on the club list
+            ],
             Cybersecurity: ["ThinkCyber UW", "Batman's Kitchen", "ISACA", "WiCyS UW"],
         };
         Object.entries(clubsByArea).forEach(([area, names]) => {

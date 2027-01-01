@@ -3,11 +3,9 @@ Purpose: The Resources page's filter tags and search words.
 
 Expected Response Information:
 - resourceTypes: who runs a resource, the value of each record's `type`.
-- clubAreas: the club areas, in the order the page lists them.
+- clubAreas: the areas the Focus filter offers, in the order it lists them.
 - tagGroups and allTags: the filter tags, by group.
 - labelsOf(resource): a resource's type followed by its tags, as the filters and search see them.
-- sectionsOf(resources): the unfiltered page's sections, each { heading, resources }, keeping the given order
-  within each; empty sections are left out.
 - searchSynonyms: search-only alternate words.
 - tagForCategory: the tag each of the original page's ?category= values opens, so older bookmarks and shared links
   keep their filter.
@@ -21,7 +19,8 @@ export const resourceTypes = {
     UW: "UW",
 };
 
-// The areas the page files the iSchool's student clubs under, in the order it lists them. Each club sits in one.
+// The areas the iSchool's student clubs focus on, in the order the Focus filter lists them. A club can sit in more
+// than one.
 export const clubAreas = [
     "iOrgs",
     "PM/Consulting",
@@ -44,7 +43,7 @@ export const tagGroups = [
         tags: ["Academic", "Jobs & internships", "Mental Health", "DEI"],
     },
     {
-        label: "Club area",
+        label: "Focus",
         tags: clubAreas,
     },
 ];
@@ -52,18 +51,6 @@ export const tagGroups = [
 export const allTags = tagGroups.flatMap((group) => group.tags);
 
 export const labelsOf = (resource) => [resource.type, ...resource.tags];
-
-// Support services first, then each club area. An iSchool or UW group in an area (such as the iStartup Lab) sits
-// with its clubs. "More clubs" catches a club added without an area, so it still shows; the data tests keep it empty.
-export const sectionsOf = (resources) => {
-    const hasArea = ({ tags }) => tags.some((tag) => clubAreas.includes(tag));
-    const isClub = ({ type }) => type === resourceTypes.CLUB;
-    return [
-        { heading: "Support", resources: resources.filter((resource) => !isClub(resource) && !hasArea(resource)) },
-        ...clubAreas.map((area) => ({ heading: area, resources: resources.filter(({ tags }) => tags.includes(area)) })),
-        { heading: "More clubs", resources: resources.filter((resource) => isClub(resource) && !hasArea(resource)) },
-    ].filter((section) => section.resources.length > 0);
-};
 
 // Search-only alternate words: typing a key also finds resources matching its values (plurals are handled
 // automatically). These are never shown on the page.

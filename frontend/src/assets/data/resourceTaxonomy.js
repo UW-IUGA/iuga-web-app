@@ -18,7 +18,7 @@ Expected Response Information:
 import { resourceTags } from "./Enum";
 
 export const resourceTypes = {
-    CLUB: "Student clubs",
+    CLUB: "RSOs",
     ISCHOOL: "iSchool",
     UW: "UW",
 };
@@ -34,18 +34,18 @@ export const clubAreas = [
     "Cybersecurity",
 ];
 
-// "Who runs it" holds each record's type; the other groups hold its tags. Social, Career and Community are left
+// "Category" holds each record's type; the other groups hold its tags. Social, Career and Community are left
 // out on purpose: every club is social, and those labels belong to Events.
 export const tagGroups = [
     {
         id: "provider",
-        label: "Who runs it",
+        label: "Category",
         initiallyOpen: true,
         tags: Object.values(resourceTypes),
     },
     {
         id: "support",
-        label: "What it helps with",
+        label: "Support",
         initiallyOpen: false,
         tags: ["Academic", "Jobs & internships", "Mental Health", "DEI"],
     },
@@ -112,12 +112,12 @@ export const searchSynonyms = {
     consulting: ["consult"],
     startup: ["entrepreneurship"],
     founder: ["entrepreneurship"],
-    community: ["club"],
-    social: ["club"],
+    community: ["rso"],
+    social: ["rso"],
     diversity: ["dei"],
-    rso: ["club"],
-    org: ["club"],
-    organization: ["club"],
+    club: ["rso"],
+    org: ["rso"],
+    organization: ["rso"],
     international: ["f-1"],
 };
 

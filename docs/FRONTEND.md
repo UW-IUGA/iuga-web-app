@@ -36,7 +36,7 @@ frontend/src/
 │   ├── EventCategoryPills.jsx ← Category labels on homepage event rows
 │   ├── EventThumbnail.jsx     ← Event photo or contour cover on homepage event rows
 │   ├── GradientLine.jsx
-│   ├── merchViewer/           ← Past merch a visitor can turn
+│   ├── merchViewer/           ← Past merch a visitor can turn, in 3D or with photos
 │   ├── PastEventCard.jsx      ← Past event recap with a cover photo and thumbnails
 │   ├── PhotoLightbox.jsx      ← Full-size photo viewer for a set of photos
 │   ├── ResourceCard.jsx
@@ -269,13 +269,15 @@ Checkout from the bag calls `POST /api/v1/shop/holds` and navigates to `/shop/ch
 
 `ShopMaintenanceBanner` sits under the navigation on every page, inside `ShopCartProvider`. It shows only to a student with items in their cart: it reads `GET /api/v1/shop/status` on load and once a minute, and makes no request for an empty cart. With a maintenance time announced it shows that time and a countdown; once the time arrives, or while an officer has paused checkout, it says checkout is paused and the cart is saved. The checkout page's own timer already reflects the shorter hold.
 
-`/shop` is a gallery of past drops: it lists each drop in `assets/data/PastDropsData.js` with its sale dates, no prices or cart controls, and points students to the IUGA Discord for the next drop. See [Past drops](#past-drops). The navbar cart appears only while the catalog's sale is `open`; the provider loads `GET /api/v1/shop/catalog` on every page so the cart knows the sale state.
+`/shop` is a gallery of past drops: it lists each drop in `assets/data/PastDropsData.js` with its sale dates, no prices or cart controls, and points students to the IUGA Discord for the next drop. See [Past drops in 3D](#past-drops-in-3d). The navbar cart appears only while the catalog's sale is `open`; the provider loads `GET /api/v1/shop/catalog` on every page so the cart knows the sale state.
 
-### Past drops
+### Past drops in 3D
 
-`components/merchViewer/MerchViewer.jsx` shows one product that a visitor can turn by click, sideways swipe, or keyboard. It finds the garment by SKU in `merchViewer/garments.js`, which says where the front and back sit in the product photo. A product with no back view has no turn control. A SKU missing from `garments.js` shows its plain photo.
+`components/merchViewer/MerchViewer.jsx` shows one product that a visitor can turn by click, sideways swipe, or keyboard. It finds the garment by SKU in `merchViewer/garments.js`, which says where the front and back sit in the product photo and how to draw the 3D shape from `assets/shop/models/`. The shape, its photo cutouts, and the drawing code load only as the piece comes near the screen. On touch screens, the first piece turns a little once to show that it moves.
 
-To add a drop, add its products to `ShopData.js` and the drop to `PastDropsData.js`, with its product SKUs and the dates from `PAST_DROPS` in `backend/shop/drops.js`.
+The product photos stay in place, and turning still works, when the browser has no WebGL2, a file fails to load, or the visitor asked for less motion. A product with no back view can lean but has no turn control. A garment with no `model` in `garments.js` keeps its photos, and a SKU missing from that file shows its plain photo, so a new product works before it has a 3D shape.
+
+To add a drop, add its products to `ShopData.js` and the drop to `PastDropsData.js`, with its product SKUs and the dates from `PAST_DROPS` in `backend/shop/drops.js`. The shapes are fitted to each garment's photos; a new garment needs its own.
 
 ### Cart checkout and payment returns
 

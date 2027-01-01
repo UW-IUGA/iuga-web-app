@@ -8,9 +8,9 @@ describe("resource tags", () => {
         expect(groupTags("Support")).toEqual(["Academic", "Jobs & internships", "Mental Health", "DEI"]);
     });
 
-    test("offers the seven club areas under Focus, in order", () => {
+    test("offers the eight club areas under Focus, in order", () => {
         expect(groupTags("Focus")).toEqual([
-            "iOrgs", "PM/Consulting", "Entrepreneurship", "Software Engineering", "DS/ML", "UI/UX", "Cybersecurity",
+            "iOrgs", "PM", "Consulting", "Entrepreneurship", "Software Engineering", "DS/ML", "UI/UX", "Cybersecurity",
         ]);
         expect(tagGroups.map(({ label }) => label)).toEqual(["Category", "Support", "Focus"]);
     });

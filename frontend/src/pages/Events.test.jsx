@@ -232,6 +232,12 @@ describe("Events page: event details and previous events", () => {
         expect(fetchSpy.mock.calls.some(([url]) => String(url).startsWith("/api/v1/events/id/"))).toBe(false);
     });
 
+    it("leaves the scroll position alone, so Back returns to the photo wall", async () => {
+        await visit("/events?view=month&date=2026-10-20");
+
+        expect(window.scrollTo).not.toHaveBeenCalled();
+    });
+
     it("lists the previous events under the calendar", async () => {
         await visit("/events?view=month&date=2026-10-20");
 

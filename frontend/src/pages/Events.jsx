@@ -8,7 +8,7 @@ Expected Response Information: The controls and the chosen view, with the mini m
   Below it, photo albums from previous events.
 */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import CalendarControls from "../components/eventsCalendar/CalendarControls";
 import DayView from "../components/eventsCalendar/DayView";
 import Legend from "../components/eventsCalendar/Legend";
@@ -59,10 +59,6 @@ function EventsPage() {
   const { mode, selectedDate, goToDay, goToDate, goToToday, step, setMode } =
     useCalendarView();
   const { records, status, retry } = useEventList();
-
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, []);
 
   // Bumped by the controls' Today and arrows, so the mini month returns to the
   // selected date's month even when the press leaves the date unchanged.

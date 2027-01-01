@@ -120,20 +120,17 @@ describe("calendar styles", () => {
         );
     });
 
-    it("draw Today, View Photos and View day as the same strong pill as an event's sign-up link", () => {
+    it("draw Today and View day as the same strong pill as an event's sign-up link", () => {
         const rsvp = style(".eventRsvp__button");
         const today = style(".calendar-controls__today");
-        const viewPhotos = style(".pastEvents__viewPhotos");
         const viewDay = style(".popover__button");
 
-        for (const button of [today, viewPhotos, viewDay]) {
+        for (const button of [today, viewDay]) {
             for (const property of ["background-color", "color", "font-size", "font-weight", "border-radius"]) {
                 expect(button[property]).toBe(rsvp[property]);
             }
         }
         expect(rsvp["background-color"]).toBe("var(--calendar-copy-bg)");
-        // View Photos sits at the sign-up link's height.
-        expect(viewPhotos["min-height"]).toBe(rsvp["min-height"]);
         // Today keeps the view dropdown's height, so the two ends of the phone's line match.
         expect(today.height).toBe(style(".view-select__input").height);
     });
@@ -267,5 +264,12 @@ describe("calendar styles", () => {
                 !/^(from|to|\d+%)$/.test(rule.selector),
         );
         expect(outside.map((rule) => rule.selector)).toEqual([]);
+    });
+
+    it("keep the calendar's button style off the collaborate dialog's close button", () => {
+        // The dialog renders inside .eventsCalendar, whose `button` rule outranks a single class.
+        const dialog = sass.compile(resolve(dirname(stylesheet), "../_emailContactDialog.scss")).css;
+
+        expect(dialog).toContain(".emailContactDialog .emailContactDialog__close {");
     });
 });

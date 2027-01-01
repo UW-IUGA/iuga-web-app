@@ -33,11 +33,13 @@ frontend/src/
 │   ├── ElectionFAQCard.jsx
 │   ├── EmailContactDialog.jsx ← Mail-provider compose dialog for committee and shop contact
 │   ├── eventsCalendar/        ← The events calendar's views and controls, event details, and previous events (see EVENTS.md)
+│   ├── Breadcrumb.jsx         ← Links back to the pages above the current one
 │   ├── EventCategoryPills.jsx ← Category labels on homepage event rows
 │   ├── EventThumbnail.jsx     ← Event photo or contour cover on homepage event rows
 │   ├── GradientLine.jsx
 │   ├── merchViewer/           ← Past merch a visitor can turn, in 3D or with photos
-│   ├── PastEventCard.jsx      ← Past event recap with a cover photo and thumbnails
+│   ├── PastEventRow.jsx       ← A previous event as a compact row
+│   ├── PastEventCover.jsx, PastEventFacts.jsx ← Picture, and hosts and categories, of a previous event
 │   ├── PhotoLightbox.jsx      ← Full-size photo viewer for a set of photos
 │   ├── ResourceCard.jsx
 │   ├── RolePage.jsx
@@ -235,6 +237,8 @@ Defined in `src/App.jsx`:
 |---|---|---|
 | `/` | `HomePage` | Mock data or `GET /api/v1/events/`, loaded by the `HomeEvents` section |
 | `/events` | `EventsPage` | Mock data or `GET /api/v1/events`. See [EVENTS.md](./EVENTS.md) |
+| `/events/past` | `PastEventsArchivePage` | The event list, joined with recaps from `assets/data/PastEventsData.js`. See [EVENTS.md](./EVENTS.md#previous-events) |
+| `/events/past/:id` | `PastEventPage` | The same event list, joined with recaps from `assets/data/PastEventsData.js`. See [EVENTS.md](./EVENTS.md#previous-events) |
 | `/resources` | `ResourcesPage` | Static data from `assets/data/ResourcesData.js`. Each card has an anchor (`#resource-<short name>`) that event organizer links scroll to. The same file's profiles, plus `unlistedOrganizations`, supply event organizer logos (see [EVENTS.md](./EVENTS.md#organizers)). |
 | `/student-voice` | `StudentVoicePage` | Archived from navigation and homepage; direct URL still requires UW sign-in. Existing forms come from `assets/data/StudentVoiceData.js`. See [STUDENT_VOICE.md](./STUDENT_VOICE.md). |
 | `/shop` | `ShopPage` | Static past drops from `assets/data/PastDropsData.js` and their products from `assets/data/ShopData.js`; checkout return notices from `ShopCartContext`. No purchase controls between sales. |

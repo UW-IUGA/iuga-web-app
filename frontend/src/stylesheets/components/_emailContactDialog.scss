@@ -121,7 +121,7 @@
     font-family: var(--email-dialog-label-font, #{$font-family-base});
 }
 
-.emailContactDialog__close {
+.emailContactDialog .emailContactDialog__close {
     display: inline-flex;
     width: 42px;
     height: 42px;

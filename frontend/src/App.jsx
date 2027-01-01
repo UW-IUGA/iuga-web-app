@@ -1,5 +1,7 @@
 import HomePage from "./pages/Home";
 import EventsPage from "./pages/Events";
+import PastEventPage from "./pages/PastEvent";
+import PastEventsArchivePage from "./pages/PastEventsArchive";
 import ResourcesPage from "./pages/Resources";
 import ElectionPage from "./pages/Elections";
 import ElectionsFAQPage from "./pages/ElectionsFAQ";
@@ -87,6 +89,8 @@ function App() {
         <Routes location={checkingAdminAccess ? "/" : undefined}>
           <Route path="/" element={<HomePage />} />
           <Route path="/events" element={<EventsPage />} />
+          <Route path="/events/past" element={<PastEventsArchivePage />} />
+          <Route path="/events/past/:id" element={<PastEventPage />} />
           <Route
             path="/resources"
             element={<ResourcesPage resources={resources} />}

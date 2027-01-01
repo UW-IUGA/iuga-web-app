@@ -11,6 +11,8 @@ import { fileURLToPath } from "node:url";
 export const SPA_ROUTES = [
   "/",
   "/events",
+  "/events/past",
+  "/events/past/:id",
   "/resources",
   "/student-voice",
   "/shop",

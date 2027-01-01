@@ -1,27 +1,35 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import "@testing-library/jest-dom";
+import { MemoryRouter } from "react-router-dom";
 import PastEvents from "./PastEvents";
-import { pastEvents } from "../../assets/data/PastEventsData";
+import { photoAlbums } from "../../assets/data/PastEventsData";
+
+const show = () => render(<PastEvents />, { wrapper: MemoryRouter });
 
 describe("PastEvents", () => {
-    test("draws View Photos as the calendar's strong pill, not the site's filled pill", () => {
-        render(<PastEvents />);
+    test("shows each chosen album once, with its month, leading to the event's page", () => {
+        show();
+        const albumLinks = within(screen.getByRole("list")).getAllByRole("link");
 
-        const buttons = screen.getAllByRole("button", { name: "View Photos" });
-        expect(buttons).toHaveLength(pastEvents.length);
-        for (const button of buttons) {
-            expect(button).toHaveClass("pastEvents__viewPhotos");
-            expect(button).not.toHaveClass("pill-button");
-        }
+        expect(albumLinks.map((link) => link.getAttribute("href"))).toEqual(
+            photoAlbums.map(({ id }) => `/events/past/${id}`),
+        );
+        expect(albumLinks[0]).toHaveAccessibleName(/Gingerbread House Decorating Competition\s*December 2026/);
     });
 
-    test("View Photos opens the viewer at the first photo of its event", () => {
-        render(<PastEvents />);
-        const [first] = pastEvents;
+    test("leads to the full list of previous events", () => {
+        show();
+        expect(screen.getByRole("link", { name: "Browse previous events" })).toHaveAttribute("href", "/events/past");
+    });
 
-        fireEvent.click(screen.getAllByRole("button", { name: "View Photos" })[0]);
+    test("offers a drafted email to IUGA for organizations that want to collaborate", () => {
+        HTMLDialogElement.prototype.showModal = function showModal() {
+            this.open = true;
+        };
+        show();
+        fireEvent.click(screen.getByRole("button", { name: "Email us" }));
 
-        const viewer = screen.getByRole("dialog", { name: `${first.name} photos` });
-        expect(within(viewer).getByText(`1 / ${first.photos.length}`)).toBeInTheDocument();
+        const dialog = screen.getByRole("dialog", { name: "Collaborate with IUGA" });
+        expect(within(dialog).getByText("iuga@uw.edu")).toBeInTheDocument();
     });
 });

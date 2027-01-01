@@ -1,48 +1,61 @@
-import { useCallback, useState } from "react";
-import { createPortal } from "react-dom";
-import { pastEvents } from "../../assets/data/PastEventsData";
-import PastEventCard from "../PastEventCard";
-import PhotoLightbox from "../PhotoLightbox";
+/*
+Purpose: Show what IUGA events are like, through the photo albums IUGA chose.
 
-const pastEventEyebrow = (event) => [event.when, event.time, event.location].filter(Boolean).join(" · ");
+Expected Request Information:
+- None. The albums and their order come from photoAlbums in PastEventsData.
 
-// Recaps of past IUGA events under the calendar, each opening its photos in the viewer.
+Expected Response Information:
+- The section under the calendar: a wall of album photos that open each event's page, a link to every
+  previous event, and a way for organizations to email IUGA.
+*/
+
+import { Link } from "react-router-dom";
+import { photoAlbums } from "../../assets/data/PastEventsData";
+import { pastEventPath, PAST_EVENTS_PATH } from "../../utils/pastEvents";
+import { formatMonthYear } from "../../utils/calendar/calendar";
+import EmailContactDialog from "../EmailContactDialog";
+
+const COLLABORATION_DRAFT = {
+    recipient: "iuga@uw.edu",
+    subject: "Collaborating with IUGA",
+    body: "Hi IUGA,\n\nI'm with [organization], and we'd like to talk about an event for Informatics students.\n\nWhat we have in mind:\nWhen we're hoping to hold it:\n\nThank you,\n[name]",
+};
+
 function PastEvents() {
-    // The past event whose photos are open in the viewer, and which photo is showing.
-    const [openPhoto, setOpenPhoto] = useState(null);
-    const closePhoto = useCallback(() => setOpenPhoto(null), []);
-
     return (
         <section className="pastEvents" aria-labelledby="past-events-heading">
             <h2 id="past-events-heading" className="pastEvents__title">
-                Previous events
+                What our events are like
             </h2>
-            <div className="pastEvents__list">
-                {pastEvents.map((event, position) => (
-                    <PastEventCard
-                        event={event}
-                        key={event.id}
-                        reversed={position % 2 === 1}
-                        onOpenPhoto={(index) => setOpenPhoto({ event, index })}
-                        viewPhotosClassName="pastEvents__viewPhotos"
-                    />
+            <p className="pastEvents__lead">
+                Thinking about coming to one? Open an album and take a look around.
+            </p>
+            <ul className="photoWall">
+                {photoAlbums.map((event) => (
+                    <li key={event.id}>
+                        <Link to={pastEventPath(event)}>
+                            <img src={event.photos[0].src} alt="" loading="lazy" />
+                            <span className="photoWall__caption">
+                                <strong>{event.name}</strong>
+                                <span>{formatMonthYear(event.start)}</span>
+                            </span>
+                        </Link>
+                    </li>
                 ))}
+            </ul>
+            <Link className="pastEvents__browse" to={PAST_EVENTS_PATH}>
+                Browse previous events
+            </Link>
+            <div className="pastEvents__collaborate">
+                <p>Interested in collaborating with IUGA?</p>
+                <EmailContactDialog
+                    draft={COLLABORATION_DRAFT}
+                    contextLabel="Collaborate"
+                    title="Collaborate with IUGA"
+                    triggerLabel="Email us"
+                    triggerClassName="pastEvents__email"
+                />
             </div>
-
-            {/* Outside the calendar's scope, whose element resets would undo the viewer's own layout. */}
-            {createPortal(
-                <div className="pastEventsLightbox">
-                    <PhotoLightbox
-                        photos={openPhoto?.event.photos}
-                        index={openPhoto?.index ?? null}
-                        title={openPhoto?.event.name}
-                        eyebrow={openPhoto ? pastEventEyebrow(openPhoto.event) : undefined}
-                        onIndexChange={(index) => setOpenPhoto((current) => ({ ...current, index }))}
-                        onClose={closePhoto}
-                    />
-                </div>,
-                document.body,
-            )}
         </section>
     );
 }

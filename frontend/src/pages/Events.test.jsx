@@ -10,6 +10,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { SAMPLE_EVENTS } from "../assets/mock-data/eventData";
 import { formatMonthYear } from "../utils/calendar/calendar";
 import EventsPage from "./Events";
+import { forgetEventList } from "../hooks/useEventList";
 
 let production = true;
 let isAuthenticated = false;
@@ -123,6 +124,8 @@ afterEach(() => {
     delete window.matchMedia;
 });
 
+afterEach(forgetEventList);
+
 describe("Events page: the event list", () => {
     it("shows the events the list request returns", async () => {
         await visit("/events?view=month&date=2026-10-20");
@@ -232,10 +235,16 @@ describe("Events page: event details and previous events", () => {
         expect(fetchSpy.mock.calls.some(([url]) => String(url).startsWith("/api/v1/events/id/"))).toBe(false);
     });
 
+    it("leaves the scroll position alone, so Back returns to the photo wall", async () => {
+        await visit("/events?view=month&date=2026-10-20");
+
+        expect(window.scrollTo).not.toHaveBeenCalled();
+    });
+
     it("lists the previous events under the calendar", async () => {
         await visit("/events?view=month&date=2026-10-20");
 
-        expect(screen.getByRole("heading", { name: "Previous events" })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "What our events are like" })).toBeInTheDocument();
     });
 });
 

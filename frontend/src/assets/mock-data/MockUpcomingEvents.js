@@ -22,7 +22,7 @@ export const mockUpcomingEvents = [
         eThumbnailPath: "/assets/events/istartup-problem-workshop.webp",
     },
     {
-        eId: "mock-accenture-networking",
+        eId: "6acee493cfa16b20fc23695f",
         eName: "Networking with Accenture",
         eStartDate: new Date(2026, 9, 26, 17, 30).toISOString(),
         eEndDate: new Date(2026, 9, 26, 18, 30).toISOString(),

@@ -65,7 +65,9 @@ These routes in `app.js` serve the built frontend (`frontend/build/index.html`) 
 | Route | Purpose |
 |---|---|
 | `GET /` | Home page |
-| `GET /events` | Events calendar |
+| `GET /events` | Events calendar and photo albums |
+| `GET /events/past` | Every previous event |
+| `GET /events/past/:id` | One previous event |
 | `GET /resources` | Resources page |
 | `GET /get-involved` | Get involved page (team, committees, idea engagement) |
 | `GET /electionfaq` | Election FAQ |

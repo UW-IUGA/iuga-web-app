@@ -70,6 +70,8 @@ To keep the cards to moderators, limit the channel's View Channel permission to 
 - **Approve.** The approval checks that the request is still pending before it does anything. Then it marks the request approved, creates the `Events` row, and updates the card to show who approved it. The buttons come off the card.
 - **A second approve.** Clicking again gets "already reviewed." No second event is created. Two clicks at the same moment can't publish twice, because only one update can move the row out of `pending`.
 - **Publish fails.** The approval and the `Events` insert happen together. If the bot can't confirm the result, the moderator sees "Couldn't confirm publication. Try approving again to check the current status." Approving again publishes the event if the request is still `pending`, or answers "already reviewed" if the first try went through.
+- **The event passes first.** Once a minute, the bot closes pending requests whose event is over, meaning the end time has passed, or the start time if the request has no end time. It marks the request `expired`, removes the buttons from the card, and sends the officer a DM. It skips the DM if the event ended more than a day ago. Each run closes up to five requests, so a backlog can take a few minutes. If updating the card or sending the DM fails, the request stays closed and the bot logs the failure without retrying. A server restart in the middle of closing a request can also leave the buttons on its card or skip the DM, with nothing logged. Those buttons can't publish anything.
+- **Reviewing too late.** Approve also checks the time, so an event that is over can't be published even if the bot hasn't closed the request yet. Clicking Approve on it, or either button on a closed request, gets "This event is already over, so it can't be published."
 - **Deny.** The button opens a short form with an optional reason. Submitting it marks the request denied, updates the card, and sends the officer a DM. If the DM fails, the denial still stands.
 
 ## What gets published
@@ -173,7 +175,7 @@ Officers and moderators only ever see a short, generic reply, such as "The appro
 Read them on the VM, from `iuga-web-prod` for production or `iuga-web-staging` for staging:
 
 ```sh
-docker logs iuga-web-prod --tail 200 | grep -E "Approval card post failed|Event publish failed|Denial DM failed|RSO request card post failed|RSO request DM failed|Duplicate RSO role cleanup failed|Discord interaction failed"
+docker logs iuga-web-prod --tail 200 | grep -E "Approval card post failed|Event publish failed|Denial DM failed|Closing the approval card for expired request|Expired request DM|Discord expired request check failed|RSO request card post failed|RSO request DM failed|Duplicate RSO role cleanup failed|Discord interaction failed"
 ```
 
 A failed Discord call logs the route, the HTTP status, Discord's error code and message, and a likely cause when the code is a common one. Example:

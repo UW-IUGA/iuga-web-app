@@ -20,7 +20,7 @@ export const discordSubmissionsSchema = new mongoose.Schema(
     rsvpUrl: { type: String, maxlength: 300 },
     status: {
       type: String,
-      enum: ["pending", "approved", "denied"],
+      enum: ["pending", "approved", "denied", "expired"],
       default: "pending",
       required: true,
     },

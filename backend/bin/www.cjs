@@ -47,8 +47,8 @@ const startupStartedAt = Date.now();
     .then((actualPort) => {
       app.set('port', actualPort);
       onListening(actualPort, host);
-      runDiscordReminders().catch((error) => {
-        console.error(`Discord reminder startup failed: ${error.message}`);
+      runDiscordEventTimers().catch((error) => {
+        console.error(`Discord event timer startup failed: ${error.message}`);
       });
       registerDiscordCommands().catch((error) => {
         console.error(`Discord command registration failed: ${error.message}`);
@@ -56,21 +56,22 @@ const startupStartedAt = Date.now();
     })
     .catch(onError);
 
-  async function runDiscordReminders() {
+  async function runDiscordEventTimers() {
     const {
       DISCORD_PUBLIC_KEY, DISCORD_BOT_TOKEN, DISCORD_APP_ID, DISCORD_GUILD_ID, DISCORD_ANNOUNCEMENT_CHANNEL_ID,
+      DISCORD_APPROVAL_CHANNEL_ID,
     } = process.env;
     // Deployment candidates share the database but do not receive the live bot's app and guild IDs.
-    if (!DISCORD_PUBLIC_KEY || !DISCORD_BOT_TOKEN || !DISCORD_APP_ID ||
-        !DISCORD_GUILD_ID || !DISCORD_ANNOUNCEMENT_CHANNEL_ID) return;
+    if (!DISCORD_PUBLIC_KEY || !DISCORD_BOT_TOKEN || !DISCORD_APP_ID || !DISCORD_GUILD_ID) return;
 
     const { createDiscordClient } = await import('../discord/platform/client.js');
-    const { startEventReminders } = await import('../discord/events/reminders.js');
+    const { startEventTimers } = await import('../discord/events/reminders.js');
     const { models } = await import('../models.js');
-    const stop = startEventReminders({
+    const stop = startEventTimers({
       submissions: models.DiscordEventSubmissions,
       client: createDiscordClient({ botToken: DISCORD_BOT_TOKEN }),
-      channelId: DISCORD_ANNOUNCEMENT_CHANNEL_ID,
+      announcementChannelId: DISCORD_ANNOUNCEMENT_CHANNEL_ID,
+      approvalChannelId: DISCORD_APPROVAL_CHANNEL_ID,
     });
     server.once('close', stop);
   }

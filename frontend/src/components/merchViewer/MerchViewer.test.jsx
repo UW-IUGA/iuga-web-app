@@ -208,8 +208,11 @@ describe("the 3D garment", () => {
         createGarmentRenderer.mockResolvedValue(model);
         render(<MerchViewer product={hoodie} />);
         await comeNearScreen();
+        const viewer = document.querySelector("[data-modeled]");
+        expect(viewer).toHaveAttribute("data-modeled", "true");
         act(() => createGarmentRenderer.mock.calls[0][0].onLost());
         expect(model.destroy).toHaveBeenCalled();
+        expect(viewer).toHaveAttribute("data-modeled", "false");
         fireEvent.click(showBack());
         expect(visiblePhoto()).toMatch(/back/i);
     });

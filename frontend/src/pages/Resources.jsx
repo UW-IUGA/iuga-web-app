@@ -1,7 +1,6 @@
 /*
 Purpose: The Resources page: Start Here links to the main iSchool resources beside the page title, then every
-         resource beside a search and tag filter sidebar. With no filter on, the resources sit in sections (support,
-         then each club area); with one on, they form one A–Z list in pages.
+         resource, A–Z, beside a search and tag filter sidebar.
 
 Expected Request Information:
 - resources: the resource records (ResourcesData).
@@ -12,7 +11,6 @@ Expected Response Information:
 */
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { sectionsOf } from "../assets/data/resourceTaxonomy";
 import PageHeader from "../components/PageHeader";
 import ResourceCard from "../components/ResourceCard";
 import ResourceFilterGroups from "../components/ResourceFilterGroups";
@@ -166,25 +164,7 @@ function ResourcesPage({ resources }) {
                     </aside>
 
                     <div className="resources__resultsBody" ref={resultsRef}>
-                        {!isFiltering ? (
-                            sectionsOf(filteredResources).map((section) => {
-                                const headingId = `resources-section-${section.heading.replace(/\W+/g, "-")}`;
-                                return (
-                                    <section
-                                        key={section.heading}
-                                        className="resources__section"
-                                        aria-labelledby={headingId}
-                                    >
-                                        <h3 className="resources__sectionTitle" id={headingId}>{section.heading}</h3>
-                                        <div className="resources__cardGrid">
-                                            {section.resources.map((resource) => (
-                                                <ResourceCard key={resource.rName} resource={resource} headingLevel={4} />
-                                            ))}
-                                        </div>
-                                    </section>
-                                );
-                            })
-                        ) : filteredResources.length > 0 ? (
+                        {filteredResources.length > 0 ? (
                             <>
                                 <div className="resources__cardGrid">
                                     {pagination.pageItems.map((resource) => (

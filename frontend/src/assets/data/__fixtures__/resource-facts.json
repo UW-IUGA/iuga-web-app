@@ -98,7 +98,9 @@
       "name": "CSeed",
       "tags": [
         "RSOs",
-        "Entrepreneurship"
+        "Entrepreneurship",
+        "Software Engineering",
+        "UI/UX"
       ],
       "bullets": [
         "Inspiring engineering and design students at UW to build what they care about"
@@ -159,7 +161,8 @@
       "name": "DubHacks",
       "tags": [
         "RSOs",
-        "Entrepreneurship"
+        "Entrepreneurship",
+        "Software Engineering"
       ],
       "bullets": [
         "Student built, community-driven, and future-focused",
@@ -191,7 +194,9 @@
       "name": "DubsTech",
       "tags": [
         "RSOs",
-        "DS/ML"
+        "Software Engineering",
+        "DS/ML",
+        "UI/UX"
       ],
       "bullets": [
         "UW's largest tech community",

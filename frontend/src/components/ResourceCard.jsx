@@ -4,7 +4,6 @@ Purpose: One resource in the Resources page grid.
 Expected Request Information:
 - resource: a resource record (ResourcesData).
 - highlight: the search pattern from useResourceFilters, or null.
-- headingLevel: the name's heading level, 3 by default; 4 inside a page section.
 
 Expected Response Information:
 - A card with the resource's name, what it offers (offersOf), and bullets (or its description when it has no bullets yet), and a link
@@ -14,8 +13,7 @@ Expected Response Information:
 import { offersOf } from "../assets/data/resourceTaxonomy";
 import HighlightMatch from "./HighlightMatch";
 
-function ResourceCard({ resource, highlight, headingLevel = 3 }) {
-    const Heading = `h${headingLevel}`;
+function ResourceCard({ resource, highlight }) {
     const offers = offersOf(resource);
     return (
         <article className="resourceCard editorial-card">
@@ -27,7 +25,7 @@ function ResourceCard({ resource, highlight, headingLevel = 3 }) {
                 )}
             </div>
             <div className="resourceCard__content">
-                <Heading className="resourceCard__name"><HighlightMatch text={resource.rName} pattern={highlight} /></Heading>
+                <h3 className="resourceCard__name"><HighlightMatch text={resource.rName} pattern={highlight} /></h3>
                 {offers.length > 0 && (
                     <ul className="resourceCard__offers" aria-label={`${resource.rName} offers`}>
                         {offers.map((offer) => (

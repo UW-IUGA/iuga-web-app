@@ -8,6 +8,7 @@ import axe from "axe-core";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { pastEvents as recaps } from "../assets/data/PastEventsData";
 import PastEventPage from "./PastEvent";
+import { forgetEventList } from "../hooks/useEventList";
 
 vi.mock("../runtime", () => ({ isProduction: true, apiBaseUrl: "" }));
 
@@ -49,6 +50,8 @@ afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
 });
+
+afterEach(forgetEventList);
 
 describe("Past event page", () => {
     test("shows a recap with every photo, each opening the viewer at its place", async () => {

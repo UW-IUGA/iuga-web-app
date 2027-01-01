@@ -8,6 +8,7 @@ import axe from "axe-core";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { pastEvents as recaps } from "../assets/data/PastEventsData";
 import PastEventsArchivePage from "./PastEventsArchive";
+import { forgetEventList } from "../hooks/useEventList";
 
 vi.mock("../runtime", () => ({ isProduction: true, apiBaseUrl: "" }));
 
@@ -50,6 +51,8 @@ afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
 });
+
+afterEach(forgetEventList);
 
 describe("Previous events page", () => {
     test("lists published events and recaps together, each once, by quarter", async () => {
@@ -98,6 +101,46 @@ describe("Previous events page", () => {
         expect(eventNames()).toHaveLength(16);
         expect(document.activeElement).toHaveTextContent(eventNames()[12]);
         expect(screen.queryByRole("button", { name: /^Show/ })).not.toBeInTheDocument();
+    });
+
+    test("Show more stays in the address, so coming back lists the same events without moving focus", async () => {
+        fetchSpy.mockResolvedValue(respondWith(Array.from({ length: 10 }, (_, index) => published(index + 1))));
+        await visit();
+        fireEvent.click(screen.getByRole("button", { name: "Show 4 more" }));
+        expect(screen.getByText("?show=24")).toBeInTheDocument();
+
+        cleanup();
+        await visit("/events/past?show=24");
+
+        expect(eventNames()).toHaveLength(16);
+        expect(document.activeElement).toBe(document.body);
+
+        chooseCategory("Social");
+        expect(screen.getByText("?category=Social")).toBeInTheDocument();
+    });
+
+    test("coming back lists the last loaded events at once, so the browser can return to the same place", async () => {
+        fetchSpy.mockResolvedValue(respondWith([published(1)]));
+        await visit();
+        cleanup();
+
+        fetchSpy.mockReturnValue(new Promise(() => {}));
+        await visit();
+
+        expect(eventNames()).toContain("Published 1");
+    });
+
+    test("the list and the retry button stay on screen while a retry is loading", async () => {
+        fetchSpy.mockResolvedValue({ ok: false, status: 500, statusText: "Error" });
+        await visit();
+        const button = screen.getByRole("button", { name: "Try again" });
+        button.focus();
+
+        fetchSpy.mockReturnValue(new Promise(() => {}));
+        fireEvent.click(button);
+
+        expect(eventNames()).toHaveLength(recaps.length);
+        expect(screen.getByRole("button", { name: "Trying again…" })).toBe(document.activeElement);
     });
 
     test("when published events cannot load, recaps still show and a retry brings the rest", async () => {

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom";
 import { MemoryRouter } from "react-router-dom";
 import HomeEvents from "./HomeEvents";
+import { forgetEventList } from "../hooks/useEventList";
 
 vi.mock("../runtime", () => ({ isProduction: true, apiBaseUrl: "" }));
 
@@ -40,6 +41,8 @@ async function eventLinks() {
   const list = await screen.findByRole("list");
   return within(list).getAllByRole("link");
 }
+
+afterEach(forgetEventList);
 
 describe("HomeEvents", () => {
   test("shows only the three soonest upcoming events, in order", async () => {

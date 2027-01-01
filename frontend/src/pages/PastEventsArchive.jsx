@@ -1,10 +1,11 @@
 /*
 Purpose: Every previous event: the published ones that have ended, joined with their recaps.
 Authentication/Authorization Requirements: None.
-Expected Request Information: Optional query parameter category (Academic, Social or Career), so a
-  filtered list can be shared. Any other value shows every event.
+Expected Request Information: Optional query parameters: category (Academic, Social or Career), so a
+  filtered list can be shared, and show, how many events are listed, so Back keeps them. Any other
+  value shows every event, or the first page.
 Expected Response Information: Events by quarter, newest first, a page at a time. If published events
-  cannot load, the recaps still show, with a way to retry.
+  cannot load, the recaps still show, with a way to retry, and stay on screen while it retries.
 */
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -39,24 +40,42 @@ function CategoryFilter({ category, onChange }) {
 function PastEventsArchivePage() {
     const [params, setParams] = useSearchParams();
     const { records, status, retry } = useEventList();
-    const [shownCount, setShownCount] = useState(EVENTS_PER_PAGE);
+    const [hasRetried, setHasRetried] = useState(false);
+    const isRetrying = hasRetried && status === "loading";
 
     const category = EVENT_LABELS.find((label) => label === params.get("category")) ?? null;
+    const requestedCount = Number.parseInt(params.get("show"), 10);
+    const shownCount = requestedCount > EVENTS_PER_PAGE ? requestedCount : EVENTS_PER_PAGE;
     const pastEvents = useMemo(() => joinPastEvents(records.map(normalizeEvent), recaps, new Date()), [records]);
     const matches = inCategory(pastEvents, category);
     const firstRevealed = matches[shownCount - EVENTS_PER_PAGE];
 
     // Show more moves down the page, or away once everything shows, so focus goes to the first event it revealed.
+    // Only after a press: coming back to a longer list leaves focus alone.
     const firstRevealedLink = useRef(null);
+    const hasPressedMore = useRef(false);
     useEffect(() => {
-        if (shownCount > EVENTS_PER_PAGE) firstRevealedLink.current?.focus();
+        if (hasPressedMore.current) firstRevealedLink.current?.focus();
+        hasPressedMore.current = false;
     }, [shownCount]);
+
+    const showMore = () => {
+        const updated = new URLSearchParams(params);
+        updated.set("show", shownCount + EVENTS_PER_PAGE);
+        hasPressedMore.current = true;
+        setParams(updated, { replace: true });
+    };
+
+    const retryLoad = () => {
+        setHasRetried(true);
+        retry();
+    };
 
     const chooseCategory = (next) => {
         const updated = new URLSearchParams(params);
         if (next) updated.set("category", next);
         else updated.delete("category");
-        setShownCount(EVENTS_PER_PAGE);
+        updated.delete("show");
         setParams(updated, { replace: true });
     };
 
@@ -67,15 +86,15 @@ function PastEventsArchivePage() {
                 <h1 className="page__title">Previous events</h1>
                 <CategoryFilter category={category} onChange={chooseCategory} />
 
-                {status === "loading" ? (
+                {status === "loading" && !isRetrying ? (
                     <p role="status">Loading previous events…</p>
                 ) : (
                     <>
-                        {status === "failed" && (
+                        {(status === "failed" || isRetrying) && (
                             <div className="pastEvents__note" role="alert">
                                 <p>Some previous events couldn&apos;t load.</p>
-                                <button type="button" onClick={retry}>
-                                    Try again
+                                <button type="button" onClick={retryLoad}>
+                                    {isRetrying ? "Trying again…" : "Try again"}
                                 </button>
                             </div>
                         )}
@@ -99,7 +118,7 @@ function PastEventsArchivePage() {
                             <button
                                 className="pastEvents__more"
                                 type="button"
-                                onClick={() => setShownCount(shownCount + EVENTS_PER_PAGE)}
+                                onClick={showMore}
                             >
                                 Show {Math.min(EVENTS_PER_PAGE, matches.length - shownCount)} more
                             </button>

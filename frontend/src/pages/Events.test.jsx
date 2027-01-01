@@ -10,6 +10,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { SAMPLE_EVENTS } from "../assets/mock-data/eventData";
 import { formatMonthYear } from "../utils/calendar/calendar";
 import EventsPage from "./Events";
+import { forgetEventList } from "../hooks/useEventList";
 
 let production = true;
 let isAuthenticated = false;
@@ -122,6 +123,8 @@ afterEach(() => {
     vi.restoreAllMocks();
     delete window.matchMedia;
 });
+
+afterEach(forgetEventList);
 
 describe("Events page: the event list", () => {
     it("shows the events the list request returns", async () => {

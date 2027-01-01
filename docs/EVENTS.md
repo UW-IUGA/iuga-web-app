@@ -75,7 +75,7 @@ Below the calendar, `PastEvents.jsx` shows a wall of photo albums chosen by IUGA
 
 A recap names its published event in `eventId`. That event is then listed once: its name, date, place, and categories come from the published record, and its co-hosts, story, and photos from the recap. The ids are the live site's, so staging can list such an event twice.
 
-The list shows rows by quarter, twelve at first. Its category filter lives in the URL (`/events/past?category=Career`), so a filtered list can be shared. Other organizations' events are listed under their own host. If published events cannot load, the recaps still show, with a way to retry.
+The list shows rows by quarter, twelve at first. Its category filter lives in the URL (`/events/past?category=Career`), so a filtered list can be shared. The URL also records how many events are listed (`show=36`), and `useEventList` keeps the last list it loaded, so Back returns a visitor to their place. Other organizations' events are listed under their own host. If published events cannot load, the recaps still show, with a way to retry, and stay on screen while it retries.
 
 Each event has its own page at `/events/past/<id>` (`pages/PastEvent.jsx`) with its story and photos. Its breadcrumb leads to Events for a photo album, and through Previous events for any other event. The id is the recap's, or the published event's; a published event's id keeps working after it gains a recap. An event with no photos shows its published image, or a contour drawing when it has none or the image is missing.
 

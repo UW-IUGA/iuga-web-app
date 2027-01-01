@@ -38,7 +38,7 @@ frontend/src/
 │   ├── EventThumbnail.jsx     ← Event photo or contour cover on homepage event rows
 │   ├── GradientLine.jsx
 │   ├── PastEventRow.jsx       ← A previous event as a compact row
-│   ├── PastEventCover.jsx, PastEventFacts.jsx, PastEventLightbox.jsx ← Picture, hosts and categories, and photo viewer shared by previous events
+│   ├── PastEventCover.jsx, PastEventFacts.jsx ← Picture, and hosts and categories, of a previous event
 │   ├── PhotoLightbox.jsx      ← Full-size photo viewer for a set of photos
 │   ├── ResourceCard.jsx
 │   ├── RolePage.jsx

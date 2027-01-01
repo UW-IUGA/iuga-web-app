@@ -4,7 +4,8 @@ class ApprovalConflict extends Error {}
 /**
  * Commits the event and the source approval together. Non-reviewable requests never publish.
  * `prepareApproval` maps the current submission to `{ eventFields, approvalFields }`,
- * or returns null to refuse approval. It must not have side effects: MongoDB may rerun it.
+ * or to `{ refusal }`, which is returned as `{ kind: "refused", refusal }`.
+ * It must not have side effects: MongoDB may rerun it.
  * The caller may announce or report success only after this returns `published`.
  */
 export async function publishApprovedEvent({ Event, submissions, id, reviewableStatuses, prepareApproval }) {
@@ -16,7 +17,7 @@ export async function publishApprovedEvent({ Event, submissions, id, reviewableS
       if (!reviewableStatuses.includes(submission.status)) return { kind: "reviewed" };
 
       const approval = prepareApproval(submission);
-      if (!approval) return { kind: "refused" };
+      if (approval.refusal) return { kind: "refused", refusal: approval.refusal };
 
       const [event] = await Event.create([approval.eventFields], { session });
       const approved = await submissions.findOneAndUpdate(

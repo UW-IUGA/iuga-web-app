@@ -69,9 +69,10 @@ export function createEventReviewing({ models, client, roles, config, now }) {
         submissions: submissions(),
         id,
         reviewableStatuses: ["pending"],
-        prepareApproval: (submission) => refusalFor(submission) ? null : {
-          eventFields: publishedEventFields(submission),
-          approvalFields: { reviewerDiscordId: reviewer.user.id },
+        prepareApproval: (submission) => {
+          const refusal = refusalFor(submission);
+          if (refusal) return { refusal };
+          return { eventFields: publishedEventFields(submission), approvalFields: { reviewerDiscordId: reviewer.user.id } };
         },
       });
     } catch (error) {
@@ -80,7 +81,7 @@ export function createEventReviewing({ models, client, roles, config, now }) {
     }
     if (result.kind === "missing") return reply(STALE_MESSAGE);
     if (result.kind === "reviewed") return replyNoLongerPending(id);
-    if (result.kind === "refused") return reply(refusalFor(await submissions().findById(id)));
+    if (result.kind === "refused") return reply(result.refusal);
 
     const approved = result.submission;
     const { problems, latest } = await announceApproved(id, approved);

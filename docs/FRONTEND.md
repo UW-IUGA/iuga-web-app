@@ -337,7 +337,7 @@ MSAL returns to the origin serving the frontend. `VITE_API_URL` is the backend a
 
 ## Site analytics
 
-GA4 runs only in builds with `VITE_ENABLE_ANALYTICS=true`. Production sets it through `analytics: true` in `prod.jenkinsfile`; dev, staging, and local builds leave it off. Keep **Enhanced measurement** turned off in the `iuga.info` web data stream (`G-R1KY8FTRQE`): it would send its own page views with full URLs. Every visitor is counted by default. The `/privacy` page, linked from the footer, explains what is collected and lets a visitor turn analytics off; that choice is saved in their browser.
+GA4 runs only in builds with `VITE_ENABLE_ANALYTICS=true`. Production sets it through `analytics: true` in `prod.jenkinsfile`; dev, staging, and local builds leave it off. Keep **Enhanced measurement** turned off in the `iuga.info` web data stream (`G-ZJHJMRR21Y`): it would send its own page views with full URLs. Every visitor is counted by default. The `/privacy` page, linked from the footer, explains what is collected and lets a visitor turn analytics off; that choice is saved in their browser.
 
 The app sends explicit public page views without query strings or fragments, plus product card views and checkout starts on `/shop`. Checkout starts count clicks, not completed holds or sales. GA4's engagement reporting estimates active time; the app does not send a separate timer. Sign-in data, Student Voice, checkout pages, and admin pages are out of scope.
 
@@ -419,7 +419,6 @@ palette for `#1a1a1a` pages, `#272727` surfaces, and white headings.
 |---|---|
 | `react-router-dom` | Client-side routing |
 | `@azure/msal-browser`, `@azure/msal-react` | UW Azure AD authentication |
-| `react-ga4` | Google Analytics 4 |
 | `react-toastify` | Toast notifications |
 | `date-fns` | Date formatting |
 | `gsap` | Events calendar animation: swipe steps and the year view's day overlay |

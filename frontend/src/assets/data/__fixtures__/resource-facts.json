@@ -3,7 +3,7 @@
     {
       "name": "AWS Student Builder Group @ UW",
       "tags": [
-        "Student clubs",
+        "RSOs",
         "Software Engineering"
       ],
       "bullets": [
@@ -18,7 +18,7 @@
     {
       "name": "Batman's Kitchen",
       "tags": [
-        "Student clubs",
+        "RSOs",
         "Cybersecurity"
       ],
       "bullets": [
@@ -34,7 +34,7 @@
     {
       "name": "Black in Informatics (Binfo)",
       "tags": [
-        "Student clubs",
+        "RSOs",
         "iOrgs",
         "DEI"
       ],
@@ -51,7 +51,7 @@
     {
       "name": "Business Impact Group (BIG)",
       "tags": [
-        "Student clubs",
+        "RSOs",
         "PM/Consulting"
       ],
       "bullets": [
@@ -67,7 +67,7 @@
     {
       "name": "Claude Builder Club @ UW",
       "tags": [
-        "Student clubs",
+        "RSOs",
         "DS/ML"
       ],
       "bullets": [
@@ -82,7 +82,7 @@
     {
       "name": "Comet @ UW",
       "tags": [
-        "Student clubs",
+        "RSOs",
         "DS/ML"
       ],
       "bullets": [
@@ -97,7 +97,7 @@
     {
       "name": "CSeed",
       "tags": [
-        "Student clubs",
+        "RSOs",
         "Entrepreneurship"
       ],
       "bullets": [
@@ -126,7 +126,7 @@
     {
       "name": "Data Science Society at UW",
       "tags": [
-        "Student clubs",
+        "RSOs",
         "DS/ML"
       ],
       "bullets": [
@@ -158,7 +158,7 @@
     {
       "name": "DubHacks",
       "tags": [
-        "Student clubs",
+        "RSOs",
         "Entrepreneurship"
       ],
       "bullets": [
@@ -174,7 +174,7 @@
     {
       "name": "DubHacksNext",
       "tags": [
-        "Student clubs",
+        "RSOs",
         "Entrepreneurship"
       ],
       "bullets": [
@@ -190,7 +190,7 @@
     {
       "name": "DubsTech",
       "tags": [
-        "Student clubs",
+        "RSOs",
         "DS/ML"
       ],
       "bullets": [
@@ -206,7 +206,7 @@
     {
       "name": "Figma @ UW",
       "tags": [
-        "Student clubs",
+        "RSOs",
         "UI/UX"
       ],
       "bullets": [
@@ -221,7 +221,7 @@
     {
       "name": "Husky Coding Project",
       "tags": [
-        "Student clubs",
+        "RSOs",
         "Software Engineering"
       ],
       "bullets": [
@@ -253,7 +253,7 @@
     {
       "name": "iJournal",
       "tags": [
-        "Student clubs",
+        "RSOs",
         "iOrgs"
       ],
       "bullets": [
@@ -285,7 +285,7 @@
     {
       "name": "iMuslims",
       "tags": [
-        "Student clubs",
+        "RSOs",
         "iOrgs",
         "DEI"
       ],
@@ -302,7 +302,7 @@
     {
       "name": "Information Consulting Group (ICG)",
       "tags": [
-        "Student clubs",
+        "RSOs",
         "PM/Consulting"
       ],
       "bullets": [
@@ -318,7 +318,7 @@
     {
       "name": "interactive intelligence (i2)",
       "tags": [
-        "Student clubs",
+        "RSOs",
         "DS/ML"
       ],
       "bullets": [
@@ -334,7 +334,7 @@
     {
       "name": "iQueeries",
       "tags": [
-        "Student clubs",
+        "RSOs",
         "iOrgs",
         "DEI"
       ],
@@ -351,7 +351,7 @@
     {
       "name": "ISACA",
       "tags": [
-        "Student clubs",
+        "RSOs",
         "Cybersecurity"
       ],
       "bullets": [
@@ -458,7 +458,7 @@
     {
       "name": "Montlake Consulting Group",
       "tags": [
-        "Student clubs",
+        "RSOs",
         "PM/Consulting"
       ],
       "bullets": [
@@ -504,7 +504,7 @@
     {
       "name": "Product Management Club @ UW",
       "tags": [
-        "Student clubs",
+        "RSOs",
         "PM/Consulting"
       ],
       "bullets": [
@@ -520,7 +520,7 @@
     {
       "name": "Product Space @ UW",
       "tags": [
-        "Student clubs",
+        "RSOs",
         "PM/Consulting"
       ],
       "bullets": [
@@ -535,7 +535,7 @@
     {
       "name": "Society of Women Engineers UW (SWE UW)",
       "tags": [
-        "Student clubs",
+        "RSOs",
         "Software Engineering",
         "DEI"
       ],
@@ -552,7 +552,7 @@
     {
       "name": "Software Engineering Career Club (SWECC)",
       "tags": [
-        "Student clubs",
+        "RSOs",
         "Software Engineering"
       ],
       "bullets": [
@@ -568,7 +568,7 @@
     {
       "name": "Technology Consulting Association @ UW",
       "tags": [
-        "Student clubs",
+        "RSOs",
         "PM/Consulting"
       ],
       "bullets": [
@@ -582,7 +582,7 @@
     {
       "name": "ThinkCyber UW",
       "tags": [
-        "Student clubs",
+        "RSOs",
         "Cybersecurity"
       ],
       "bullets": [
@@ -612,7 +612,7 @@
     {
       "name": "UW Consulting Association (UWCA)",
       "tags": [
-        "Student clubs",
+        "RSOs",
         "PM/Consulting"
       ],
       "bullets": [
@@ -628,7 +628,7 @@
     {
       "name": "UX @ UW Club",
       "tags": [
-        "Student clubs",
+        "RSOs",
         "UI/UX"
       ],
       "bullets": [
@@ -643,7 +643,7 @@
     {
       "name": "UX Health @ UW",
       "tags": [
-        "Student clubs",
+        "RSOs",
         "UI/UX"
       ],
       "bullets": [
@@ -658,7 +658,7 @@
     {
       "name": "Web Impact UW",
       "tags": [
-        "Student clubs",
+        "RSOs",
         "Software Engineering"
       ],
       "bullets": [
@@ -673,7 +673,7 @@
     {
       "name": "WiCyS UW",
       "tags": [
-        "Student clubs",
+        "RSOs",
         "Cybersecurity",
         "DEI"
       ],
@@ -688,7 +688,7 @@
     {
       "name": "Women in Informatics (Winfo)",
       "tags": [
-        "Student clubs",
+        "RSOs",
         "iOrgs",
         "DEI"
       ],
@@ -705,7 +705,7 @@
     {
       "name": "Women in UX",
       "tags": [
-        "Student clubs",
+        "RSOs",
         "UI/UX",
         "DEI"
       ],

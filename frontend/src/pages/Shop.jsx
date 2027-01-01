@@ -6,6 +6,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faDiscord } from "@fortawesome/free-brands-svg-icons";
 import { format, parseISO } from "date-fns";
 import { pastDrops } from "../assets/data/PastDropsData";
+import MerchViewer from "../components/merchViewer/MerchViewer";
 import PageHeader from "../components/PageHeader";
 import ShopCheckoutNotices from "../components/ShopCheckoutNotices";
 import { DISCORD_INVITE_URL } from "../utils/discordInvite";
@@ -26,9 +27,7 @@ function PastDrop({ drop }) {
             <ul className="pastDrop__pieces">
                 {drop.products.map((product) => (
                     <li className="pastDrop__piece" key={product.sku}>
-                        <div className="pastDrop__photo">
-                            <img src={product.image} alt="" decoding="async" />
-                        </div>
+                        <MerchViewer product={product} />
                         <h3>{product.name}</h3>
                         <p>{product.material}</p>
                     </li>

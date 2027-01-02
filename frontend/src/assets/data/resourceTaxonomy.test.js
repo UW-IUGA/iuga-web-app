@@ -1,4 +1,4 @@
-import { allTags, labelsOf, tagForCategory, tagGroups } from "./resourceTaxonomy";
+import { allTags, labelsOf, offerings, tagForCategory, tagGroups } from "./resourceTaxonomy";
 
 const groupTags = (label) => tagGroups.find((group) => group.label === label).tags;
 
@@ -25,6 +25,11 @@ describe("resource tags", () => {
             "Academic", "Jobs & internships", "RSOs", "Mental Health", "DEI",
         ]);
         Object.values(tagForCategory).forEach((tag) => expect(allTags).toContain(tag));
+    });
+
+    test("names four things a club can offer, none of them a filter", () => {
+        expect(offerings).toEqual(["Projects", "Hackathon", "Competition", "Career panels"]);
+        offerings.forEach((offer) => expect(allTags).not.toContain(offer));
     });
 
     test("labels a resource with its type, then its tags", () => {

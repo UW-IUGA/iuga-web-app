@@ -1,13 +1,32 @@
+/*
+Purpose: The Resources page's filter groups: one fieldset of tag checkboxes, each with its result count, per group,
+         under a name that folds the group.
+
+Expected Request Information:
+- selectedTags: the tags that are on.
+- tagCounts: how many results each tag would give (useResourceFilters).
+- onToggleTag(tag): turns a tag on or off.
+
+Expected Response Information:
+- The groups in tagGroups order. Every group starts open. A group opens once one of its tags is on,
+  whether by its box, a link or a search suggestion, and stays open after it is unticked, so the filter is always in
+  view. Only a group with nothing on can fold.
+*/
+
 import { useState } from "react";
 import { tagGroups } from "../assets/data/resourceTaxonomy";
 
 function ResourceFilterGroup({ group, selectedTags, tagCounts, onToggleTag }) {
     const hasSelection = group.tags.some((tag) => selectedTags.includes(tag));
-    const [open, setOpen] = useState(group.initiallyOpen || hasSelection);
+    const [open, setOpen] = useState(true);
     const optionsId = `resource-filters-${group.id}`;
 
     // Remember a group opened by a URL or suggestion so it stays open when its last tag is cleared.
     if (hasSelection && !open) setOpen(true);
+
+    const toggleOpen = () => {
+        if (!hasSelection) setOpen((wasOpen) => !wasOpen);
+    };
 
     return (
         <fieldset>
@@ -17,9 +36,7 @@ function ResourceFilterGroup({ group, selectedTags, tagCounts, onToggleTag }) {
                     type="button"
                     aria-expanded={open}
                     aria-controls={optionsId}
-                    onClick={() => {
-                        if (!hasSelection) setOpen((wasOpen) => !wasOpen);
-                    }}
+                    onClick={toggleOpen}
                 >
                     {group.label}
                 </button>
@@ -41,7 +58,7 @@ function ResourceFilterGroup({ group, selectedTags, tagCounts, onToggleTag }) {
     );
 }
 
-export default function ResourceFilterGroups({ selectedTags, tagCounts, onToggleTag }) {
+function ResourceFilterGroups({ selectedTags, tagCounts, onToggleTag }) {
     return tagGroups.map((group) => (
         <ResourceFilterGroup
             key={group.id}
@@ -52,3 +69,5 @@ export default function ResourceFilterGroups({ selectedTags, tagCounts, onToggle
         />
     ));
 }
+
+export default ResourceFilterGroups;

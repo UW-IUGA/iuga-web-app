@@ -11,6 +11,7 @@ import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faChevronRight } from "@fortawesome/free-solid-svg-icons";
+import { resourceTypes } from "../assets/data/resourceTaxonomy";
 import useSeenOnce from "../hooks/useSeenOnce";
 import RsoMarquee from "./RsoMarquee";
 import gates from "../assets/gallery/mary_gates.jpg";
@@ -46,7 +47,7 @@ const DESTINATIONS = [
     detail:
       "Find clubs and communities across the iSchool, from design to data to gaming.",
     cta: "Browse organizations",
-    to: "/resources?category=Community",
+    to: `/resources?tags=${encodeURIComponent(resourceTypes.CLUB)}`,
     image: winfoTable,
     Preview: RsoMarquee,
   },

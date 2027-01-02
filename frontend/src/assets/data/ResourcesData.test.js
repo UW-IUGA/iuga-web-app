@@ -1,5 +1,5 @@
 import { resources } from "./ResourcesData";
-import { allTags, tagGroups } from "./resourceTaxonomy";
+import { allTags, clubAreas, resourceTypes, tagGroups } from "./resourceTaxonomy";
 
 const typeTags = tagGroups.find((group) => group.label === "Category").tags;
 
@@ -33,6 +33,19 @@ describe("resource records", () => {
             "iMentorship",
             "iSchool Career Services (Canvas)",
         ]);
+    });
+
+    // An empty filter only ever leads to "No resources match".
+    test("has at least one resource for every filter", () => {
+        const empty = allTags.filter((tag) => !resources.some(({ type, tags }) => type === tag || tags.includes(tag)));
+        expect(empty).toEqual([]);
+    });
+
+    test("files every club under at least one focus, and nothing else under one", () => {
+        resources.forEach(({ rName, type, tags }) => {
+            const hasFocus = tags.some((tag) => clubAreas.includes(tag));
+            expect(hasFocus, `${rName} ${hasFocus ? "has a" : "has no"} focus`).toBe(type === resourceTypes.CLUB);
+        });
     });
 
     // A typo in a tag would otherwise drop the resource from that filter without any sign.

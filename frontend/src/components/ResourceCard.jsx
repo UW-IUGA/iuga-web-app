@@ -6,11 +6,10 @@ Expected Request Information:
 - highlight: the search pattern from useResourceFilters, or null.
 
 Expected Response Information:
-- A card with the resource's tags, name, and bullets (or its description when it has no bullets yet), and a link
+- A card with the resource's name and bullets (or its description when it has no bullets yet), and a link
   to the resource when it has one. A logo that is not square (rImageInset) shows whole instead of cropped.
 */
 
-import { labelsOf } from "../assets/data/resourceTaxonomy";
 import HighlightMatch from "./HighlightMatch";
 
 function ResourceCard({ resource, highlight }) {
@@ -24,10 +23,7 @@ function ResourceCard({ resource, highlight }) {
                 )}
             </div>
             <div className="resourceCard__content">
-                <p className="resourceCard__category">
-                    <HighlightMatch text={labelsOf(resource).join(" · ")} pattern={highlight} />
-                </p>
-                <h3><HighlightMatch text={resource.rName} pattern={highlight} /></h3>
+                <h3 className="resourceCard__name"><HighlightMatch text={resource.rName} pattern={highlight} /></h3>
                 {resource.summary.length > 0 ? (
                     <ul className="resourceCard__summary">
                         {resource.summary.map((text) => (

@@ -3,7 +3,8 @@
     {
       "name": "AWS Student Builder Group @ UW",
       "tags": [
-        "RSOs"
+        "RSOs",
+        "Software Engineering"
       ],
       "bullets": [
         "Helping Huskies explore, build, and connect through cloud tech",
@@ -17,7 +18,8 @@
     {
       "name": "Black in Informatics (Binfo)",
       "tags": [
-        "RSOs"
+        "RSOs",
+        "iOrgs"
       ],
       "bullets": [
         "Community-driven organization fostering the professional, academic, and personal development of Black students in Informatics",
@@ -32,7 +34,8 @@
     {
       "name": "Claude Builder Club @ UW",
       "tags": [
-        "RSOs"
+        "RSOs",
+        "DS/ML"
       ],
       "bullets": [
         "Learn and build with AI",
@@ -46,7 +49,8 @@
     {
       "name": "Comet @ UW",
       "tags": [
-        "RSOs"
+        "RSOs",
+        "DS/ML"
       ],
       "bullets": [
         "Browse at the speed of thought",
@@ -60,7 +64,10 @@
     {
       "name": "CSeed",
       "tags": [
-        "RSOs"
+        "RSOs",
+        "Entrepreneurship",
+        "Software Engineering",
+        "UI/UX"
       ],
       "bullets": [
         "Inspiring engineering and design students at UW to build what they care about"
@@ -104,7 +111,9 @@
     {
       "name": "DubHacks",
       "tags": [
-        "RSOs"
+        "RSOs",
+        "Entrepreneurship",
+        "Software Engineering"
       ],
       "bullets": [
         "Student built, community-driven, and future-focused",
@@ -119,7 +128,8 @@
     {
       "name": "DubHacksNext",
       "tags": [
-        "RSOs"
+        "RSOs",
+        "Entrepreneurship"
       ],
       "bullets": [
         "Building tomorrow's founders",
@@ -134,7 +144,10 @@
     {
       "name": "DubsTech",
       "tags": [
-        "RSOs"
+        "RSOs",
+        "Software Engineering",
+        "DS/ML",
+        "UI/UX"
       ],
       "bullets": [
         "UW's largest tech community",
@@ -149,7 +162,8 @@
     {
       "name": "Figma @ UW",
       "tags": [
-        "RSOs"
+        "RSOs",
+        "UI/UX"
       ],
       "bullets": [
         "Making design accessible for everyone",
@@ -163,7 +177,8 @@
     {
       "name": "Husky Coding Project",
       "tags": [
-        "RSOs"
+        "RSOs",
+        "Software Engineering"
       ],
       "bullets": [
         "Your launchpad for tech teamwork at UW",
@@ -210,7 +225,8 @@
     {
       "name": "iMuslims",
       "tags": [
-        "RSOs"
+        "RSOs",
+        "iOrgs"
       ],
       "bullets": [
         "Student-led resources and community to help Muslim students at the iSchool thrive at UW and beyond",
@@ -225,7 +241,8 @@
     {
       "name": "iQueeries",
       "tags": [
-        "RSOs"
+        "RSOs",
+        "iOrgs"
       ],
       "bullets": [
         "Safe, positive, and nurturing space for LGBTQIA+ and supportive ally students in the iSchool",
@@ -240,7 +257,8 @@
     {
       "name": "ISACA",
       "tags": [
-        "RSOs"
+        "RSOs",
+        "Cybersecurity"
       ],
       "bullets": [
         "For students interested in learning about information security and risk",
@@ -360,7 +378,8 @@
     {
       "name": "Product Space @ UW",
       "tags": [
-        "RSOs"
+        "RSOs",
+        "PM/Consulting"
       ],
       "bullets": [
         "Cultivating tomorrow's product leaders",
@@ -374,7 +393,8 @@
     {
       "name": "Technology Consulting Association @ UW",
       "tags": [
-        "RSOs"
+        "RSOs",
+        "PM/Consulting"
       ],
       "bullets": [
         "The premier technology consultancy"
@@ -402,7 +422,8 @@
     {
       "name": "UX @ UW Club",
       "tags": [
-        "RSOs"
+        "RSOs",
+        "UI/UX"
       ],
       "bullets": [
         "Community for students who want to grow their UX skills",
@@ -416,7 +437,8 @@
     {
       "name": "Women in Informatics (Winfo)",
       "tags": [
-        "RSOs"
+        "RSOs",
+        "iOrgs"
       ],
       "bullets": [
         "Empowers women to thrive as producers of technology",

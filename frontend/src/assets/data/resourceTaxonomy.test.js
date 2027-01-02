@@ -6,7 +6,13 @@ describe("resource tags", () => {
     test("sorts resources by who runs them and what they help with", () => {
         expect(groupTags("Category")).toEqual(["RSOs", "iSchool", "UW"]);
         expect(groupTags("Support")).toEqual(["Academic", "Jobs & internships", "Mental Health", "DEI"]);
-        expect(groupTags("Interests")).toContain("Entrepreneurship");
+    });
+
+    test("offers the seven club areas under Focus, in order", () => {
+        expect(groupTags("Focus")).toEqual([
+            "iOrgs", "PM/Consulting", "Entrepreneurship", "Software Engineering", "DS/ML", "UI/UX", "Cybersecurity",
+        ]);
+        expect(tagGroups.map(({ label }) => label)).toEqual(["Category", "Support", "Focus"]);
     });
 
     // Every club is social, so these say nothing on Resources; Events keeps them.

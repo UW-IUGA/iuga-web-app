@@ -16,59 +16,58 @@ Expected Response Information:
 import { useState } from "react";
 import { tagGroups } from "../assets/data/resourceTaxonomy";
 
-const INITIALLY_OPEN = tagGroups.map((group) => group.label);
+function ResourceFilterGroup({ group, selectedTags, tagCounts, onToggleTag }) {
+    const hasSelection = group.tags.some((tag) => selectedTags.includes(tag));
+    const [open, setOpen] = useState(true);
+    const optionsId = `resource-filters-${group.id}`;
 
-function ResourceFilterGroups({ selectedTags, tagCounts, onToggleTag }) {
-    const [openGroups, setOpenGroups] = useState(INITIALLY_OPEN);
-    const [tagsSeen, setTagsSeen] = useState(null);
-    const hasSelection = (group) => group.tags.some((tag) => selectedTags.includes(tag));
+    // Remember a group opened by a URL or suggestion so it stays open when its last tag is cleared.
+    if (hasSelection && !open) setOpen(true);
 
-    // Opened during render rather than in an effect, so a group is never drawn folded around a filter that is on.
-    if (tagsSeen !== selectedTags) {
-        setTagsSeen(selectedTags);
-        const picked = tagGroups.filter((group) => hasSelection(group) && !openGroups.includes(group.label));
-        if (picked.length > 0) setOpenGroups([...openGroups, ...picked.map((group) => group.label)]);
-    }
-
-    const toggleGroup = (group) => {
-        if (hasSelection(group)) return;
-        setOpenGroups((open) => (open.includes(group.label)
-            ? open.filter((label) => label !== group.label)
-            : [...open, group.label]));
+    const toggleOpen = () => {
+        if (!hasSelection) setOpen((wasOpen) => !wasOpen);
     };
 
-    return tagGroups.map((group) => {
-        const open = openGroups.includes(group.label);
-        const optionsId = `resource-filters-${group.label.replace(/\W+/g, "-")}`;
-        return (
-            <fieldset key={group.label}>
-                <legend>
-                    <button
-                        className="resources__groupToggle"
-                        type="button"
-                        aria-expanded={open}
-                        aria-controls={optionsId}
-                        onClick={() => toggleGroup(group)}
-                    >
-                        {group.label}
-                    </button>
-                </legend>
-                <div id={optionsId} hidden={!open}>
-                    {group.tags.map((tag) => (
-                        <label key={tag} className="resources__filterOption">
-                            <input
-                                type="checkbox"
-                                checked={selectedTags.includes(tag)}
-                                onChange={() => onToggleTag(tag)}
-                            />
-                            <span className="resources__filterName">{tag}</span>
-                            <span className="resources__filterCount">{tagCounts[tag]}</span>
-                        </label>
-                    ))}
-                </div>
-            </fieldset>
-        );
-    });
+    return (
+        <fieldset>
+            <legend>
+                <button
+                    className="resources__groupToggle"
+                    type="button"
+                    aria-expanded={open}
+                    aria-controls={optionsId}
+                    onClick={toggleOpen}
+                >
+                    {group.label}
+                </button>
+            </legend>
+            <div id={optionsId} hidden={!open}>
+                {group.tags.map((tag) => (
+                    <label key={tag} className="resources__filterOption">
+                        <input
+                            type="checkbox"
+                            checked={selectedTags.includes(tag)}
+                            onChange={() => onToggleTag(tag)}
+                        />
+                        <span className="resources__filterName">{tag}</span>
+                        <span className="resources__filterCount">{tagCounts[tag]}</span>
+                    </label>
+                ))}
+            </div>
+        </fieldset>
+    );
+}
+
+function ResourceFilterGroups({ selectedTags, tagCounts, onToggleTag }) {
+    return tagGroups.map((group) => (
+        <ResourceFilterGroup
+            key={group.id}
+            group={group}
+            selectedTags={selectedTags}
+            tagCounts={tagCounts}
+            onToggleTag={onToggleTag}
+        />
+    ));
 }
 
 export default ResourceFilterGroups;

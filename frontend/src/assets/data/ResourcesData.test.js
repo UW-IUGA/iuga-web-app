@@ -25,8 +25,8 @@ describe("resource records", () => {
         });
     });
 
-    test("files the career office, F-1 work resources and the career club under Jobs & internships", () => {
-        const jobs = resources.filter(({ tags }) => tags.includes("Jobs & internships")).map(({ rName }) => rName);
+    test("files the career office, F-1 work resources and the career club under Jobs & Internships", () => {
+        const jobs = resources.filter(({ tags }) => tags.includes("Jobs & Internships")).map(({ rName }) => rName);
         expect(jobs.sort()).toEqual([
             "Curricular Practical Training for F-1 Students",
             "On-campus Employment for F-1 Students",
@@ -69,18 +69,36 @@ describe("resource records", () => {
                 "Software Engineering Career Club (SWECC)", "Web Impact UW",
                 "Information Consulting Group (ICG)",
                 "AWS Student Builder Group @ UW", "Claude Builder Club @ UW", // not on the club list
+                // research centers, groups and partnerships
+                "Code & Cognition Lab",
             ],
             "DS/ML": [
                 "DubsTech", "Data Science Society at UW", "interactive intelligence (i2)",
                 "Information Consulting Group (ICG)",
                 "Claude Builder Club @ UW", "Comet @ UW", // not on the club list
+                // research centers, groups and partnerships
+                "Center for Digital Youth", "RAISE",
+                "Center for Research and Education on Accessible Technology and Experiences (CREATE)",
+                "Accessible Computing Experiences Lab (ACE Lab)", "InfoSeeking Lab", "User Empowerment Lab",
+                "Tech Policy Lab",
             ],
             "UI/UX": [
                 "UX @ UW Club", "Women in UX", "UX Health @ UW", "CSeed", "DubsTech", "Web Impact UW",
                 "Information Consulting Group (ICG)",
                 "Figma @ UW", // not on the club list
+                // research centers, groups and partnerships
+                "Center for Digital Youth",
+                "Center for Research and Education on Accessible Technology and Experiences (CREATE)",
+                "Accessible Computing Experiences Lab (ACE Lab)", "Design and Social Justice Studio",
+                "User Empowerment Lab", "Value Sensitive Design Lab (VSD Lab)",
+                "Visualization Studies Research Studio (VSRS)",
+                "DUB Group",
             ],
-            Cybersecurity: ["ThinkCyber UW", "Batman's Kitchen", "ISACA", "WiCyS UW"],
+            Cybersecurity: [
+                "ThinkCyber UW", "Batman's Kitchen", "ISACA", "WiCyS UW",
+                // research centers, groups and partnerships
+                "Tech Policy Lab",
+            ],
         };
         Object.entries(clubsByArea).forEach(([area, names]) => {
             const inArea = resources.filter(({ tags }) => tags.includes(area)).map(({ rName }) => rName);

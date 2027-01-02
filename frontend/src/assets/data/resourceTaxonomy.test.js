@@ -5,11 +5,12 @@ const groupTags = (label) => tagGroups.find((group) => group.label === label).ta
 describe("resource tags", () => {
     test("sorts resources by who runs them and what they help with", () => {
         expect(groupTags("Category")).toEqual(["RSOs", "iSchool", "UW"]);
-        expect(groupTags("Support")).toEqual(["Academic", "Jobs & internships", "Mental Health", "DEI"]);
+        expect(groupTags("Support")).toEqual(["Advising & Tutoring", "Jobs & Internships", "Mental Health", "DEI"]);
     });
 
-    test("offers the eight club areas under Focus, in order", () => {
+    test("offers Research, then the eight club areas, under Focus", () => {
         expect(groupTags("Focus")).toEqual([
+            "Research",
             "iOrgs", "PM", "Consulting", "Entrepreneurship", "Software Engineering", "DS/ML", "UI/UX", "Cybersecurity",
         ]);
         expect(tagGroups.map(({ label }) => label)).toEqual(["Category", "Support", "Focus"]);
@@ -22,7 +23,7 @@ describe("resource tags", () => {
 
     test("opens each of the original page's categories as a tag", () => {
         expect(Object.values(tagForCategory)).toEqual([
-            "Academic", "Jobs & internships", "RSOs", "Mental Health", "DEI",
+            "Advising & Tutoring", "Jobs & Internships", "RSOs", "Mental Health", "DEI",
         ]);
         Object.values(tagForCategory).forEach((tag) => expect(allTags).toContain(tag));
     });

@@ -67,6 +67,12 @@ function ResourcesPage({ resources }) {
         filtersHeadingRef.current?.focus({ preventScroll: true });
     };
 
+    // The empty state removes itself, so focus moves to the results heading.
+    const clearEmptyStateFilters = () => {
+        clearFilters();
+        resultsHeadingRef.current?.focus({ preventScroll: true });
+    };
+
     // Focus moves to the results heading so screen readers follow the page change.
     const goToPage = (page) => {
         pagination.setPage(page);
@@ -188,10 +194,7 @@ function ResourcesPage({ resources }) {
                                 <button
                                     className="pill-button pill-button--fill"
                                     type="button"
-                                    onClick={() => {
-                                        clearFilters();
-                                        resultsHeadingRef.current?.focus({ preventScroll: true });
-                                    }}
+                                    onClick={clearEmptyStateFilters}
                                 >
                                     Clear All Filters
                                 </button>

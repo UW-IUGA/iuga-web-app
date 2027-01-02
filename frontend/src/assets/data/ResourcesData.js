@@ -282,7 +282,7 @@ export const resources = [
     "rImage": dubhacksnext_logo,
     "type": "RSOs",
     "tags": ["Entrepreneurship"],
-    "offers": ["Project teams"],
+    "offers": ["Projects"],
     "summary": [
       "Building tomorrow's founders",
       "16-week program turning exceptional UW students into funded startup founders",
@@ -309,6 +309,7 @@ export const resources = [
     "rImage": ux_uw_logo,
     "type": "RSOs",
     "tags": ["UI/UX"],
+    "offers": ["Career panels"],
     "summary": [
       "Community for students who want to grow their UX skills",
       "Open to students of all levels",
@@ -321,6 +322,7 @@ export const resources = [
     "rImage": aws_student_builder_group_logo,
     "type": "RSOs",
     "tags": ["Software Engineering"],
+    "offers": ["Projects"],
     "summary": [
       "Helping Huskies explore, build, and connect through cloud tech",
       "Powered by AWS",
@@ -334,7 +336,7 @@ export const resources = [
     "rImageInset": true,
     "type": "RSOs",
     "tags": ["PM"],
-    "offers": ["Project teams", "Competition"],
+    "offers": ["Projects", "Hackathon"],
     "summary": [
       "Cultivating tomorrow's product leaders",
       "Part of a nationwide family of students in product",
@@ -347,6 +349,7 @@ export const resources = [
     "rImage": figma_uw_logo,
     "type": "RSOs",
     "tags": ["UI/UX"],
+    "offers": ["Hackathon"],
     "summary": [
       "Making design accessible for everyone",
       "Bringing Figma closer to UW",
@@ -385,7 +388,7 @@ export const resources = [
     "rImage": cseed_logo,
     "type": "RSOs",
     "tags": ["Entrepreneurship", "Software Engineering", "UI/UX"],
-    "offers": ["Project teams"],
+    "offers": ["Projects"],
     "summary": [
       "Inspiring engineering and design students at UW to build what they care about",
     ],
@@ -397,7 +400,7 @@ export const resources = [
     "rImage": husky_coding_project_logo,
     "type": "RSOs",
     "tags": ["Software Engineering"],
-    "offers": ["Project teams"],
+    "offers": ["Projects"],
     "summary": [
       "Your launchpad for tech teamwork at UW",
       "A space to gain group project work experience in the tech field",
@@ -411,7 +414,7 @@ export const resources = [
     "rImage": tca_logo,
     "type": "RSOs",
     "tags": ["Consulting"],
-    "offers": ["Project teams", "Career panels"],
+    "offers": ["Projects", "Career panels"],
     "summary": [
       "The premier technology consultancy",
     ],
@@ -436,7 +439,7 @@ export const resources = [
     "rImage": pm_club_logo,
     "type": "RSOs",
     "tags": ["PM"],
-    "offers": ["Career panels"],
+    "offers": ["Projects", "Hackathon", "Career panels"],
     "summary": [
       "Workshop-style community for students interested in product management",
       "Resources and mentorship for pursuing associate product manager roles",
@@ -450,7 +453,7 @@ export const resources = [
     "rImage": montlake_consulting_group_logo,
     "type": "RSOs",
     "tags": ["Consulting"],
-    "offers": ["Project teams", "Competition"],
+    "offers": ["Projects", "Competition"],
     "summary": [
       "Quarter-long strategy projects for Fortune 500 companies and startups",
       "Teams of 4 to 5 consultants led by a student project manager",
@@ -464,7 +467,7 @@ export const resources = [
     "rImage": uw_consulting_association_logo,
     "type": "RSOs",
     "tags": ["Consulting"],
-    "offers": ["Project teams", "Competition", "Career panels"],
+    "offers": ["Projects", "Competition", "Career panels"],
     "summary": [
       "Weekly meetings with speaker panels, firm events, and interview prep workshops",
       "PIVOT matches small groups with an upperclass mentor for 7 weeks of workshops",
@@ -478,7 +481,7 @@ export const resources = [
     "rImage": business_impact_group_logo,
     "type": "RSOs",
     "tags": ["Consulting"],
-    "offers": ["Project teams"],
+    "offers": ["Projects"],
     "summary": [
       "Free consulting for small businesses, social impact organizations, and nonprofits",
       "Clients mainly on the west coast, and some beyond it",
@@ -492,7 +495,7 @@ export const resources = [
     "rImage": information_consulting_group_logo,
     "type": "RSOs",
     "tags": ["Consulting", "Software Engineering", "DS/ML", "UI/UX"],
-    "offers": ["Project teams"],
+    "offers": ["Projects"],
     "summary": [
       "Student-run technology consulting RSO affiliated with the iSchool, open to every major",
       "Project teams build websites, apps, and data tools, and do strategy research",
@@ -519,7 +522,7 @@ export const resources = [
     "rImage": swe_uw_logo,
     "type": "RSOs",
     "tags": ["Software Engineering", "DEI"],
-    "offers": ["Hackathon"],
+    "offers": ["Career panels"],
     "summary": [
       "Supports women and nonbinary engineers in their careers",
       "Programs and events for more than 500 students",
@@ -533,7 +536,7 @@ export const resources = [
     "rImage": swecc_logo,
     "type": "RSOs",
     "tags": ["Software Engineering", "Jobs & internships"],
-    "offers": ["Project teams"],
+    "offers": ["Projects"],
     "summary": [
       "Student-led community for aspiring software engineers",
       "Mock interviews and mentorship from upperclassmen and alumni",
@@ -547,7 +550,7 @@ export const resources = [
     "rImage": web_impact_logo,
     "type": "RSOs",
     "tags": ["Software Engineering", "UI/UX", "PM"],
-    "offers": ["Project teams"],
+    "offers": ["Projects"],
     "summary": [
       "Weekly web design and development workshops for all skill levels",
       "Student teams build free websites for Seattle-area organizations",
@@ -561,7 +564,7 @@ export const resources = [
     "rImage": data_science_society_logo,
     "type": "RSOs",
     "tags": ["DS/ML"],
-    "offers": ["Project teams"],
+    "offers": ["Projects", "Hackathon", "Career panels"],
     "summary": [
       "Makes data science accessible to students from all disciplines",
       "Open to all UW students at any experience level",
@@ -575,7 +578,7 @@ export const resources = [
     "rImage": interactive_intelligence_logo,
     "type": "RSOs",
     "tags": ["DS/ML"],
-    "offers": ["Project teams"],
+    "offers": ["Projects"],
     "summary": [
       "Student-led NeuroAI education and research organization",
       "Intro course on machine learning and neuroscience, no background needed",
@@ -589,6 +592,7 @@ export const resources = [
     "rImage": women_in_ux_logo,
     "type": "RSOs",
     "tags": ["UI/UX", "DEI"],
+    "offers": ["Career panels"],
     "summary": [
       "Community for women and gender-expansive designers",
       "An annual conference, industry networking, and portfolio reviews",
@@ -602,7 +606,7 @@ export const resources = [
     "rImage": ux_health_logo,
     "type": "RSOs",
     "tags": ["UI/UX"],
-    "offers": ["Project teams", "Career panels"],
+    "offers": ["Projects"],
     "summary": [
       "Empowers UW students to improve healthcare through research and design",
     ],

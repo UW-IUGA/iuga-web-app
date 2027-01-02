@@ -110,10 +110,10 @@ describe("resource records", () => {
     // projects, and neither ICG nor i2 runs career panels.
     test("lists the reviewed offerings for MCG, ICG, i2 and the Data Science Society", () => {
         const offersOf = (name) => resources.find(({ rName }) => rName === name).offers;
-        expect(offersOf("Montlake Consulting Group")).toEqual(["Project teams", "Competition"]);
-        expect(offersOf("Information Consulting Group (ICG)")).toEqual(["Project teams"]);
-        expect(offersOf("interactive intelligence (i2)")).toEqual(["Project teams"]);
-        expect(offersOf("Data Science Society at UW")).toEqual(["Project teams"]);
+        expect(offersOf("Montlake Consulting Group")).toEqual(["Projects", "Competition"]);
+        expect(offersOf("Information Consulting Group (ICG)")).toEqual(["Projects"]);
+        expect(offersOf("interactive intelligence (i2)")).toEqual(["Projects"]);
+        expect(offersOf("Data Science Society at UW")).toEqual(["Projects", "Hackathon", "Career panels"]);
     });
 
     test("links every resource over https", () => {

@@ -28,7 +28,7 @@ describe("resource tags", () => {
     });
 
     test("names four things a club can offer, none of them a filter", () => {
-        expect(offerings).toEqual(["Project teams", "Hackathon", "Competition", "Career panels"]);
+        expect(offerings).toEqual(["Projects", "Hackathon", "Competition", "Career panels"]);
         offerings.forEach((offer) => expect(allTags).not.toContain(offer));
     });
 

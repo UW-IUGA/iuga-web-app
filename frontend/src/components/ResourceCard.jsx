@@ -6,8 +6,9 @@ Expected Request Information:
 - highlight: the search pattern from useResourceFilters, or null.
 
 Expected Response Information:
-- A card with the resource's name, what it offers (offersOf), and bullets (or its description when it has no bullets yet), and a link
-  to the resource when it has one. A logo that is not square (rImageInset) shows whole instead of cropped.
+- A card with the resource's name, what it offers (offersOf), and bullets (or its description when it has no bullets
+  yet), and a link to the resource when it has one. A logo that is not square (rImageInset) shows whole instead of
+  cropped.
 */
 
 import { offersOf } from "../assets/data/resourceTaxonomy";

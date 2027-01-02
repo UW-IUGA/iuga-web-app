@@ -53,7 +53,7 @@ export const tagGroups = [
 
 export const allTags = tagGroups.flatMap((group) => group.tags);
 
-export const offerings = ["Project teams", "Hackathon", "Competition", "Career panels"];
+export const offerings = ["Projects", "Hackathon", "Competition", "Career panels"];
 
 export const offersOf = (resource) => offerings.filter((offer) => resource.offers?.includes(offer));
 

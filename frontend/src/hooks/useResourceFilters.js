@@ -23,9 +23,9 @@ const MAX_RESOURCE_SUGGESTIONS = 5;
 
 function readTags(searchParams) {
     const tags = searchParams.get("tags");
-    if (tags !== null) return tags.split(",").filter((tag) => allTags.includes(tag));
-    const categoryTag = tagForCategory[searchParams.get("category")];
-    return categoryTag ? [categoryTag] : [];
+    if (tags !== null) return [...new Set(tags.split(",").filter((tag) => allTags.includes(tag)))];
+    const category = searchParams.get("category");
+    return Object.hasOwn(tagForCategory, category) ? [tagForCategory[category]] : [];
 }
 
 // Tags in the same group widen results (any of them); tags in different groups narrow them (each group must match).

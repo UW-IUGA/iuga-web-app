@@ -1,3 +1,4 @@
+import { readdirSync, statSync } from "node:fs";
 import { resources } from "./ResourcesData";
 import { allTags, clubAreas, resourceTypes, tagGroups } from "./resourceTaxonomy";
 
@@ -24,12 +25,13 @@ describe("resource records", () => {
         });
     });
 
-    test("files the career office and F-1 work resources under Jobs & internships, and no club", () => {
+    test("files the career office, F-1 work resources and the career club under Jobs & internships", () => {
         const jobs = resources.filter(({ tags }) => tags.includes("Jobs & internships")).map(({ rName }) => rName);
         expect(jobs.sort()).toEqual([
             "Curricular Practical Training for F-1 Students",
             "On-campus Employment for F-1 Students",
             "Post Completion OPT for F-1 Students",
+            "Software Engineering Career Club (SWECC)",
             "iMentorship",
             "iSchool Career Services (Canvas)",
         ]);
@@ -41,10 +43,76 @@ describe("resource records", () => {
         expect(empty).toEqual([]);
     });
 
-    test("files every club under at least one focus, and nothing else under one", () => {
-        resources.forEach(({ rName, type, tags }) => {
-            const hasFocus = tags.some((tag) => clubAreas.includes(tag));
-            expect(hasFocus, `${rName} ${hasFocus ? "has a" : "has no"} focus`).toBe(type === resourceTypes.CLUB);
+    // An iSchool or UW group can also sit in a focus (such as the iStartup Lab), so only clubs need one.
+    test("files every club under at least one focus", () => {
+        resources.filter(({ type }) => type === resourceTypes.CLUB).forEach(({ rName, tags }) => {
+            expect(tags.some((tag) => clubAreas.includes(tag)), `${rName} has no focus`).toBe(true);
+        });
+    });
+
+    // The iSchool student club list this page is built from, by area, plus the clubs the page already had (marked).
+    // A club whose own description names more than one area is listed under each.
+    test("lists every club on the club list under each of its focuses", () => {
+        const clubsByArea = {
+            iOrgs: [
+                "Black in Informatics (Binfo)", "Women in Informatics (Winfo)", "iQueeries", "iMuslims", "iJournal",
+            ],
+            PM: ["Product Management Club @ UW", "Product Space @ UW", "Web Impact UW"],
+            Consulting: [
+                "Montlake Consulting Group", "UW Consulting Association (UWCA)",
+                "Technology Consulting Association @ UW", "Business Impact Group (BIG)",
+                "Information Consulting Group (ICG)",
+            ],
+            Entrepreneurship: ["DubHacks", "DubHacksNext", "iStartup Lab", "CSeed"],
+            "Software Engineering": [
+                "Husky Coding Project", "Society of Women Engineers UW (SWE UW)", "DubHacks", "CSeed", "DubsTech",
+                "Software Engineering Career Club (SWECC)", "Web Impact UW",
+                "Information Consulting Group (ICG)",
+                "AWS Student Builder Group @ UW", "Claude Builder Club @ UW", // not on the club list
+            ],
+            "DS/ML": [
+                "DubsTech", "Data Science Society at UW", "interactive intelligence (i2)",
+                "Information Consulting Group (ICG)",
+                "Claude Builder Club @ UW", "Comet @ UW", // not on the club list
+            ],
+            "UI/UX": [
+                "UX @ UW Club", "Women in UX", "UX Health @ UW", "CSeed", "DubsTech", "Web Impact UW",
+                "Information Consulting Group (ICG)",
+                "Figma @ UW", // not on the club list
+            ],
+            Cybersecurity: ["ThinkCyber UW", "Batman's Kitchen", "ISACA", "WiCyS UW"],
+        };
+        Object.entries(clubsByArea).forEach(([area, names]) => {
+            const inArea = resources.filter(({ tags }) => tags.includes(area)).map(({ rName }) => rName);
+            expect(inArea.sort(), area).toEqual([...names].sort());
+        });
+    });
+
+    // Identity-based clubs also count as DEI support.
+    test("files the identity-based clubs under DEI too", () => {
+        const dei = resources.filter(({ type, tags }) => type === resourceTypes.CLUB && tags.includes("DEI"));
+        expect(dei.map(({ rName }) => rName).sort()).toEqual([
+            "Black in Informatics (Binfo)", "Society of Women Engineers UW (SWE UW)", "WiCyS UW", "Women in Informatics (Winfo)",
+            "Women in UX", "iMuslims", "iQueeries",
+        ].sort());
+    });
+
+    test("links every resource over https", () => {
+        resources.filter(({ rLink }) => rLink).forEach(({ rName, rLink }) => expect(rLink, rName).toMatch(/^https:\/\//));
+    });
+
+    test("gives every club a logo", () => {
+        resources
+            .filter(({ type }) => type === resourceTypes.CLUB)
+            .forEach(({ rName, rImage }) => expect(rImage, rName).toBeTruthy());
+    });
+
+    // Logos load on a page of 40+ cards, so each stays small.
+    test("keeps WebP logos at 30 KB or less and every logo under 100 KB", () => {
+        const dir = "src/assets/logos";
+        readdirSync(dir).forEach((file) => {
+            const size = statSync(`${dir}/${file}`).size;
+            expect(size, file).toBeLessThanOrEqual(file.endsWith(".webp") ? 30 * 1024 : 100 * 1024);
         });
     });
 

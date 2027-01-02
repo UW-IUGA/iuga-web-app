@@ -14,7 +14,7 @@ import iqueeries_logo from "../logos/iqueeries-logo.png";
 import winfo_logo from "../logos/winfo-logo.jpeg";
 import binfo_logo from "../logos/binfo-logo.png";
 import isaca_logo from "../logos/isaca-logo.png";
-import imuslims_logo from "../logos/imuslims-logo.jpeg";
+import imuslims_logo from "../logos/imuslims.webp";
 import aws_student_builder_group_logo from "../logos/aws-student-builder-group.jpg";
 import claude_builder_club_logo from "../logos/claude-builder-club-uw.jpg";
 import comet_logo from "../logos/comet-uw.jpg";
@@ -27,6 +27,23 @@ import husky_coding_project_logo from "../logos/husky-coding-project.png";
 import tca_logo from "../logos/tca.jpg";
 import ux_uw_logo from "../logos/ux-uw.jpg";
 import product_space_logo from "../logos/product-space-logo-trimmed.webp";
+import ijournal_logo from "../logos/ijournal.webp";
+import pm_club_logo from "../logos/pm-club.webp";
+import montlake_consulting_group_logo from "../logos/montlake-consulting-group.webp";
+import uw_consulting_association_logo from "../logos/uw-consulting-association.webp";
+import business_impact_group_logo from "../logos/business-impact-group.webp";
+import information_consulting_group_logo from "../logos/information-consulting-group.webp";
+import istartup_lab_logo from "../logos/istartup-lab.webp";
+import swe_uw_logo from "../logos/swe-uw.webp";
+import swecc_logo from "../logos/swecc.webp";
+import web_impact_logo from "../logos/web-impact.webp";
+import data_science_society_logo from "../logos/data-science-society.webp";
+import interactive_intelligence_logo from "../logos/interactive-intelligence.webp";
+import women_in_ux_logo from "../logos/women-in-ux.webp";
+import ux_health_logo from "../logos/ux-health.webp";
+import thinkcyber_logo from "../logos/thinkcyber.webp";
+import batmans_kitchen_logo from "../logos/batmans-kitchen.webp";
+import wicys_uw_logo from "../logos/wicys-uw.webp";
 
 export const resources = [
   {
@@ -183,7 +200,7 @@ export const resources = [
     "rLink": "https://linktr.ee/binfouw",
     "rImage": binfo_logo,
     "type": "RSOs",
-    "tags": ["iOrgs"],
+    "tags": ["iOrgs", "DEI"],
     "summary": [
       "Community-driven organization fostering the professional, academic, and personal development of Black students in Informatics",
       "Its mission is to amplify the presence and successes of Black students in Informatics",
@@ -196,7 +213,7 @@ export const resources = [
     "rLink": "https://www.instagram.com/imuslims.uw/",
     "rImage": imuslims_logo,
     "type": "RSOs",
-    "tags": ["iOrgs"],
+    "tags": ["iOrgs", "DEI"],
     "summary": [
       "Student-led resources and community to help Muslim students at the iSchool thrive at UW and beyond",
       "Empowers students to be information and technology leaders through events that promote connection, establish networks, and build professional skills",
@@ -209,7 +226,7 @@ export const resources = [
     "rLink": "https://depts.washington.edu/ischoolq/",
     "rImage": iqueeries_logo,
     "type": "RSOs",
-    "tags": ["iOrgs"],
+    "tags": ["iOrgs", "DEI"],
     "summary": [
       "Safe, positive, and nurturing space for LGBTQIA+ and supportive ally students in the iSchool",
       "Fosters a strong, supportive queer community in the iSchool and UW at large, and promotes positive change and social justice in the information sciences",
@@ -231,10 +248,10 @@ export const resources = [
   {
     "rName": "Women in Informatics (Winfo)",
     "rDescription": "Women in Informatics supports ways to empower women to thrive as producers of technology. Winfo is a supportive network of women in technology fields who provide students with mentorship, resources and support toward career development and academic pursuits.",
-    "rLink": "http://winfo.ischool.uw.edu/",
+    "rLink": "https://ischool.uw.edu/diversity/resources/student-groups/winfo",
     "rImage": winfo_logo,
     "type": "RSOs",
-    "tags": ["iOrgs"],
+    "tags": ["iOrgs", "DEI"],
     "summary": [
       "Empowers women to thrive as producers of technology",
       "Supportive network of women in technology fields",
@@ -273,7 +290,7 @@ export const resources = [
     "rLink": "https://linktr.ee/claudeatuofwa?utm_source=ig&utm_medium=social&utm_content=link_in_bio",
     "rImage": claude_builder_club_logo,
     "type": "RSOs",
-    "tags": ["DS/ML"],
+    "tags": ["Software Engineering", "DS/ML"],
     "summary": [
       "Learn and build with AI",
       "Backed by Claude",
@@ -310,7 +327,7 @@ export const resources = [
     "rImage": product_space_logo,
     "rImageInset": true,
     "type": "RSOs",
-    "tags": ["PM/Consulting"],
+    "tags": ["PM"],
     "summary": [
       "Cultivating tomorrow's product leaders",
       "Part of a nationwide family of students in product",
@@ -383,9 +400,224 @@ export const resources = [
     "rLink": "https://linktr.ee/tca_uw?utm_source=ig&utm_medium=social&utm_content=link_in_bio",
     "rImage": tca_logo,
     "type": "RSOs",
-    "tags": ["PM/Consulting"],
+    "tags": ["Consulting"],
     "summary": [
       "The premier technology consultancy",
+    ],
+  },
+  {
+    "rName": "iJournal",
+    "rDescription": "iJournal is the UW Information School's student-run publication for thought pieces, research, opinions, and creative works about technology, information, and society.",
+    "rLink": "https://www.ijournaluw.com/",
+    "rImage": ijournal_logo,
+    "type": "RSOs",
+    "tags": ["iOrgs"],
+    "summary": [
+      "Student-run publication of the UW Information School",
+      "Publishes student thought pieces, research, opinions, and creative works",
+      "Takes submissions every quarter from undergraduates in any major",
+    ],
+  },
+  {
+    "rName": "Product Management Club @ UW",
+    "rDescription": "Product Management Club @ UW is a workshop-style community that offers resources, mentorship, and opportunities to students interested in a career in product management. It helps members pursue associate product manager roles through networking events, interview preparation, and project workshops.",
+    "rLink": "https://webimpactuw.github.io/pmclub-uw/",
+    "rImage": pm_club_logo,
+    "type": "RSOs",
+    "tags": ["PM"],
+    "summary": [
+      "Workshop-style community for students interested in product management",
+      "Resources and mentorship for pursuing associate product manager roles",
+      "Networking events, interview preparation, and project workshops",
+    ],
+  },
+  {
+    "rName": "Montlake Consulting Group",
+    "rDescription": "Montlake Consulting Group members consult on quarter-long strategy projects for Fortune 500 companies and startups, in teams of 4 to 5 consultants led by a student project manager. New members go through a quarter-long onboarding program that ends in a pitch deck competition.",
+    "rLink": "https://montlakeconsulting.com/",
+    "rImage": montlake_consulting_group_logo,
+    "type": "RSOs",
+    "tags": ["Consulting"],
+    "summary": [
+      "Quarter-long strategy projects for Fortune 500 companies and startups",
+      "Teams of 4 to 5 consultants led by a student project manager",
+      "New members train for a quarter, ending in a pitch deck competition",
+    ],
+  },
+  {
+    "rName": "UW Consulting Association (UWCA)",
+    "rDescription": "UWCA helps members build consulting knowledge and professional skills through weekly meetings with speaker panels, firm events, and interview prep workshops. Its PIVOT program matches mentees in groups of 3 to 4 with an upperclass mentor for 7 weeks of workshops, and UWCA runs 3 to 5 client engagements every quarter.",
+    "rLink": "https://www.uwconsulting.org/",
+    "rImage": uw_consulting_association_logo,
+    "type": "RSOs",
+    "tags": ["Consulting"],
+    "summary": [
+      "Weekly meetings with speaker panels, firm events, and interview prep workshops",
+      "PIVOT matches small groups with an upperclass mentor for 7 weeks of workshops",
+      "3 to 5 client engagements every quarter",
+    ],
+  },
+  {
+    "rName": "Business Impact Group (BIG)",
+    "rDescription": "Business Impact Group's student teams provide free consulting to small businesses, social impact organizations, and nonprofits, mainly on the west coast but also beyond it. Most new members begin in CORE, a quarter-long training series of weekly workshops.",
+    "rLink": "https://www.uwbig.com/",
+    "rImage": business_impact_group_logo,
+    "type": "RSOs",
+    "tags": ["Consulting"],
+    "summary": [
+      "Free consulting for small businesses, social impact organizations, and nonprofits",
+      "Clients mainly on the west coast, and some beyond it",
+      "Most new members begin in CORE, a quarter of weekly training workshops",
+    ],
+  },
+  {
+    "rName": "Information Consulting Group (ICG)",
+    "rDescription": "Information Consulting Group is a student-run RSO, affiliated with the iSchool, where Informatics and non-Informatics students deliver technology and strategy solutions to organizations. Its project teams do hands-on technical work, such as building websites, apps, and data tools, as well as strategy research. Members build skills across four tracks (data science and analytics, UI/UX design, software and technology, and cybersecurity), with workshops and networking to prepare for the consulting industry.",
+    "rLink": "https://www.linkedin.com/company/washingtonicg",
+    "rImage": information_consulting_group_logo,
+    "type": "RSOs",
+    "tags": ["Consulting", "Software Engineering", "DS/ML", "UI/UX"],
+    "summary": [
+      "Student-run technology consulting RSO affiliated with the iSchool, open to every major",
+      "Project teams build websites, apps, and data tools, and do strategy research",
+      "Skill tracks in data science, UI/UX design, software, and cybersecurity",
+    ],
+  },
+  {
+    "rName": "iStartup Lab",
+    "rDescription": "The iSchool's iStartup Lab helps students learn about entrepreneurship through courses and community events, meet other entrepreneurially minded iSchool students, and build new businesses and organizations. It offers micro grants to help iSchool startup teams with the upfront costs of launching, and its resources are open to students in every iSchool program.",
+    "rLink": "https://startup.ischool.uw.edu/",
+    "rImage": istartup_lab_logo,
+    "type": "iSchool",
+    "tags": ["Entrepreneurship"],
+    "summary": [
+      "Courses and community events about entrepreneurship",
+      "Micro grants to help iSchool startup teams with upfront costs",
+      "Open to students in every iSchool program",
+    ],
+  },
+  {
+    "rName": "Society of Women Engineers UW (SWE UW)",
+    "rDescription": "SWE UW is a student organization that empowers women and nonbinary engineers to find success in their careers, with programs and events that help more than 500 students build their network. It welcomes both members and non-members, and has scholarships for students who can't pay for membership.",
+    "rLink": "https://sweuw.org/",
+    "rImage": swe_uw_logo,
+    "type": "RSOs",
+    "tags": ["Software Engineering", "DEI"],
+    "summary": [
+      "Supports women and nonbinary engineers in their careers",
+      "Programs and events for more than 500 students",
+      "Welcomes members and non-members, with membership scholarships",
+    ],
+  },
+  {
+    "rName": "Software Engineering Career Club (SWECC)",
+    "rDescription": "SWECC is a student-led community that helps aspiring software engineers build the skills, experience, and connections to succeed in tech, through hands-on projects, mentorship, workshops, and a peer network. Its programs include mock interviews, mentorship from upperclassmen and alumni, and SWECC Labs, where students build open source projects together.",
+    "rLink": "https://www.swecc.org/",
+    "rImage": swecc_logo,
+    "type": "RSOs",
+    "tags": ["Software Engineering", "Jobs & internships"],
+    "summary": [
+      "Student-led community for aspiring software engineers",
+      "Mock interviews and mentorship from upperclassmen and alumni",
+      "SWECC Labs, where students build open source projects together",
+    ],
+  },
+  {
+    "rName": "Web Impact UW",
+    "rDescription": "Web Impact is a UW RSO that teaches web design and development in weekly workshops for all skill levels. Its student teams build free websites for local communities and organizations in the Seattle area, prioritizing underserved communities.",
+    "rLink": "https://webimpactuw.org/",
+    "rImage": web_impact_logo,
+    "type": "RSOs",
+    "tags": ["Software Engineering", "UI/UX", "PM"],
+    "summary": [
+      "Weekly web design and development workshops for all skill levels",
+      "Student teams build free websites for Seattle-area organizations",
+      "Projects prioritize underserved communities",
+    ],
+  },
+  {
+    "rName": "Data Science Society at UW",
+    "rDescription": "The Data Science Society at UW makes data science accessible to students from all disciplines, and welcomes all UW students regardless of discipline or experience level. Members learn through hands-on workshops, mentorship, and team projects in data science and AI.",
+    "rLink": "https://data-science-society-at-uw.github.io/club-website/",
+    "rImage": data_science_society_logo,
+    "type": "RSOs",
+    "tags": ["DS/ML"],
+    "summary": [
+      "Makes data science accessible to students from all disciplines",
+      "Open to all UW students at any experience level",
+      "Hands-on workshops, mentorship, and team data science projects",
+    ],
+  },
+  {
+    "rName": "interactive intelligence (i2)",
+    "rDescription": "interactive intelligence (i2) is UW's student-led NeuroAI education and research organization. Its Intro Course teaches the fundamentals of machine learning and neuroscience to students with no prior background, and its Research Room takes members through a research project over two quarters, from first question to final poster.",
+    "rLink": "https://uw-i2.org/",
+    "rImage": interactive_intelligence_logo,
+    "type": "RSOs",
+    "tags": ["DS/ML"],
+    "summary": [
+      "Student-led NeuroAI education and research organization",
+      "Intro course on machine learning and neuroscience, no background needed",
+      "Research Room takes members from first question to final poster over two quarters",
+    ],
+  },
+  {
+    "rName": "Women in UX",
+    "rDescription": "Women in UX is a community for women and gender-expansive designers that connects women at UW in user experience and related fields through community and career-building events. It hosts an annual conference, industry networking, and portfolio reviews, and is open to undergraduate and graduate students of any gender.",
+    "rLink": "https://students.washington.edu/wiux/",
+    "rImage": women_in_ux_logo,
+    "type": "RSOs",
+    "tags": ["UI/UX", "DEI"],
+    "summary": [
+      "Community for women and gender-expansive designers",
+      "An annual conference, industry networking, and portfolio reviews",
+      "Open to undergraduate and graduate students of any gender",
+    ],
+  },
+  {
+    "rName": "UX Health @ UW",
+    "rDescription": "UX Health @ UW empowers students at the University of Washington to improve healthcare through research and design.",
+    "rLink": "https://www.instagram.com/uxhealthuw/",
+    "rImage": ux_health_logo,
+    "type": "RSOs",
+    "tags": ["UI/UX"],
+    "summary": [
+      "Empowers UW students to improve healthcare through research and design",
+    ],
+  },
+  {
+    "rName": "ThinkCyber UW",
+    "rDescription": "ThinkCyber UW is an inclusive, hands-on cybersecurity community for all backgrounds.",
+    "rLink": "https://linktr.ee/thinkcyberuw",
+    "rImage": thinkcyber_logo,
+    "type": "RSOs",
+    "tags": ["Cybersecurity"],
+    "summary": [
+      "Inclusive, hands-on cybersecurity community for all backgrounds",
+    ],
+  },
+  {
+    "rName": "Batman's Kitchen",
+    "rDescription": "Batman's Kitchen is a cybersecurity club at UW Seattle, welcoming to every level of experience. It holds weekly talks, and its members train for and host competitions where teams solve security challenges.",
+    "rLink": "https://www.batmans.kitchen/",
+    "rImage": batmans_kitchen_logo,
+    "type": "RSOs",
+    "tags": ["Cybersecurity"],
+    "summary": [
+      "Cybersecurity club at UW Seattle, open to every level of experience",
+      "Weekly talks, plus competitions where teams solve security challenges",
+    ],
+  },
+  {
+    "rName": "WiCyS UW",
+    "rDescription": "WiCyS UW is the University of Washington student chapter of Women in CyberSecurity, promoting women in cybersecurity through networking, career insights, and workshops.",
+    "rLink": "https://www.instagram.com/wicys.uw/",
+    "rImage": wicys_uw_logo,
+    "type": "RSOs",
+    "tags": ["Cybersecurity", "DEI"],
+    "summary": [
+      "UW student chapter of Women in CyberSecurity",
+      "Networking, career insights, and workshops for women in cybersecurity",
     ],
   },
 ];

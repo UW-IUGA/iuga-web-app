@@ -209,18 +209,17 @@ describe("layoutOverlaps", () => {
 
 describe("overlapBox", () => {
     it("gives a lone event the whole column", () => {
-        expect(overlapBox(0, 1)).toEqual({ left: 0, width: 100, layer: 0 });
+        expect(overlapBox(0, 1)).toEqual({ left: 0, width: 100 });
     });
 
     it("steps each overlapping event right by an equal share", () => {
         expect([0, 1, 2].map((i) => overlapBox(i, 3).left)).toEqual([0, 100 / 3, 200 / 3]);
     });
 
-    it("lets every event but the last reach on under its neighbour", () => {
-        const share = 100 / 3;
-        expect(overlapBox(0, 3).width).toBeGreaterThan(share);
-        expect(overlapBox(1, 3).width).toBeGreaterThan(share);
-        expect(overlapBox(2, 3).width).toBeCloseTo(share);
+    it("keeps every lane inside its own share", () => {
+        expect([0, 1, 2].map((index) => overlapBox(index, 3).width)).toEqual(
+            Array(3).fill(100 / 3),
+        );
     });
 
     it("never runs past the right edge of the day column", () => {
@@ -231,14 +230,39 @@ describe("overlapBox", () => {
             }
         }
     });
-
-    it("stacks later columns over earlier ones", () => {
-        expect(overlapBox(2, 3).layer).toBeGreaterThan(overlapBox(1, 3).layer);
-        expect(overlapBox(1, 3).layer).toBeGreaterThan(overlapBox(0, 3).layer);
-    });
 });
 
 describe("buildDayColumns", () => {
+    it("opens up a late tile over the unlabeled body of a same-day event", () => {
+        const [day] = buildDayColumns(
+            [new Date("2026-10-22T20:00:00Z")],
+            [
+                normalizeEvent(raw("workshop", "2026-10-22T17:00:00Z", "2026-10-22T22:30:00Z")),
+                normalizeEvent(raw("early", "2026-10-22T17:15:00Z", "2026-10-22T17:30:00Z")),
+                normalizeEvent(raw("late", "2026-10-22T19:00:00Z", "2026-10-22T19:15:00Z")),
+            ],
+        );
+        const [workshop, early, late] = day.events;
+        expect([workshop.columnCount, early.columnCount]).toEqual([2, 2]);
+        expect(late.columnCount).toBe(1);
+        expect(late.overBackdrop).toBe(true);
+    });
+
+    it("opens up a late tile over the unlabeled body of an overnight event", () => {
+        const [day] = buildDayColumns(
+            [new Date("2026-10-22T20:00:00Z")],
+            [
+                normalizeEvent(raw("overnight", "2026-10-21T17:00:00Z", "2026-10-22T22:30:00Z")),
+                normalizeEvent(raw("early", "2026-10-22T07:15:00Z", "2026-10-22T07:30:00Z")),
+                normalizeEvent(raw("late", "2026-10-22T19:00:00Z", "2026-10-22T19:15:00Z")),
+            ],
+        );
+        const [overnight, early, late] = day.events;
+        expect(overnight.endMinutes).toBe(930);
+        expect([overnight.columnCount, early.columnCount]).toEqual([2, 2]);
+        expect(late.columnCount).toBe(1);
+        expect(late.overBackdrop).toBe(true);
+    });
     const week = () => buildWeekDates(new Date("2026-10-20T20:00:00.000Z"));
     const events = [
         normalizeEvent(raw("a", "2026-10-20T17:00:00Z", "2026-10-20T18:30:00Z")),
@@ -259,6 +283,19 @@ describe("buildDayColumns", () => {
         const earliest = tuesday.events.reduce((a, b) => (a.top < b.top ? a : b));
         expect(earliest.top).toBe((600 / 1440) * 100);
         expect(earliest.height).toBe((90 / 1440) * 100);
+    });
+
+    it("packs short events based on their readable tile height, not just actual duration", () => {
+        const [tuesday] = buildDayColumns(
+            [new Date("2026-10-20T20:00:00Z")],
+            [
+                normalizeEvent(raw("a", "2026-10-20T17:00:00Z", "2026-10-20T17:15:00Z")),
+                normalizeEvent(raw("b", "2026-10-20T17:15:00Z", "2026-10-20T17:30:00Z")),
+            ],
+        );
+        expect(tuesday.events.map((item) => item.columnCount)).toEqual([2, 2]);
+        expect(tuesday.events[0].height).toBeGreaterThan((15 / 1440) * 100);
+        expect(tuesday.events[0].endMinutes).toBe(615);
     });
 
     it("renders the overlapping pair two columns wide", () => {

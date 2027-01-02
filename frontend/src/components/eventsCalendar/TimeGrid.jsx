@@ -1,14 +1,22 @@
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import useNow from "../../hooks/useNow";
-import { colorForLabels, formatClockTime, formatWeekday, overlapBox, zonedParts } from "../../utils/calendar/calendar";
+import {
+    colorForLabels,
+    formatClockTime,
+    formatWeekday,
+    GRID_HOUR_HEIGHT,
+    GRID_MIN_TILE_MINUTES,
+    overlapBox,
+    zonedParts,
+} from "../../utils/calendar/calendar";
 import { firstEvent, scrollTopFor } from "../../utils/calendar/gridScroll";
 
 // Where to land on a day or week with no events, other than today.
 // Mid-morning shows a likely stretch rather than six empty hours above it.
 const DEFAULT_SCROLL_HOUR = 7;
 
-// In pixels, so it has to agree with _time-grid.scss.
-const HOUR_HEIGHT = 48;
+const MIN_LANE_WIDTH = 64;
+const MIN_MINUTES_FOR_TIME = 50;
 
 const HOURS = Array.from({ length: 24 }, (_, index) => index);
 
@@ -26,8 +34,25 @@ function hourLabel(hour) {
  * views share one component with a different column count. Event and column
  * presses are reported to the caller; the selected event stays the caller's.
  */
-function TimeGrid({ columns, onPickEvent, openEventKey = null, onPickColumn }) {
+function TimeGrid({ columns, onPickEvent, openEventKey = null, onPickColumn, onViewDay }) {
     const scrollRef = useRef(null);
+    const bodyRef = useRef(null);
+    const [laneLimit, setLaneLimit] = useState(Infinity);
+
+    useLayoutEffect(() => {
+        if (!onViewDay) return;
+        const column = bodyRef.current?.querySelector(".grid__col");
+        if (!column) return;
+        const measure = () => {
+            const width = column.clientWidth;
+            if (width) setLaneLimit(Math.max(1, Math.floor(width / MIN_LANE_WIDTH)));
+        };
+        measure();
+        if (typeof ResizeObserver === "undefined") return;
+        const observer = new ResizeObserver(measure);
+        observer.observe(column);
+        return () => observer.disconnect();
+    }, [columns.length, onViewDay]);
     const now = useNow();
     const nowParts = zonedParts(now);
 
@@ -48,8 +73,8 @@ function TimeGrid({ columns, onPickEvent, openEventKey = null, onPickColumn }) {
         const scroller = scrollRef.current;
         if (!scroller) return;
         scroller.scrollTop = first
-            ? scrollTopFor(first, HOUR_HEIGHT)
-            : (anyToday ? Math.max(nowParts.hour - 2, 0) : DEFAULT_SCROLL_HOUR) * HOUR_HEIGHT;
+            ? scrollTopFor(first, GRID_HOUR_HEIGHT)
+            : (anyToday ? Math.max(nowParts.hour - 2, 0) : DEFAULT_SCROLL_HOUR) * GRID_HOUR_HEIGHT;
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [scrollKey]);
 
@@ -81,7 +106,7 @@ function TimeGrid({ columns, onPickEvent, openEventKey = null, onPickColumn }) {
                     ))}
                 </div>
 
-                <div className="grid__body">
+                <div className="grid__body" ref={bodyRef}>
                     <div className="grid__gutter" aria-hidden="true">
                         {HOURS.map((hour) => (
                             <div className="grid__gutter-cell" key={hour}>
@@ -111,8 +136,33 @@ function TimeGrid({ columns, onPickEvent, openEventKey = null, onPickColumn }) {
                             )}
 
                             {column.events.map((item) => {
-                                const box = overlapBox(item.columnIndex, item.columnCount);
                                 const key = `${item.event.id}-${item.startMinutes}`;
+                                if (onViewDay && item.columnCount > laneLimit) {
+                                    return item.clusterSize ? (
+                                        <button
+                                            key={key}
+                                            type="button"
+                                            className="grid__event grid__event--button grid__event--more"
+                                            aria-label={`View ${item.clusterSize} more events on ${formatWeekday(column.date)} ${column.parts.day}`}
+                                            style={{
+                                                top: `${item.top}%`,
+                                                height: `${(GRID_MIN_TILE_MINUTES * GRID_HOUR_HEIGHT) / 60}px`,
+                                            }}
+                                            onClick={(click) => {
+                                                click.stopPropagation();
+                                                onViewDay(column.date);
+                                            }}
+                                        >
+                                            <span>+{item.clusterSize}</span> <span>more</span>
+                                        </button>
+                                    ) : null;
+                                }
+
+                                const box =
+                                    item.overBackdrop && item.columnCount === 1
+                                        ? { left: 12, width: 88 }
+                                        : overlapBox(item.columnIndex, item.columnCount);
+                                const compact = item.displayEndMinutes - item.startMinutes < MIN_MINUTES_FOR_TIME;
                                 const Event = onPickEvent ? "button" : "div";
                                 const eventButtonProps = onPickEvent
                                     ? {
@@ -138,7 +188,7 @@ function TimeGrid({ columns, onPickEvent, openEventKey = null, onPickColumn }) {
                                 return (
                                     <Event
                                         key={key}
-                                        className={`grid__event${onPickEvent ? " grid__event--button" : ""}`}
+                                        className={`grid__event${onPickEvent ? " grid__event--button" : ""}${item.isBackdrop ? " grid__event--backdrop" : ""}`}
                                         {...eventButtonProps}
                                         style={{
                                             top: `${item.top}%`,
@@ -147,14 +197,15 @@ function TimeGrid({ columns, onPickEvent, openEventKey = null, onPickColumn }) {
                                             // the day's borders.
                                             left: `calc(${box.left}% + 1px)`,
                                             width: `calc(${box.width}% - 2px)`,
-                                            zIndex: 2 + box.layer,
                                             backgroundColor: colorForLabels(item.event.labels),
                                         }}
                                     >
                                         {/* Spans, not paragraphs: a button may only hold phrasing
                         content. */}
                                         <span className="grid__event-name">{item.event.name}</span>
-                                        <span className="grid__event-time">{formatClockTime(item.event.start)}</span>
+                                        <span className={`grid__event-time${compact ? " sr-only" : ""}`}>
+                                            {formatClockTime(item.event.start)}
+                                        </span>
                                     </Event>
                                 );
                             })}

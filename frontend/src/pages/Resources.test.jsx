@@ -11,7 +11,7 @@ const resources = [
         rLink: "https://academicsupport.uw.edu/clue/",
         rImage: null,
         type: "UW",
-        tags: ["Academic"],
+        tags: ["Advising & Tutoring"],
         summary: [],
     },
     {
@@ -20,7 +20,7 @@ const resources = [
         rLink: "https://ischool.uw.edu/career",
         rImage: null,
         type: "iSchool",
-        tags: ["Jobs & internships"],
+        tags: ["Jobs & Internships"],
         summary: [],
     },
     {
@@ -90,7 +90,8 @@ describe("ResourcesPage", () => {
     });
 
     test("counts repeated URL tags as a single filter", () => {
-        renderResourcesPage(resources, "/resources?tags=Academic,Academic");
+        const tag = encodeURIComponent("Advising & Tutoring");
+        renderResourcesPage(resources, `/resources?tags=${tag},${tag}`);
 
         expect(screen.getByRole("button", { name: "Clear all 1 filter" })).toBeInTheDocument();
     });
@@ -213,7 +214,7 @@ describe("ResourcesPage", () => {
             .getAllByRole("checkbox")
             .map((box) => box.closest("label").textContent.replace(/\d+$/, "").trim());
         expect(options("Category")).toEqual(["RSOs", "iSchool", "UW"]);
-        expect(options("Support")).toEqual(["Academic", "Jobs & internships", "Mental Health", "DEI"]);
+        expect(options("Support")).toEqual(["Advising & Tutoring", "Jobs & Internships", "Mental Health", "DEI"]);
     });
 
     // Every club is social, so Social, Career and Community say nothing on this page (they stay on Events).
@@ -244,18 +245,32 @@ describe("ResourcesPage", () => {
         expect(resultCards()).toHaveLength(2);
     });
 
+    test("narrows a focus to research when Research is also picked", () => {
+        const lab = (rName, tags) => club(rName, { type: "iSchool", tags: [...tags, "Research"] });
+        renderResourcesPage([lab("DataLab", ["DS/ML"]), lab("ACE Lab", ["UI/UX"]), club("Data Club", { tags: ["DS/ML"] })]);
+
+        fireEvent.click(screen.getByRole("checkbox", { name: /^DS\/ML/ }));
+        expect(resultCards()).toHaveLength(2);
+        expect(screen.getByRole("checkbox", { name: /^Research/ })).toHaveAccessibleName("Research 1");
+
+        fireEvent.click(screen.getByRole("checkbox", { name: /^Research/ }));
+        expect(resultCards()).toHaveLength(1);
+        expect(screen.getByRole("heading", { name: "DataLab" })).toBeInTheDocument();
+        expect(screen.getByRole("checkbox", { name: /^UI\/UX/ })).toHaveAccessibleName("UI/UX 1");
+    });
+
     test("narrows results with tag filters and clears them all", () => {
         renderResourcesPage();
         expect(clearAllButton()).not.toBeInTheDocument();
 
-        fireEvent.click(screen.getByRole("checkbox", { name: /^Jobs & internships/ }));
+        fireEvent.click(screen.getByRole("checkbox", { name: /^Jobs & Internships/ }));
         fireEvent.change(screen.getByRole("combobox", { name: "Search" }), { target: { value: "advising" } });
         expect(resultCards()).toHaveLength(1);
-        expect(screen.getByText("1 resource · Jobs & internships")).toBeInTheDocument();
+        expect(screen.getByText("1 resource · Jobs & Internships")).toBeInTheDocument();
 
         fireEvent.click(clearAllButton());
         expect(resultCards()).toHaveLength(3);
-        expect(screen.getByRole("checkbox", { name: /^Jobs & internships/ })).not.toBeChecked();
+        expect(screen.getByRole("checkbox", { name: /^Jobs & Internships/ })).not.toBeChecked();
         expect(screen.getByRole("combobox", { name: "Search" })).toHaveValue("");
         expect(clearAllButton()).not.toBeInTheDocument();
     });
@@ -278,7 +293,7 @@ describe("ResourcesPage", () => {
     });
 
     // A folded group would otherwise hide the filter just picked, and the reader could not see it or untick it.
-    test.each(["DEI", "Academic"])("opens a folded Support group when the suggested %s tag is picked", (tag) => {
+    test.each(["DEI", "Advising & Tutoring"])("opens a folded Support group when the suggested %s tag is picked", (tag) => {
         renderResourcesPage();
         fireEvent.click(screen.getByRole("button", { name: "Support" }));
         expect(screen.getByRole("button", { name: "Support" })).toHaveAttribute("aria-expanded", "false");
@@ -316,20 +331,20 @@ describe("ResourcesPage", () => {
         expect(toggle).toHaveAttribute("aria-expanded", "false");
     });
 
-    // Support holds the mental health and academic filters, so no group hides its options until the reader folds it.
+    // Support holds the mental health and advising filters, so no group hides its options until the reader folds it.
     test("opens every group, and folds one when its name is clicked", () => {
         renderResourcesPage();
 
         const toggle = (name) => screen.getByRole("button", { name });
         ["Category", "Support", "Focus"].forEach((name) => expect(toggle(name)).toHaveAttribute("aria-expanded", "true"));
-        expect(screen.getByRole("checkbox", { name: /^Academic/ })).toBeInTheDocument();
+        expect(screen.getByRole("checkbox", { name: /^Advising & Tutoring/ })).toBeInTheDocument();
 
         fireEvent.click(toggle("Support"));
         expect(toggle("Support")).toHaveAttribute("aria-expanded", "false");
-        expect(screen.queryByRole("checkbox", { name: /^Academic/ })).not.toBeInTheDocument();
+        expect(screen.queryByRole("checkbox", { name: /^Advising & Tutoring/ })).not.toBeInTheDocument();
 
         fireEvent.click(toggle("Support"));
-        expect(screen.getByRole("checkbox", { name: /^Academic/ })).toBeInTheDocument();
+        expect(screen.getByRole("checkbox", { name: /^Advising & Tutoring/ })).toBeInTheDocument();
     });
 
     test("invites searching within the results once a tag is picked", () => {
@@ -364,14 +379,14 @@ describe("ResourcesPage", () => {
     test("opens an older career link filtered to jobs and internships", () => {
         renderResourcesPage(resources, `/resources?category=${resourceTags.CAREER}`);
 
-        expect(screen.getByRole("checkbox", { name: /^Jobs & internships/ })).toBeChecked();
+        expect(screen.getByRole("checkbox", { name: /^Jobs & Internships/ })).toBeChecked();
         expect(resultCards()).toHaveLength(1);
     });
 
     test("opens filtered to the category named in an older link", () => {
         renderResourcesPage(resources, `/resources?category=${resourceTags.ACADEMIC}`);
 
-        expect(screen.getByRole("checkbox", { name: /^Academic/ })).toBeChecked();
+        expect(screen.getByRole("checkbox", { name: /^Advising & Tutoring/ })).toBeChecked();
         expect(resultCards()).toHaveLength(1);
     });
 

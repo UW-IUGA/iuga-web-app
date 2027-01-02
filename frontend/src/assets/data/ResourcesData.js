@@ -39,6 +39,20 @@ import istartup_lab_logo from "../logos/istartup-lab.webp";
 import swe_uw_logo from "../logos/swe-uw.webp";
 import swecc_logo from "../logos/swecc.webp";
 import web_impact_logo from "../logos/web-impact.webp";
+import calma_logo from "../logos/calma.png";
+import cip_logo from "../logos/cip.png";
+import create_logo from "../logos/create.png";
+import raise_logo from "../logos/raise.png";
+import tascha_logo from "../logos/tascha.jpg";
+import ace_lab_logo from "../logos/ace-lab.png";
+import gamer_group_logo from "../logos/gamer-group.jpg";
+import infoseeking_lab_logo from "../logos/infoseeking-lab.png";
+import muse_logo from "../logos/muse.png";
+import user_empowerment_lab_logo from "../logos/user-empowerment-lab.png";
+import vsd_lab_logo from "../logos/vsd-lab.jpg";
+import vsrs_logo from "../logos/vsrs.png";
+import dub_group_logo from "../logos/dub-group.jpg";
+import pit_un_logo from "../logos/pit-un.jpg";
 import data_science_society_logo from "../logos/data-science-society.webp";
 import interactive_intelligence_logo from "../logos/interactive-intelligence.webp";
 import women_in_ux_logo from "../logos/women-in-ux.webp";
@@ -54,7 +68,7 @@ export const resources = [
     "rLink": "https://ischool.uw.edu/advising-support",
     "rImage": ischool_logo,
     "type": "iSchool",
-    "tags": ["Academic"],
+    "tags": ["Advising & Tutoring"],
     "summary": [
       "iSchool staff support you as you explore, develop, and pursue opportunities that align with your life and career goals",
       "Graduate admissions, academic, and career advisors, with advising hours and scheduling instructions",
@@ -67,7 +81,7 @@ export const resources = [
     "rLink": "https://ischool.uw.edu/advising-support/peer-advisors",
     "rImage": ischool_logo,
     "type": "iSchool",
-    "tags": ["Academic"],
+    "tags": ["Advising & Tutoring"],
     "summary": [
       "The Informatics Peer Advisor team meets with current INFO students",
       "Also meets with current UW students who are considering applying to the Informatics major",
@@ -79,7 +93,7 @@ export const resources = [
     "rLink": "https://academicsupport.uw.edu/clue/",
     "rImage": uw_logo,
     "type": "UW",
-    "tags": ["Academic"],
+    "tags": ["Advising & Tutoring"],
     "summary": [
       "Academic support and tutoring program",
       "Designed to help students succeed in their UW coursework",
@@ -91,7 +105,7 @@ export const resources = [
     "rLink": "https://canvas.uw.edu/courses/1614908",
     "rImage": canvas_logo,
     "type": "iSchool",
-    "tags": ["Jobs & internships"],
+    "tags": ["Jobs & Internships"],
     "summary": [
       "One-on-one advising for professional development goals and the job search",
       "Help with job search strategies and specific opportunities",
@@ -104,7 +118,7 @@ export const resources = [
     "rLink": "https://ischool.uw.edu/alumni/get-involved/imentorship",
     "rImage": ischool_logo,
     "type": "iSchool",
-    "tags": ["Jobs & internships"],
+    "tags": ["Jobs & Internships"],
     "summary": [
       "Work closely, one-on-one, with an information professional as you pursue your professional dreams",
       "They can provide insight, guidance, and support, and help you jumpstart a professional network",
@@ -117,7 +131,7 @@ export const resources = [
     "rLink": "https://iss.washington.edu/f1-employment/off-campus-employment-f1/cpt/",
     "rImage": uw_logo,
     "type": "UW",
-    "tags": ["Jobs & internships"],
+    "tags": ["Jobs & Internships"],
     "summary": [
       "Serves as work authorization for students on F-1 visas while studying at UW",
       "Learn practical skills related to your major through different types of activities",
@@ -129,7 +143,7 @@ export const resources = [
     "rLink": "https://iss.washington.edu/f1-employment/post-completion/",
     "rImage": uw_logo,
     "type": "UW",
-    "tags": ["Jobs & internships"],
+    "tags": ["Jobs & Internships"],
     "summary": [
       "Temporary work authorization in the United States",
       "For international students on F-1 visas",
@@ -141,7 +155,7 @@ export const resources = [
     "rLink": "https://iss.washington.edu/f1-employment/on-campus/",
     "rImage": uw_logo,
     "type": "UW",
-    "tags": ["Jobs & internships"],
+    "tags": ["Jobs & Internships"],
     "summary": [
       "On-campus work option for F-1 international students",
       "Earn money and gain work experience while maintaining your visa status",
@@ -508,11 +522,262 @@ export const resources = [
     "rLink": "https://startup.ischool.uw.edu/",
     "rImage": istartup_lab_logo,
     "type": "iSchool",
-    "tags": ["Entrepreneurship"],
+    "tags": ["Entrepreneurship", "Research"],
     "summary": [
       "Courses and community events about entrepreneurship",
       "Micro grants to help iSchool startup teams with upfront costs",
       "Open to students in every iSchool program",
+    ],
+  },
+  {
+    "rName": "Center for Advances in Libraries, Museums and Archives (CALMA)",
+    "rDescription": "The Center for Advances in Libraries, Museums and Archives (CALMA) is an iSchool research center that studies systems of knowledge, their production, collection, and access. It connects researchers, educators, and professionals, with research on the well-being impact of libraries, archives, and museums, Indigenous sovereignty, and open and equitable access to information.",
+    "rLink": "https://calma.ischool.uw.edu/",
+    "rImage": calma_logo,
+    "type": "iSchool",
+    "tags": ["Research"],
+    "summary": [
+      "iSchool center studying how knowledge is produced, collected, and accessed",
+      "Connects researchers, educators, and professionals in libraries, museums, and archives",
+      "Research on well-being, Indigenous sovereignty, and open access to information",
+    ],
+  },
+  {
+    "rName": "Center for Digital Youth",
+    "rDescription": "Researchers in the Center for Digital Youth explore how new and future technologies shape young people's lives, with the goal of digital experiences that support youth learning, well-being, and development. Its research covers areas such as teen well-being online, technology in early childhood, learning sciences and design, and AI and algorithmic literacy.",
+    "rLink": "https://digitalyouth.uw.edu/",
+    "rImage": ischool_logo,
+    "type": "iSchool",
+    "tags": ["DS/ML", "UI/UX", "Research"],
+    "summary": [
+      "Studies the role of new technologies in young people's lives",
+      "Aims for digital experiences that support youth learning, well-being, and development",
+      "Research on teen well-being online, early childhood tech, design, and AI literacy",
+    ],
+  },
+  {
+    "rName": "Center for an Informed Public (CIP)",
+    "rDescription": "The Center for an Informed Public (CIP) helps individuals, communities, and institutions navigate complex information environments, with interdisciplinary research and education on how misinformation and disinformation spread. Current UW students interested in working with the center can express interest through its online form.",
+    "rLink": "https://www.cip.uw.edu/",
+    "rImage": cip_logo,
+    "type": "iSchool",
+    "tags": ["Research"],
+    "summary": [
+      "Helps people and communities navigate complex information environments",
+      "Research and education on how misinformation and disinformation spread",
+      "UW students can express interest in working with the center",
+    ],
+  },
+  {
+    "rName": "Center for Research and Education on Accessible Technology and Experiences (CREATE)",
+    "rDescription": "The Center for Research and Education on Accessible Technology and Experiences (CREATE) works to make technology accessible and to make the world accessible through technology, with research on areas such as AI and machine learning, device and desktop access, mobility, and physical computing. UW students interested in accessibility can become student members, who are eligible for minigrants to support accessibility research projects.",
+    "rLink": "https://create.uw.edu/",
+    "rImage": create_logo,
+    "type": "iSchool",
+    "tags": ["DS/ML", "UI/UX", "Research"],
+    "summary": [
+      "Works to make technology accessible, and the world accessible through technology",
+      "Research on AI, device and desktop access, mobility, and physical computing",
+      "Student members can get minigrants for accessibility research projects",
+    ],
+  },
+  {
+    "rName": "Institute for Neurodiversity and Employment",
+    "rDescription": "The Institute for Neurodiversity and Employment works to create meaningful employment opportunities and career experiences for neurodivergent people, bringing together scholars and practitioners from many disciplines. Its research investigates effective employment practices, assistive technologies, and mental health and behavioral support for employment.",
+    "rLink": "https://neurodiversity.uw.edu/",
+    "rImage": ischool_logo,
+    "type": "iSchool",
+    "tags": ["Research", "DEI"],
+    "summary": [
+      "Creates employment opportunities and career experiences for neurodivergent people",
+      "Brings together scholars and practitioners from many disciplines",
+      "Research on employment practices, assistive technology, and support for employment",
+    ],
+  },
+  {
+    "rName": "RAISE",
+    "rDescription": "RAISE is a center at the UW Information School working toward AI that serves the public good, builds trust, and supports open innovation. Its research covers AI for the public sector and the sciences, how AI systems justify their claims, and small, open models that communities can adapt and govern, and students are welcome to join its community.",
+    "rLink": "https://raise.uw.edu/",
+    "rImage": raise_logo,
+    "type": "iSchool",
+    "tags": ["DS/ML", "Research"],
+    "summary": [
+      "Works toward AI that serves the public good and builds trust",
+      "Research on AI for the public sector, how AI justifies claims, and open models",
+      "Students can join its community and contact faculty whose work matches theirs",
+    ],
+  },
+  {
+    "rName": "Technology & Social Change Group (TASCHA)",
+    "rDescription": "The Technology & Social Change Group (TASCHA) is a center for multidisciplinary research at the UW Information School that explores the role of digital technologies in building more open, inclusive, and equitable societies, with a particular focus on underrepresented and marginalized groups. Its projects include research on internet connectivity in public libraries and a gamified approach to building resilience to misinformation.",
+    "rLink": "https://tascha.uw.edu/",
+    "rImage": tascha_logo,
+    "type": "iSchool",
+    "tags": ["Research"],
+    "summary": [
+      "Studies how digital technology can build open, inclusive, and equitable societies",
+      "Particular focus on underrepresented and marginalized groups",
+      "Projects on public library internet access and misinformation resilience",
+    ],
+  },
+  {
+    "rName": "Accessible Computing Experiences Lab (ACE Lab)",
+    "rDescription": "The Accessible Computing Experiences Lab (ACE Lab) brings together information scientists and computer scientists to do original research in human-computer interaction. Its mission is to create interactive technologies that improve people's access to and experience of computers and information, especially for people with disabilities, using approaches such as AI, sensing, user modeling, and design thinking. Undergraduates and master's students interested in an HCI research project can contact the lab, and should expect to take part for at least two quarters.",
+    "rLink": "https://depts.washington.edu/acelab/",
+    "rImage": ace_lab_logo,
+    "rImageInset": true,
+    "type": "iSchool",
+    "tags": ["DS/ML", "UI/UX", "Research"],
+    "summary": [
+      "HCI research by information scientists and computer scientists",
+      "Builds technology that improves access to computers, especially for people with disabilities",
+      "Undergraduates and master's students can ask about joining a research project",
+    ],
+  },
+  {
+    "rName": "Code & Cognition Lab",
+    "rDescription": "The Code & Cognition Lab studies the human aspects of programming, with students defining their own projects within the scope of its director's interests. Its current interests include programmable media that supports all learners' abilities and languages, and culturally responsive computing teaching, and UW undergraduate and master's students can join through the lab's Wordplay project, an accessible, multilingual educational programming language.",
+    "rLink": "https://faculty.washington.edu/ajko/lab",
+    "rImage": ischool_logo,
+    "type": "iSchool",
+    "tags": ["Software Engineering", "Research"],
+    "summary": [
+      "Studies the human side of programming",
+      "Research on accessible, multilingual programming and culturally responsive computing teaching",
+      "UW undergrad and master's students can join through its Wordplay project",
+    ],
+  },
+  {
+    "rName": "Design and Social Justice Studio",
+    "rDescription": "The Design and Social Justice Studio is an interdisciplinary research group that examines the ethical and political dimensions of emerging technologies. Grounded in a commitment to social justice, it explores how values shape design and research practices, with an emphasis on equity, access, and inclusion, in a collaborative, cross-disciplinary environment that values diverse perspectives.",
+    "rLink": "https://faculty.washington.edu/nassimi/studio/",
+    "rImage": ischool_logo,
+    "type": "iSchool",
+    "tags": ["UI/UX", "Research"],
+    "summary": [
+      "Studies the ethics and politics of emerging technologies",
+      "Explores how values shape design and research, with a focus on equity",
+      "Collaborative, cross-disciplinary research environment",
+    ],
+  },
+  {
+    "rName": "GAMER Group",
+    "rDescription": "The GAMER Group explores new ideas and approaches for organizing and providing access to video games and interactive media, particularly from a user-centered perspective, including understanding user behavior related to games and using games for informal learning. Students can apply to volunteer on its research projects, and students looking for game-related Capstone projects can find opportunities with the group.",
+    "rLink": "https://gamer.ischool.uw.edu/",
+    "rImage": gamer_group_logo,
+    "type": "iSchool",
+    "tags": ["Research"],
+    "summary": [
+      "Research on organizing and providing access to video games and interactive media",
+      "Studies user behavior around games and games for informal learning",
+      "Students can apply to volunteer or find game-related Capstone projects",
+    ],
+  },
+  {
+    "rName": "InfoSeeking Lab",
+    "rDescription": "The InfoSeeking Lab does research and education in information and data sciences, with a focus on information seeking, retrieval, behavior, and social media. Its current projects include auditing large language models and studying proactive and personalized agents, and students interested in joining as funded students or volunteers can contact the lab.",
+    "rLink": "https://infoseeking.org/",
+    "rImage": infoseeking_lab_logo,
+    "rImageInset": true,
+    "type": "iSchool",
+    "tags": ["DS/ML", "Research"],
+    "summary": [
+      "Research in information and data sciences",
+      "Focus on information seeking, retrieval, behavior, and social media",
+      "Students can contact the lab about joining as funded students or volunteers",
+    ],
+  },
+  {
+    "rName": "MUSE Research Lab",
+    "rDescription": "MUSE is an iSchool research lab that studies how and what people learn in museums, especially critical thinking, cognition, play, and social-emotional development. Its researchers also study the role of museums in psychological well-being, and emotions such as awe and empathy that shape both learning and well-being in museums.",
+    "rLink": "https://sites.google.com/uw.edu/jjluke/research",
+    "rImage": muse_logo,
+    "type": "iSchool",
+    "tags": ["Research"],
+    "summary": [
+      "Studies how and what people learn in museums",
+      "Focus on critical thinking, cognition, play, and social-emotional development",
+      "Research on museums and well-being, including awe and empathy",
+    ],
+  },
+  {
+    "rName": "User Empowerment Lab",
+    "rDescription": "The User Empowerment Lab studies the ways popular technologies create distraction, compulsion, and outrage, and designs new systems, apps, and interactions to help people feel empowered rather than exploited. Its research areas include social media design, dark patterns, human-AI interaction, and technology and parenting, and current UW students can volunteer in the lab through its interest form.",
+    "rLink": "https://www.userempowerment.org/",
+    "rImage": user_empowerment_lab_logo,
+    "type": "iSchool",
+    "tags": ["DS/ML", "UI/UX", "Research"],
+    "summary": [
+      "Studies how popular technologies create distraction and compulsion",
+      "Designs systems, apps, and interactions that empower users",
+      "UW students can volunteer in the lab through its interest form",
+    ],
+  },
+  {
+    "rName": "Value Sensitive Design Lab (VSD Lab)",
+    "rDescription": "The Value Sensitive Design Lab (VSD Lab) works on value sensitive design, an approach to designing technology that accounts for human values in a principled and systematic way throughout the design process. It connects the people who design systems and interfaces with the people who understand the values of the stakeholders affected by them, and designs toolkits and methods for this work.",
+    "rLink": "https://vsdesign.org/",
+    "rImage": vsd_lab_logo,
+    "type": "iSchool",
+    "tags": ["UI/UX", "Research"],
+    "summary": [
+      "Research on designing technology around human values",
+      "Connects system designers with people who understand stakeholders' values",
+      "Designs toolkits and methods for value sensitive design",
+    ],
+  },
+  {
+    "rName": "Visualization Studies Research Studio (VSRS)",
+    "rDescription": "The Visualization Studies Research Studio (VSRS) is a collective of interdisciplinary faculty, students, community members, and researchers that uses qualitative and design methods to work with critical image-making as a form of inquiry and social interaction. Its projects support inclusive, ethical, and appropriate visualization practices, in areas such as picturing health for collaborative decision making and visual materials for participatory sciences.",
+    "rLink": "https://vsrs.ischool.uw.edu/",
+    "rImage": vsrs_logo,
+    "rImageInset": true,
+    "type": "iSchool",
+    "tags": ["UI/UX", "Research"],
+    "summary": [
+      "Uses image-making as a form of inquiry and communication",
+      "Supports inclusive, ethical, and appropriate visualization practices",
+      "Projects on health decision making and participatory sciences",
+    ],
+  },
+  {
+    "rName": "DUB Group",
+    "rDescription": "DUB, short for Design, Use, Build, is a grassroots alliance of faculty, students, researchers, and industry partners across UW who share ideas and collaborate on research in human-computer interaction and design. It holds a weekly lunch seminar and an annual Community Day, and students can get involved by coming to the seminar or joining its mailing lists and Slack, while undergraduates can also take part in its summer research activities.",
+    "rLink": "https://dub.washington.edu/",
+    "rImage": dub_group_logo,
+    "rImageInset": true,
+    "type": "UW",
+    "tags": ["UI/UX", "Research"],
+    "summary": [
+      "Alliance of UW faculty, students, and industry partners in HCI and design",
+      "Weekly lunch seminar and an annual Community Day",
+      "Students can join the seminar, mailing lists, Slack, and summer undergrad research",
+    ],
+  },
+  {
+    "rName": "Public Interest Technology University Network (PIT-UN)",
+    "rDescription": "The Public Interest Technology University Network (PIT-UN) is a collaboration among dozens of higher education institutions building the field of public interest technology, by growing a new generation of civic-minded technologists and digitally fluent policy leaders. UW's effort is led by the Information School, working with the School of Law, the Allen School, and the Evans School, and students interested in working with it can reach out through its online form.",
+    "rLink": "https://pit-un.uw.edu/",
+    "rImage": pit_un_logo,
+    "type": "UW",
+    "tags": ["Research"],
+    "summary": [
+      "Network of universities building the field of public interest technology",
+      "Grows civic-minded technologists and digitally fluent policy leaders",
+      "Students interested in working with the UW effort can reach out through its form",
+    ],
+  },
+  {
+    "rName": "Tech Policy Lab",
+    "rDescription": "The Tech Policy Lab is an interdisciplinary collaboration at UW, founded by faculty from the Allen School, the Information School, and the School of Law, that aims to enhance technology policy through research, education, and thought leadership. It works to bridge the gap between technologists and policymakers, with research on areas such as adversarial machine learning and cybersecurity and bias in training data for language systems, and it has a mailing list to follow its work.",
+    "rLink": "https://techpolicylab.uw.edu/",
+    "rImage": uw_logo,
+    "type": "UW",
+    "tags": ["DS/ML", "Cybersecurity", "Research"],
+    "summary": [
+      "Works to improve technology policy through research, education, and thought leadership",
+      "Bridges the gap between technologists and policymakers",
+      "Research on areas such as AI, cybersecurity, and bias in training data",
     ],
   },
   {
@@ -535,7 +800,7 @@ export const resources = [
     "rLink": "https://www.swecc.org/",
     "rImage": swecc_logo,
     "type": "RSOs",
-    "tags": ["Software Engineering", "Jobs & internships"],
+    "tags": ["Software Engineering", "Jobs & Internships"],
     "offers": ["Projects"],
     "summary": [
       "Student-led community for aspiring software engineers",

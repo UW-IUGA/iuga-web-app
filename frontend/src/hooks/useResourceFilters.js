@@ -15,7 +15,7 @@ Expected Response Information:
 
 import { useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
-import { allTags, labelsOf, searchSynonyms, tagForCategory, tagGroups } from "../assets/data/resourceTaxonomy";
+import { allTags, labelsOf, matchingGroups, searchSynonyms, tagForCategory } from "../assets/data/resourceTaxonomy";
 import { buildHighlightPattern, resourceMatchesTokens, textMatchesTokens, tokenize } from "../utils/resourceSearch";
 
 const MAX_TAG_SUGGESTIONS = 4;
@@ -30,7 +30,7 @@ function readTags(searchParams) {
 
 // Tags in the same group widen results (any of them); tags in different groups narrow them (each group must match).
 function matchesTagGroups(resource, selectedTags, skippedGroup) {
-    return tagGroups.every((group) => {
+    return matchingGroups.every((group) => {
         if (group === skippedGroup) return true;
         const groupSelection = group.tags.filter((tag) => selectedTags.includes(tag));
         return groupSelection.length === 0 || groupSelection.some((tag) => labelsOf(resource).includes(tag));
@@ -87,7 +87,7 @@ export default function useResourceFilters(resources) {
     );
 
     // A tag's count is how many results there would be with it selected, given the other groups' selections.
-    const tagCounts = useMemo(() => Object.fromEntries(tagGroups.flatMap((group) => group.tags.map((tag) => {
+    const tagCounts = useMemo(() => Object.fromEntries(matchingGroups.flatMap((group) => group.tags.map((tag) => {
         const resultsWithTag = resourcesMatchingSearch.filter((resource) =>
             labelsOf(resource).includes(tag) && matchesTagGroups(resource, selectedTags, group)).length;
         return [tag, resultsWithTag];

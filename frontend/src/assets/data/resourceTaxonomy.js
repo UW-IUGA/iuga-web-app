@@ -5,6 +5,7 @@ Expected Response Information:
 - resourceTypes: who runs a resource, the value of each record's `type`.
 - clubAreas: the areas the Focus filter offers, in the order it lists them.
 - tagGroups and allTags: the filter tags, by group.
+- matchingGroups: tagGroups as the filters combine them, with Research as its own group.
 - offerings: what a club can offer, in the order cards list them; shown on cards and searched, not filtered.
 - offersOf(resource): the resource's offerings in that order, or none.
 - labelsOf(resource): a resource's type followed by its tags, as the filters and search see them.
@@ -14,6 +15,8 @@ Expected Response Information:
 */
 
 import { resourceTags } from "./Enum";
+
+const RESEARCH_TAG = "Research";
 
 export const resourceTypes = {
     CLUB: "RSOs",
@@ -45,16 +48,23 @@ export const tagGroups = [
     {
         id: "support",
         label: "Support",
-        tags: ["Academic", "Jobs & internships", "Mental Health", "DEI"],
+        tags: ["Advising & Tutoring", "Jobs & Internships", "Mental Health", "DEI"],
     },
     {
         id: "focus",
         label: "Focus",
-        tags: clubAreas,
+        tags: [RESEARCH_TAG, ...clubAreas],
     },
 ];
 
 export const allTags = tagGroups.flatMap((group) => group.tags);
+
+// Research narrows the other Focus picks instead of widening them, ex: Research and DS/ML would be data science
+// research.
+export const matchingGroups = [
+    ...tagGroups.map((group) => ({ ...group, tags: group.tags.filter((tag) => tag !== RESEARCH_TAG) })),
+    { id: "research", label: RESEARCH_TAG, tags: [RESEARCH_TAG] },
+];
 
 export const offerings = ["Projects", "Hackathon", "Competition", "Career panels"];
 
@@ -65,6 +75,8 @@ export const labelsOf = (resource) => [resource.type, ...resource.tags];
 // Search-only alternate words: typing a key also finds resources matching its values (plurals are handled
 // automatically). These are never shown on the page.
 export const searchSynonyms = {
+    academic: ["advising", "tutoring"],
+    advisor: ["advising"],
     job: ["career"],
     internship: ["career"],
     resume: ["career", "jobs"],
@@ -96,6 +108,7 @@ export const searchSynonyms = {
     pm: ["product management"],
     consulting: ["consult"],
     startup: ["entrepreneurship"],
+    lab: ["research"],
     founder: ["entrepreneurship"],
     community: ["rso"],
     social: ["rso"],
@@ -107,8 +120,8 @@ export const searchSynonyms = {
 };
 
 export const tagForCategory = {
-    [resourceTags.ACADEMIC]: "Academic",
-    [resourceTags.CAREER]: "Jobs & internships",
+    [resourceTags.ACADEMIC]: "Advising & Tutoring",
+    [resourceTags.CAREER]: "Jobs & Internships",
     [resourceTags.COMMUNITY]: resourceTypes.CLUB,
     [resourceTags.MENTAL_HEALTH]: "Mental Health",
     [resourceTags.DEI]: "DEI",
